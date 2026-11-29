@@ -63,6 +63,7 @@ _Tests below are written to fail first (TDD), then implemented to green._
 
 - ตรวจก่อนสร้าง: expo-sqlite 57 มี `expo-sqlite/kv-store` (API แบบ sync `getItemSync`/`setItemSync`) หรือไม่ ถ้ามีใช้ตัวนั้น ถ้าไม่มี ใช้ฐาน SQLite เดิมกับตารางเล็ก `device_settings(key TEXT PRIMARY KEY, value TEXT)` และอ่านทั้งตารางครั้งเดียวตอนเปิดแอป
 - ห้ามเปลี่ยน key บนเว็บ
+- 2026-11-29 บรรทัดรุ่นแอปในหน้า "เครื่องนี้": AC อยู่ที่ E01-S31 RL-4 (S19-Q1 ก) · แสดง "v.0.2.4" และเมื่อมีรุ่นใหม่ต่อท้าย " (พร้อมให้อัพเดท v.0.2.5)" · การ์ดบนสุด (S19-Q3 ก) — แดชบอร์ด `answers/s19-version-line` 2026-11-29T22:45:07Z: "S19-Q2 แสดง “v.0.2.4” + “ (พร้อมให้อัพเดท v.0.2.5)” ที่เหลือตามแนะนำ"
 
 ## Code review
 
