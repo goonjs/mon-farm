@@ -1,0 +1,82 @@
+# Story E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้
+
+Status: Draft (ร่าง story + mockup ตามคำตอบเจ้าของ `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)" · AC ยังไม่มีคำตกลงของเจ้าของ · คำถาม Weight ยังไม่ตอบ)
+Weight: 0 (รอคำตอบ S32-W ว่าแบ่งจาก story ไหน — ใส่เลขเมื่อเจ้าของตอบ, กฎข้อ 4 ใน `docs/process.md`)
+เงื่อนไขไปขั้นถัดไป: เจ้าของตอบ S32-W และตกลง AC + mockup (→ Ready) · ใคร: เจ้าของ (ผ่านลีด) · รอ: ลีดลงคำถามในแดชบอร์ด
+
+## Context
+
+- Epic: `docs/epics/e01-foundation-sync.md`
+- ที่มา: E01-S28 รอบสาม คำถาม S28-X2 — S28-AC14 ย้ายเฉพาะ event ไป localStorage เมื่อเปิด IndexedDB ไม่ได้;
+  การเข้าสู่ระบบยังอยู่ในหน่วยความจำ จึงต้องเข้าสู่ระบบใหม่ทุกครั้งที่โหลดหน้า (ต้องมีเน็ต) และแถบ "ไม่ได้บันทึกถาวร" ยังขึ้นแม้ข้อมูลอยู่ครบ
+- ขึ้นกับ: **E01-S28 รอบสาม merge เข้า `dev` ก่อน** (`LocalStorageStore` ใน `src/store/store.web.ts` และลำดับ IndexedDB → localStorage → หน่วยความจำ อยู่บน branch นั้น ยังไม่อยู่บน `dev`)
+- โค้ดเดิม: `src/store/account.web.ts` (`WebAccountStore.pick()` เปิด IndexedDB ไม่ได้ → `MemoryAccountStore` + `markNotDurable`),
+  `src/store/account.ts` (port `AccountStore`), `src/store/durability.ts`, `src/v2/storage-warning.tsx`
+- Firebase Auth บนเว็บเก็บสถานะเองอยู่แล้ว (`src/auth/firebase-web.ts`: `indexedDBLocalPersistence` แล้ว `browserLocalPersistence`) — story นี้ไม่แตะ
+- Mockup: `docs/ux/mockups/e01-s32-login-localstorage.html` · ภาพรายจอ `docs/ux/screenshots/e01-s32/p-a.png` … `p-e.png` (`npm run check:mockup` ผ่านทั้ง 5 จอ)
+
+## Description
+
+บนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้ (โหมดส่วนตัวบางตัว) ให้เก็บการเข้าสู่ระบบ กลุ่มที่อยู่ และงานที่รอส่งของบัญชี ใน localStorage
+แบบเดียวกับที่ E01-S28 ทำกับ event · ผลที่คนเห็น: โหลดหน้าใหม่แล้วยังอยู่ในกลุ่มเดิม ไม่ต้องเข้าสู่ระบบใหม่ (ใช้ได้แม้ไม่มีเน็ต) และแถบเตือนหายไป
+ไม่มีจอใหม่ ไม่มีคำใหม่ · เฉพาะเว็บ — แอป Android เก็บใน SQLite อยู่แล้ว
+
+## Acceptance criteria (ร่าง — ยังต้องให้เจ้าของตกลง)
+
+- [ ] **LS-1** เปิด IndexedDB ไม่ได้ แต่เขียน localStorage ได้: การเข้าสู่ระบบ (`saveUser`), กลุ่ม (`createGroup`, `saveMemberships`) และงานที่รอส่ง (`pendingOps`, `completeOp`)
+  เก็บใน localStorage key เดียว `mon-farm:account` (ข้อความ JSON เดียว ไม่ใช่ key `mon-farm-v1:` ที่ `cleanUpLegacy` ลบ) · ไม่เรียก `markNotDurable` (mockup C)
+- [ ] **LS-2** โหลดหน้าใหม่ (มีหรือไม่มีเน็ต): เปิดเข้าหน้าแรกของกลุ่มเดิม ไม่ขึ้นหน้าเข้าสู่ระบบ (mockup D) · ข้อมูลการขายและเงินอยู่ครบ (S28-AC14)
+- [ ] **LS-3** เมื่อทั้ง event และบัญชีอยู่ใน localStorage และไม่มีอะไรเขียนล้ม ไม่มีแถบ "ไม่ได้บันทึกถาวร" (mockup C)
+- [ ] **LS-4** ใช้ localStorage ไม่ได้ด้วย (ทดลองเขียนแล้วล้ม): เหมือนวันนี้ — เก็บในหน่วยความจำ + แถบเตือน ไม่หยุดการใช้งาน (S28-Q7 = ข, mockup E)
+- [ ] **LS-5** เขียนล้มกลางทาง (เต็ม): เข้าสู่ระบบยังใช้ได้ในแท็บนี้จนโหลดใหม่ + แถบเตือน (เหมือนกรณี IndexedDB วันนี้) ·
+  สร้างกลุ่มหรือบันทึกกลุ่มที่เก็บไม่ได้ = ไม่สำเร็จ ไม่เข้ากลุ่มที่โหลดใหม่แล้วจะลืม (สัญญาเดิมของ `AccountStore`)
+- [ ] **LS-6** อ่าน-เขียนแต่ละครั้งอ่านค่าใหม่แล้วเขียนกลับในขั้นเดียว (ไม่มี await ระหว่างกลาง) ให้แท็บที่สองไม่ทับของกันเงียบๆ ·
+  กลุ่มกับงาน `create_group` เขียนพร้อมกันหรือไม่เขียนเลย · กลุ่มที่มีอยู่แล้วใน `createGroup` = ไม่สำเร็จ ไม่ทับ (เหมือน `add` ของ IndexedDB)
+- [ ] **LS-7** อ่านไม่ออก (JSON เสีย) ไม่ถือว่า "ยังไม่เคยเข้าสู่ระบบ" ไม่เขียนทับ — ทำตาม `user()`/`memberships()` เดิม (ลองสองครั้งแล้วแจ้งว่าอ่านเครื่องไม่ได้ ให้ลองใหม่)
+- [ ] **LS-8** เลือกที่เก็บครั้งเดียวตอนเปิดหน้า: IndexedDB ก่อนเสมอ · ไม่ย้ายข้อมูลระหว่าง IndexedDB กับ localStorage · ไม่มี event ใหม่ ไม่เปลี่ยน schema ของ event log หรือ Firestore · ไม่มีแพ็กเกจใหม่
+
+## Offline / sync behavior
+
+- ใช้ได้ครบตอนไม่มีเน็ต: โหลดหน้าใหม่แล้วเข้ากลุ่มเดิมได้เลย (LS-2) — วันนี้บนเบราว์เซอร์แบบนี้ทำไม่ได้
+- งาน `create_group` ที่รอส่งอยู่ใน localStorage จนเซิร์ฟเวอร์ยืนยัน แล้วค่อยลบ (`completeOp`) ส่งก่อน event ของกลุ่มนั้นตามเดิม (E01-S09)
+- ไม่มี conflict ใหม่: ข้อมูลบัญชีอยู่ในเครื่องนี้เครื่องเดียว
+
+## Test plan
+
+_Tests below are written to fail first (TDD), then implemented to green._
+
+- [ ] Vitest (`account.web.test.ts`): IndexedDB เปิดไม่ได้ + localStorage ปลอม → บันทึก user แล้วสร้าง store ใหม่ (= โหลดหน้า) ยังอ่าน user, กลุ่ม, งานรอส่งได้ · ไม่เรียก `markNotDurable` (แดงบนโค้ดเดิม: วันนี้ได้ null)
+- [ ] Vitest: localStorage ทดลองเขียนล้ม → หน่วยความจำ + `markNotDurable` (LS-4) · `setItem` ล้มกลางทาง → user อยู่ต่อในแท็บ + เตือน, `createGroup` reject (LS-5)
+- [ ] Vitest: `createGroup` กลุ่มซ้ำ reject และไม่เปลี่ยนค่า · สอง store บน storage เดียว (สองแท็บ) เขียนสลับกันไม่หาย (LS-6) · JSON เสีย → `user()` reject ไม่คืน null (LS-7)
+- [ ] Playwright (web build จริง): ปิด IndexedDB ด้วย init script → เข้าสู่ระบบด้วยตัวทดสอบ → สร้างกลุ่ม → โหลดหน้าใหม่แบบ offline → อยู่หน้าแรกของกลุ่มเดิม ไม่มี `storage-warning` (LS-2, LS-3)
+- [ ] ภาพก่อน/หลังบน build จริง 390×844 วางคู่ mockup A–E + overflow check
+
+## คำถามเจ้าของ (ส่งผ่านลีด · ★ = ทีมแนะนำ)
+
+**S32-W — Weight ของ story นี้ (กฎ freeze: งานใหม่ต้องแบ่งจาก story เดิมของ epic เดียวกัน)**
+- ★ ก. แบ่งจาก E01-S28 ครึ่งต่อครึ่ง: E01-S28 0.32 → 0.16 · E01-S32 0.16 — งานนี้มาจาก S28-X2 ของ E01-S28 โดยตรง
+- ข. แบ่งจาก E01-S28 น้อยกว่า: E01-S28 0.32 → 0.22 · E01-S32 0.10 — งานเล็กกว่า S28 (ไม่มีจอใหม่)
+
+(ตัวเลข 0.32 ของ E01-S28 เป็นค่าหลัง PR ของ E01-S31 merge · epic E01 ยังรวม 17)
+
+## Verification
+
+- [ ] Sandbox run performed:
+- [ ] Screenshots (UI stories only) — golden path:
+- [ ] Screenshots (UI stories only) — edge cases:
+
+## Dev notes
+
+- 2026-11-29 (ทีม dev 4) ร่างเอกสาร + mockup ไม่มีโค้ด · เลข story จากลีด (Lead 7)
+- ทำตามแบบ `LocalStorageStore` ของ E01-S28 (`probe()`, snapshot JSON เดียว, `fail()` ไปหน่วยความจำ) — คลาสใหม่ `LocalStorageAccountStore` ใน `account.web.ts` หรือไฟล์ `.web.ts` ข้างกัน
+  (guard `device-settings-guard.test.ts` อนุญาต localStorage ใน `store/*.web.ts` อยู่แล้ว — ตรวจแล้วบน branch S28 `fe61d08`)
+- ข้อมูลใน localStorage: `userId`, ชื่อ, identity (provider + subject), รายการกลุ่ม, งาน `create_group` — ไม่มี token (Firebase Auth เก็บของมันเอง)
+- อาจเป็น PR critical: แตะที่เก็บข้อมูล sync ของบัญชี (`pendingOps`) — ผู้รีวิวตัดสินตามรายการใน `AGENTS.md`
+
+## Code review
+
+- Reviewer (separate agent/session):
+- Findings:
+- Resolution:
+
+## QA notes
