@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test';
+import app from '../app.json';
 
 import { evidence, seedMaster, seedPeople } from './fixtures';
 import { smallTargets, textFit } from './text-fit';
@@ -357,7 +358,7 @@ const scopeRow = (id: string, kind: string, payload: unknown) => ({
 });
 
 test('E01-S28 r1: the finance scope is no sale, and a higher group minimum closes the money screens (offline)', async ({ page, context }) => {
-  await seedPulled(page, [scopeRow('fin-1', 'finance', { t: 'category_added', name: 'ค่าไฟ' }), scopeRow('min-1', 'app_min', { minApp: 99 })]);
+  await seedPulled(page, [scopeRow('fin-1', 'finance', { t: 'category_added', name: 'ค่าไฟ' }), scopeRow('min-1', 'app_min', { minApp: '99.0.0' })]);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('v2-home')).toBeVisible();
@@ -411,7 +412,7 @@ test('E01-S28 r2: a money write goes to the outbox after the group minimum, and 
   const rows = await allRows(page);
   expect(rows.every((r) => r.saleId === 'farm-finance' && r.pending === 1)).toBe(true);
   expect(rows.map((r) => r.event.kind).sort()).toEqual(['app_min', 'finance']);
-  expect(rows.find((r) => r.event.kind === 'app_min')?.event.payload?.minApp).toBe(2);
+  expect(rows.find((r) => r.event.kind === 'app_min')?.event.payload?.minApp).toBe(app.expo.version);
   // Nothing new in the old log: it is read once, never written again (S28-AC7).
   expect(await page.evaluate(() => localStorage.getItem('mon-farm:finance-events'))).toBeNull();
   // One expense, one counted: the group minimum goes up with it but is not the farmer's (review N8 / UI N1).
@@ -455,7 +456,7 @@ test('E01-S28 r2: the old finance log is copied once into the event log, totals 
 test('E01-S28 r2: above the group minimum home hides its money rows and says update first (offline)', async ({ page, context }) => {
   await seedPulled(page, [
     { ...scopeRow('fin-owed', 'finance', { t: 'expense_created', fields: { amountSatang: 98_700, date: '2026-11-20', stage: 'actual', categoryId: null, propertyId: null, item: 'ค่าน้ำมัน', note: '', payer: { id: 'p-nat', name: 'นัด' } } }), targetId: 'x-owed', baseEventId: null },
-    scopeRow('min-99', 'app_min', { minApp: 99 }),
+    scopeRow('min-99', 'app_min', { minApp: '99.0.0' }),
   ]);
   await context.setOffline(true);
   await page.reload();

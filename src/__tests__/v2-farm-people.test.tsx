@@ -477,7 +477,7 @@ describe('คน — detail below the group minimum (E01-S28 AC12 ก)', () => {
     expect(screen.getByText(/3,456/)).toBeTruthy();
     screen.unmount();
 
-    await store.insertPulled({ id: 'min-99', groupId: 'group-1', saleId: 'farm-finance', seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-other' }, source: 'app', kind: 'app_min', payload: { minApp: 99 } });
+    await store.insertPulled({ id: 'min-99', groupId: 'group-1', saleId: 'farm-finance', seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-other' }, source: 'app', kind: 'app_min', payload: { minApp: '99.0.0' } });
     wrap(<PersonScreen />);
     await flush();
     await flush();
