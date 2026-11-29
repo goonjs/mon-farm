@@ -145,7 +145,7 @@ export function HistoryScreen() {
                   layout === 'B+E' ? 2 : 1,
                 )
               : null}
-            {labelled(msg('hist.kindLabel'), <ValueBox testID="hist-kind" a11yLabel={msg('hist.kindLabel')} value={msg(`hist.${kind}`)} set={kind !== 'all'} onPress={() => setSheet('kind')} />, 1)}
+            {labelled(msg('hist.kindLabel'), <ValueBox testID="hist-kind" a11yLabel={msg('hist.kindLabel')} value={msg(`hist.${kind}`)} set={kind !== 'all'} onPress={() => setSheet('kind')} onWrap={() => setWrapped(true)} />, 1)}
           </View>
           {sheet === 'kind' ? pickRows(KINDS.map((k) => ({ value: k, label: msg(`hist.${k}`) })), kind, (v) => setKind(v as HistoryKind), 'hist-kind') : null}
           {sheet === 'tapper' ? pickRows(tapperOpts, tapperId ?? 'all', (v) => setTapperId(v === 'all' ? null : v), 'hist-tapper') : null}

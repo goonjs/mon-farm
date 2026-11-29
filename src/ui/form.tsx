@@ -10,14 +10,9 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
 import { Check } from './icons';
+import { webLines } from './web-lines';
 
 /** Web only: how many lines a laid-out text element runs to (one client rect per line box); 0 when there is no element to read. */
-function webLines(el: unknown): number {
-  if (typeof Element === 'undefined' || !(el instanceof Element)) return 0;
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
-}
 
 export function SegmentedControl<T extends string>({
   options,
