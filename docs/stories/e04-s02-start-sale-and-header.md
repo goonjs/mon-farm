@@ -1,6 +1,7 @@
 # Story E04-S02: เริ่มการขาย (สวน → คนกรีด → จุดชั่ง) และหัวการขาย
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

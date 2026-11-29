@@ -1,6 +1,7 @@
 # Story E03-S11: ไอคอน FarmMate ตัวสวย (ต้นฉบับ trace) ทั้งแอป
 
 Status: Done (2026-11-07 — PR 1–5 merge ครบ: #145, #146, #147, #148, #149 `befcd7c`; ตรวจ AC ครบกับ dev `cd9c615` ดูหัวข้อ "ตรวจปิดสตอรี่" และ follow-up)
+Weight: 0.67
 
 ## Context
 

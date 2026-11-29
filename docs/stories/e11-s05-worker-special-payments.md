@@ -1,6 +1,7 @@
 # Story E11-S05: เงินช่วยเหลือพิเศษคนงาน
 
 Status: Draft
+Weight: 0.53
 
 ## Context
 

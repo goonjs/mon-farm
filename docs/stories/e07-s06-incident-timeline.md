@@ -1,6 +1,7 @@
 # Story E07-S06: ไทม์ไลน์เหตุการณ์
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

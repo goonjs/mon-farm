@@ -2,17 +2,20 @@
  * CLI around conventional.mjs, used by CI and the Deploy Prod workflow.
  *
  *   node scripts/release.mjs lint <base>..<head>   exit 1 on any bad commit
- *   node scripts/release.mjs plan                  prints next version + bump
- *   node scripts/release.mjs apply                 writes package.json + CHANGELOG.md
+ *   node scripts/release.mjs plan                  prints the version to release
+ *   node scripts/release.mjs apply                 writes CHANGELOG.md + RELEASE_NOTES.md
  *
- * `plan`/`apply` read commits since the latest v* tag (or all history before
- * the first release). Stdout of `plan` is `KEY=value` lines, so a workflow can
+ * The version is the one already in package.json (E01-S30, S30-Q4 ก: Deploy
+ * Dev sets it from scripts/version.mjs; Deploy Prod no longer bumps it). The
+ * changelog still comes from the commits since the latest v* tag (or all
+ * history before the first release). `plan` refuses when that version is
+ * already tagged. Stdout of `plan` is `KEY=value` lines, so a workflow can
  * append it straight to $GITHUB_OUTPUT.
  */
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { bumpFor, changelog, lintCommit, nextVersion } from './conventional.mjs';
+import { changelog, lintCommit } from './conventional.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
@@ -54,18 +57,18 @@ if (cmd === 'lint') {
 
 if (cmd === 'plan' || cmd === 'apply') {
   const { tag, commits } = sinceLastTag();
-  const bump = bumpFor(commits);
-  if (!bump) {
+  if (commits.length === 0) {
     console.error('nothing to release: no commits since ' + (tag ?? 'start'));
     process.exit(1);
   }
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-  const version = nextVersion(pkg.version, bump);
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  if (git('tag', '--list', `v${version}`)) {
+    console.error(`nothing to release: v${version} is already tagged`);
+    process.exit(1);
+  }
   if (cmd === 'plan') {
-    console.log(`bump=${bump}\nversion=${version}\nprevious=${tag ?? ''}`);
+    console.log(`version=${version}\nprevious=${tag ?? ''}`);
   } else {
-    pkg.version = version;
-    writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
     const entry = changelog(version, new Date().toISOString().slice(0, 10), commits);
     writeFileSync('RELEASE_NOTES.md', entry);
     const head = '# Changelog\n\n';

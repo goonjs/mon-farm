@@ -1,6 +1,7 @@
 # Story E11-S06: การเดินทางหลายวัตถุประสงค์
 
 Status: Draft
+Weight: 0.53
 
 ## Context
 

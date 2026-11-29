@@ -1,6 +1,7 @@
 # Story E01-S18: One shared preview site, deployed by PR number
 
 Status: Review (built, PR #84 merged 2026-10-11; owner asked for it: "pick by PR number") · docs check 2026-11-27: every AC checked in the code and tests below; missing: an independent code review (PR #84 has no review on GitHub and this story has none)
+Weight: 0.63
 เงื่อนไขไปขั้นถัดไป: a separate session reviews `.github/workflows/preview-site.yml`, `scripts/deploy.sh preview-site` and the `preview` target with `docs/checklists/code-review-checklist.md` and writes it below → Done · ใคร: ผู้รีวิวอิสระ (ลีดเป็นคนสั่ง) · รอ: ลีด
 
 ## Context

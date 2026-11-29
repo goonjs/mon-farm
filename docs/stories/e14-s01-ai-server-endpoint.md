@@ -1,6 +1,7 @@
 # Story E14-S01: AI endpoint ฝั่ง server
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

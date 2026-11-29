@@ -1,6 +1,7 @@
 # Story E07-S03: เช็กลิสต์สุขภาพต้นยาง
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

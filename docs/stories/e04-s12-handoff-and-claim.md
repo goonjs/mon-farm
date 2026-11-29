@@ -1,6 +1,7 @@
 # Story E04-S12: ส่งต่อ / รับช่วง การขายระหว่างเครื่อง (ออฟไลน์)
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

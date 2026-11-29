@@ -1,6 +1,7 @@
 # Story E07-S02: แนบรูป/วิดีโอ/เสียง ออฟไลน์
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 
