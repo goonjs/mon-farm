@@ -190,8 +190,8 @@ Format: `type(scope)?: description`, e.g. `feat(sale): add basket total`.
   commit, not a commit per line. A commit should be the unit a reviewer could
   revert on its own without breaking the build.
 - **Enforced** by CI on pull requests (`scripts/release.mjs lint`), and the same
-  rules drive the release: `feat` -> minor, `fix`/everything else -> patch,
-  breaking -> major.
+  rules sort the release changelog. They no longer set the version number
+  (E01-S30, see "App version and release weight" below).
 
 History before 2026-10-03 is free-form and is not retro-linted; the first
 release's changelog will therefore only list commits made under this rule.
@@ -205,12 +205,15 @@ release's changelog will therefore only list commits made under this rule.
 - Feature work: branch from `dev`, PR into `dev`.
 - **`main` is never pushed to by hand.** It moves only through the
   **Deploy Prod** workflow (`.github/workflows/deploy-prod.yml`, manual
-  trigger, run from `dev`). It plans the version from Conventional Commits
-  since the last tag, deploys, and **only if the deploy succeeds** commits the
-  version bump + `CHANGELOG.md`, tags `vX.Y.Z`, updates `dev` and `main`, and
-  publishes a GitHub release whose notes are collected from the commits.
+  trigger, run from `dev`). It releases the version already in `package.json`
+  (refusing one that is already tagged), deploys, and **only if the deploy
+  succeeds** commits `CHANGELOG.md`, tags `vX.Y.Z`, updates `dev` and `main`,
+  and publishes a GitHub release whose notes are collected from the commits
+  since the last tag.
   Agents may trigger it if they have access, but each run needs the owner's
   explicit go-ahead (CLAUDE.md security gates).
+- **App version and release weight (E01-S30):** see the section below. The
+  version step of Deploy Dev is the third writer to `dev`.
 - **Hotfix:** may be merged to `main` directly (the one exception). The
   **Back-merge** workflow (`hotfix-backmerge.yml`) opens a PR `main` -> `dev`
   (never a direct push); the owner merges it with a merge commit, not squash.
@@ -232,6 +235,40 @@ release's changelog will therefore only list commits made under this rule.
   - `GCP_WORKLOAD_IDENTITY_PROVIDER` =
     `projects/626311237893/locations/global/workloadIdentityPools/github/providers/github-oidc`
   - `GCP_SERVICE_ACCOUNT` = `gh-deploy@mon-farmmate.iam.gserviceaccount.com`
+
+## App version and release weight (E01-S30)
+
+Owner agreed 2026-11-29 (dashboard `answers/s30-ac`): "ก · ก · ตกลง AC ตามคำตอบ
+Q1–Q6 เริ่มทำ script ได้ (แนะนำ)". Story: `docs/stories/e01-s30-auto-version-and-weight.md`.
+
+- **The number** is `0.<level>.<patch>`, read from `package.json` only.
+  `level` = every 10% of the release weight that is Done; 100% is `1.0`.
+  `patch` = PRs merged into `dev` since the level last rose, back to 0 when it
+  rises. Version-only PRs and commits, the Deploy Prod release commit and hotfix
+  back-merges do not count. The level never goes back down.
+- **Who writes it:** `scripts/version.mjs` (plain git + node; it runs the same in
+  a GitHub Action or a cloud session). After every merge to `dev`, Deploy Dev
+  runs it before the build and, when the number moved, commits
+  `chore(version): <n>` to `dev` and deploys that number. A failed push is tried
+  3 times; then the deploy goes on with the old number, `⚠️ BLOCKED` goes to
+  `#farm-ai-alerts`, and the next run fixes the number. Fallback: run
+  `node scripts/version.mjs apply` in a session and open a `chore/version-<n>`
+  PR (version-only exception in `AGENTS.md`). The step stays off until the
+  files carry `Weight:` lines.
+- **Weight rules** (`node scripts/version.mjs weights`, run by CI):
+  1. Every epic file has `Weight: <points>`; all epics add up to 100. An epic
+     after 1.0 is `Weight: 0 (หลัง 1.0)`.
+  2. Every story file has `Weight: <points>` under `Status:`. The epic's points
+     are split evenly over the stories that count (2 decimals, the last story
+     by number takes the remainder); the stories add up to their epic.
+  3. Only `Status: Done` counts. Cancelled, Superseded, Deferred and work after
+     1.0 are `Weight: 0`, written `(หลัง 1.0)` where that is the reason.
+  4. Splitting a story splits its weight. Bringing a Deferred story back takes
+     weight from stories of the same epic that are not Done. The total stays 100.
+- **Freeze:** no new epic or story until 1.0. New necessary work is split out of
+  an existing story (rule 4).
+- **Owner setting:** if `dev` has branch protection, `github-actions[bot]` must
+  be allowed to push to it.
 
 ## Status so far
 
