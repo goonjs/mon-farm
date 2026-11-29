@@ -1,6 +1,7 @@
 # Story E14-S04: แชตถามเรื่องสวนเป็นภาษาไทย
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

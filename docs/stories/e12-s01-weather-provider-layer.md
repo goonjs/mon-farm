@@ -1,6 +1,7 @@
 # Story E12-S01: พิกัดสวนและชั้นผู้ให้บริการอากาศ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Epic E11: การเงินสวน
 
 สถานะ: Draft
+Weight: 9
 PRD: FIN
 
 ## เป้าหมาย

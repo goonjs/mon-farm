@@ -1,6 +1,7 @@
 # Story E14-S05: AI เตรียมคำสั่ง แสดงสิ่งที่จะเปลี่ยน รอยืนยัน
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

@@ -155,6 +155,10 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E13-S05: ระยะห่างการขายและเหตุผล](e13-s05-sale-interval-reasons.md) ❓
 - [E13-S06: KPI การเงินและปุ๋ยเทียบผลผลิต](e13-s06-finance-kpis.md)
 - [E13-S07: เจาะลงถึงข้อมูลต้นทาง](e13-s07-drill-through.md)
+- [E13-S08: ตารางตามวันที่](e13-s08-by-date-table.md) (Draft — AC รอร่าง)
+- [E13-S09: สรุปตามช่วง](e13-s09-period-summary.md) (Draft — AC รอร่าง)
+- [E13-S10: ปฏิทิน](e13-s10-calendar.md) (Draft — AC รอร่าง)
+- [E13-S11: วิเคราะห์ผลผลิต](e13-s11-yield-analysis.md) (Draft — AC รอร่าง)
 
 ### E14 AI ช่วยวิเคราะห์ — [epic](../epics/e14-ai-assistance.md)
 

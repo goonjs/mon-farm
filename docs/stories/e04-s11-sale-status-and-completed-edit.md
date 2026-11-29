@@ -1,6 +1,7 @@
 # Story E04-S11: สถานะการขาย Draft / Completed / Cancelled + แก้หลัง Completed
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

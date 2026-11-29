@@ -1,6 +1,7 @@
 # Story E02-S04: เลือก/สลับกลุ่มฟาร์ม + ออกจากกลุ่ม
 
 Status: Ready
+Weight: 1.67
 
 ## Context
 

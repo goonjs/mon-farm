@@ -1,6 +1,7 @@
 # Story E14-S02: คำตอบมีป้ายและอ้างหลักฐาน
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

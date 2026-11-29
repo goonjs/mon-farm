@@ -1,6 +1,7 @@
 # Story E02-S01: Google Login + ใช้ออฟไลน์ต่อได้หลัง login
 
 Status: Ready
+Weight: 1.67
 
 > สร้างบน v2 shell ใน story [`e02-v2-login-groups.md`](e02-v2-login-groups.md) — พฤติกรรมตาม story นี้ไม่เปลี่ยน
 

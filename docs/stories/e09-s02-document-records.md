@@ -1,6 +1,7 @@
 # Story E09-S02: บันทึกเอกสารพร้อมรูป
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

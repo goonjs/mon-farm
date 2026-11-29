@@ -1,6 +1,7 @@
 # Story E08-S01: งาน — สร้าง แก้ สถานะ ผูกต้นเรื่อง
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

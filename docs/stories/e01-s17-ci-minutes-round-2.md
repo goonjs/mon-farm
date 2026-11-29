@@ -1,6 +1,7 @@
 # Story E01-S17: CI ประหยัดนาทีรอบ 2 — deploy dev ผ่าน Cloud Build, e2e/preview ตามที่ขอ, ข้ามงานที่ไม่จำเป็น
 
 Status: Review
+Weight: 0.63
 
 ## Context
 
