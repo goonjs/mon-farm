@@ -179,7 +179,7 @@ describe('version.mjs on a git repo', () => {
     git('config', 'user.name', 't');
     write('package.json', '{\n  "name": "mon-farm",\n  "version": "0.1.0"\n}\n');
     write('app.json', '{\n  "expo": {\n    "name": "x",\n    "version": "0.1.0"\n  }\n}\n');
-    write('package-lock.json', '{\n  "name": "mon-farm",\n  "version": "0.1.0",\n  "packages": {\n    "": {\n      "version": "0.1.0"\n    }\n  }\n}\n');
+    write('package-lock.json', '{\n  "name": "mon-farm",\n  "version": "0.1.0",\n  "packages": {\n    "": {\n      "version": "0.1.0"\n    },\n    "node_modules/a": {\n      "version": "1.2.3"\n    }\n  }\n}\n');
     write('docs/epics/e01-a.md', '# Epic\n\nสถานะ: Draft\nWeight: 100\n');
     write('docs/epics/README.md', '# Epics\n');
     write('docs/stories/README.md', '# Stories\n');
@@ -296,6 +296,56 @@ describe('version.mjs on a git repo', () => {
     write('src.ts', 'x');
     commit('chore(version): 0.0.1');
     expect(runFail('check', `${base}..HEAD`)?.stderr).toMatch(/src\.ts/);
+  });
+
+  it('check fails when a dependency version in the lockfile changes too (review B1)', () => {
+    commit('feat: a (#2)');
+    const base = git('rev-parse', 'HEAD');
+    run('apply');
+    write('package-lock.json', readFileSync(join(dir, 'package-lock.json'), 'utf8').replace('"version": "1.2.3"', '"version": "9.9.9"'));
+    commit('chore(version): 0.0.1');
+    const err = runFail('check', `${base}..HEAD`);
+    expect(err?.status).toBe(1);
+    expect(err?.stderr).toMatch(/package-lock\.json/);
+  });
+
+  it('check compares with the merge base when dev moved on (review N3)', () => {
+    commit('feat: a (#2)');
+    const base = git('rev-parse', 'HEAD');
+    git('switch', '-q', '-c', 'chore/version-0.0.1');
+    run('apply');
+    commit('chore(version): 0.0.1');
+    git('switch', '-q', 'dev');
+    write('other.ts', 'x');
+    commit('feat: b (#3)');
+    const devTip = git('rev-parse', 'HEAD');
+    expect(runFail('check', `${devTip}..chore/version-0.0.1`)).toBeNull();
+    expect(base).not.toBe(devTip);
+  });
+
+  it('refuses a shallow clone instead of giving a wrong number (review B2)', () => {
+    commit('feat: a (#2)');
+    commit('feat: b (#3)');
+    const shallow = mkdtempSync(join(tmpdir(), 'version-shallow-'));
+    execFileSync('git', ['clone', '-q', '--depth', '1', `file://${dir}`, shallow]);
+    let err: { status: number; stderr: string } | null = null;
+    try {
+      execFileSync('node', [cli, 'compute'], { cwd: shallow, encoding: 'utf8', stdio: 'pipe' });
+    } catch (e) {
+      err = e as { status: number; stderr: string };
+    }
+    expect(err?.status).toBe(1);
+    expect(err?.stderr).toMatch(/git fetch --unshallow/);
+  });
+
+  it('a commit whose Weight lines are broken does not move the level (review N1)', () => {
+    write('docs/epics/e01-a.md', '# Epic\n\nสถานะ: Draft\nWeight: 20\n');
+    done(1, 'docs: broken total (#2)');
+    expect(runFail('weights')?.status).toBe(1);
+    expect(run('compute')).toBe('0.0.1');
+    write('docs/epics/e01-a.md', '# Epic\n\nสถานะ: Draft\nWeight: 100\n');
+    commit('docs: fix total (#3)');
+    expect(run('compute')).toBe('0.1.0');
   });
 
   it('check fails when the number is not the computed one', () => {

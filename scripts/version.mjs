@@ -78,6 +78,10 @@ function levelHistory(rev) {
     for (const [st, p] of changed) if (st === 'D') docs.delete(p);
     const reads = changed.filter(([st]) => st !== 'D').map(([, p]) => p);
     readBlobs(reads.map((p) => `${sha}:${p}`)).forEach((text, i) => docs.set(reads[i], parseDoc(text)));
+    // A commit whose Weight lines break the rules does not count: the level
+    // never comes down, so one bad commit must not lift it for good.
+    const { epics, stories } = toSets(docs);
+    if (checkWeights(epics, stories).length > 0) continue;
     const level = levelNow(docs);
     if (level > best) {
       best = level;
@@ -88,6 +92,11 @@ function levelHistory(rev) {
 }
 
 function compute(rev = 'HEAD') {
+  // A shallow clone hides older history and gives a smaller patch number.
+  if (git(['rev-parse', '--is-shallow-repository']).trim() === 'true') {
+    console.error('version: this is a shallow clone, the number would be wrong. Run: git fetch --unshallow');
+    process.exit(1);
+  }
   const { level, anchor, docs } = levelHistory(rev);
   const raw = levelNow(docs);
   if (raw < level) console.error(`version: score is at level ${raw}, keeping level ${level} (S30-AC5)`);
@@ -100,32 +109,44 @@ function weightsOnDisk() {
   return toSets(paths.map((p) => [p, parseDoc(readFileSync(p, 'utf8'))]));
 }
 
-function apply(version) {
-  for (const [file, count] of Object.entries(VERSION_FILES)) {
-    const next = setVersion(readFileSync(file, 'utf8'), version, count);
-    const j = JSON.parse(next);
-    const got = file === 'app.json' ? [j.expo?.version] : file === 'package-lock.json' ? [j.version, j.packages?.['']?.version] : [j.version];
-    if (got.some((v) => v !== version)) throw new Error(`${file}: version lines are not where expected`);
-    writeFileSync(file, next);
-  }
+/** `text` with the app's own version fields set to `version`; throws if they are not where expected. */
+function withVersion(file, text, version) {
+  const next = setVersion(text, version, VERSION_FILES[file]);
+  const j = JSON.parse(next);
+  const got = file === 'app.json' ? [j.expo?.version] : file === 'package-lock.json' ? [j.version, j.packages?.['']?.version] : [j.version];
+  if (got.some((v) => v !== version)) throw new Error(`${file}: version lines are not where expected`);
+  return next;
 }
 
+function apply(version) {
+  for (const file of Object.keys(VERSION_FILES)) writeFileSync(file, withVersion(file, readFileSync(file, 'utf8'), version));
+}
+
+/**
+ * Passes only when head is the merge base with the app's version fields set
+ * to the computed number, byte for byte (review B1: any other "version" line,
+ * such as a dependency's in the lockfile, fails). The merge base, not the
+ * base tip, so dev moving on is not a failure (review N3).
+ */
 function check(range) {
   const [base, head] = range.split('..');
   const errors = [];
-  const files = git(['diff', '--name-only', base, head]).split('\n').filter(Boolean);
+  const mb = git(['merge-base', base, head]).trim();
+  const files = git(['diff', '--name-only', mb, head]).split('\n').filter(Boolean);
   if (files.length === 0) errors.push('nothing changed');
   for (const f of files) if (!(f in VERSION_FILES)) errors.push(`${f}: not a version file`);
-  const diff = git(['diff', '-U0', base, head, '--', ...Object.keys(VERSION_FILES)]).split('\n');
-  for (const l of diff) {
-    if (/^(\+\+\+|---) /.test(l) || !/^[+-]/.test(l)) continue;
-    if (!/^[+-]\s*"version": "[^"]*",?$/.test(l)) errors.push(`not a version line: ${l}`);
-  }
   const want = compute(head);
-  for (const [file, count] of Object.entries(VERSION_FILES)) {
-    const text = git(['show', `${head}:${file}`]);
-    const found = [...text.matchAll(/"version": "([^"]*)"/g)].slice(0, count).map((m) => m[1]);
-    if (found.some((v) => v !== want)) errors.push(`${file}: ${found.join(', ')}, expected ${want}`);
+  for (const file of Object.keys(VERSION_FILES)) {
+    let expected;
+    try {
+      expected = withVersion(file, git(['show', `${mb}:${file}`]), want);
+    } catch (e) {
+      errors.push(e.message);
+      continue;
+    }
+    if (git(['show', `${head}:${file}`]) !== expected) {
+      errors.push(`${file}: must change only the app's version lines, to ${want}`);
+    }
   }
   return errors;
 }
