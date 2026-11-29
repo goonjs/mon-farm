@@ -212,7 +212,7 @@ describe('choice tiles (E01-S25 CT-1..CT-4)', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
-  it('E ValueBox tells its caller when its value wraps, so a B+E row can switch to E+E (E01-S26 PS26-9, review on #258)', () => {
+  it('E ValueBox tells its caller when its value wraps, so a B+E row can switch to E+E (E01-S26 PS26-9, review on PR 258)', () => {
     const onWrap = jest.fn();
     wrap(<ValueBox testID="v" a11yLabel="เข่ง" value="ทั้งหมด" onPress={() => {}} onWrap={onWrap} />);
     fireEvent(screen.getByText('ทั้งหมด'), 'textLayout', { nativeEvent: { lines: [{}] } });
