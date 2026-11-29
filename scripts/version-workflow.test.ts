@@ -47,6 +47,13 @@ describe('deploy-prod.yml', () => {
 
 describe('ci.yml', () => {
   const text = read('ci.yml');
+  it('checks Weight lines in the changes job, which runs for docs-only PRs too (review on #261)', () => {
+    const changes = text.slice(text.indexOf('\n  changes:'), text.indexOf('\n  verify:'));
+    expect(changes).toMatch(/node scripts\/version\.mjs weights/);
+    expect(changes).not.toMatch(/npm ci/);
+    expect(changes).not.toMatch(/\n    if:.*outputs\.code/);
+    expect(text.slice(text.indexOf('\n  verify:'))).not.toMatch(/version\.mjs weights/);
+  });
   it('checks Weight lines, passing while none exist', () => {
     expect(text).toMatch(/node scripts\/version\.mjs weights \|\| \[ "\$\?" = 3 \]/);
   });
