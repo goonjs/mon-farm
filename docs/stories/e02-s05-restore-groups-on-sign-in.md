@@ -1,6 +1,7 @@
 # Story E02-S05: เข้าบัญชีเดิมบนเครื่องใหม่ → ดึงกลุ่มฟาร์มเดิมจากเซิร์ฟเวอร์
 
 Status: Review (built; waiting for the independent code review and CI)
+Weight: 1.67
 
 > Bug found by the owner on the dev site (2026-10-11): created a farm group in one
 > browser, signed in with the same Google account in an incognito window, and the

@@ -1,6 +1,7 @@
 # Story E08-S05: ตัวส่งแจ้งเตือนตามเวลา ฝั่ง server + ไม่ส่งซ้ำ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

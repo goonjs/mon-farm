@@ -1,6 +1,7 @@
 # Story E12-S02: เก็บอากาศจริงรายวันต่อสวน
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Story E11-S02: ผู้จ่ายจริงและเงินที่ต้องคืน
 
 Status: Review (built, v2 money screens on `dev`; AC agreed by owner 2026-10-03; AC boxes not yet ticked)
+Weight: 0.53
 
 ## Context
 

@@ -19,10 +19,11 @@
  */
 
 import { Children, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { CHIP_MIN_WIDTH } from './chip-width';
 import { Check, ChevronRight } from './icons';
+import { webLines } from './web-lines';
 import { useTheme, type Theme } from '../theme';
 
 export type ChoiceTone = 'action' | 'accept' | 'warn' | 'reject';
@@ -236,7 +237,7 @@ export function ChoiceTiles<T extends string>({
 }
 
 /** Style E: a filter value box that opens a sheet or page (the caller's `onPress`). */
-export function ValueBox({ label, value, set, onPress, testID, a11yLabel }: { label?: string; value: string; set?: boolean; onPress: () => void; testID?: string; /** When the heading sits outside the box (a label line above it). */ a11yLabel?: string }) {
+export function ValueBox({ label, value, set, onPress, testID, a11yLabel, onWrap }: { label?: string; value: string; set?: boolean; onPress: () => void; testID?: string; /** When the heading sits outside the box (a label line above it). */ a11yLabel?: string; /** Called when the value takes more than one line, so a B+E row can switch to E+E (PS26-9). */ onWrap?: () => void }) {
   const t = useTheme();
   const c = t.color;
   return (
@@ -262,7 +263,14 @@ export function ValueBox({ label, value, set, onPress, testID, a11yLabel }: { la
     >
       <View style={{ flex: 1 }}>
         {label ? <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, fontWeight: t.font.weight.semibold, color: c.inkSoft }}>{label}</Text> : null}
-        <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyMd, fontWeight: t.font.weight.bold, color: c.ink }}>{value}</Text>
+        <Text
+          onTextLayout={onWrap ? (e) => { if (e.nativeEvent.lines.length > 1) onWrap(); } : undefined}
+          // react-native-web never calls onTextLayout; there the lines are counted from the DOM after layout.
+          onLayout={onWrap && Platform.OS === 'web' ? (e) => { if (webLines((e.nativeEvent as { target?: unknown }).target) > 1) onWrap(); } : undefined}
+          style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyMd, fontWeight: t.font.weight.bold, color: c.ink }}
+        >
+          {value}
+        </Text>
       </View>
       <View aria-hidden style={{ transform: [{ rotate: '90deg' }] }}>
         <ChevronRight color={c.action} size={14} />

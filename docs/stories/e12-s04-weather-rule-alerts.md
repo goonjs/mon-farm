@@ -1,6 +1,7 @@
 # Story E12-S04: แจ้งเตือนอากาศตามกฎ → แนะนำงาน
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

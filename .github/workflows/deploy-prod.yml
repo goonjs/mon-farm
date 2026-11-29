@@ -1,9 +1,10 @@
 name: Deploy Prod
 
 # The only way code reaches `main`. Manual trigger (humans, or agents with
-# access to run workflows). Flow: dev -> verify -> compute version from
-# Conventional Commits -> deploy -> ONLY IF the deploy succeeded: tag, update
-# dev + main, publish release notes.
+# access to run workflows). Flow: dev -> verify -> take the version already in
+# package.json (Deploy Dev sets it, E01-S30) -> changelog from Conventional
+# Commits -> deploy -> ONLY IF the deploy succeeded: tag, update dev + main,
+# publish release notes.
 #
 # Per CLAUDE.md, an agent triggering this needs the owner's explicit yes for
 # that specific run -- it is an outward-facing production release.
@@ -46,7 +47,7 @@ jobs:
         id: plan
         run: node scripts/release.mjs plan >> "$GITHUB_OUTPUT"
 
-      - name: Apply version bump and changelog
+      - name: Write changelog
         run: node scripts/release.mjs apply
 
       - run: npm ci
@@ -74,7 +75,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json CHANGELOG.md
+          git add CHANGELOG.md
           git commit -m "chore(release): v${VERSION}"
           git tag -a "v${VERSION}" -m "v${VERSION}"
           git push origin HEAD:dev

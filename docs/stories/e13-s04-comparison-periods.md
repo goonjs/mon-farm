@@ -1,6 +1,7 @@
 # Story E13-S04: ช่วงเปรียบเทียบ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

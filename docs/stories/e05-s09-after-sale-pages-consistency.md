@@ -1,6 +1,7 @@
 # Story E05-S09: หน้าหลังขายให้หน้าตาและเครื่องหมายตรงกัน
 
 Status: Review
+Weight: 1
 
 ## Context
 

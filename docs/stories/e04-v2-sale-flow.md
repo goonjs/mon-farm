@@ -1,6 +1,7 @@
 # Story E04-V2: การขายบน v2 — รายการ เริ่มการขาย นับเข่ง บันทึกย้อนหลัง ตรวจยอดถึงจ่ายเงิน
 
 Status: In Progress
+Weight: 0.76
 
 AC ตาม D-81 รอเจ้าของตรวจ — ทุกข้อด้านล่างมาจาก mockup
 `docs/ux/mockups/flow-sale-v1.1.0.html` (ส่วน 1–4) และ AC ของ story E04/E05
