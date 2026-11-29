@@ -1,6 +1,7 @@
 # Story E05-S05: สถานะการจ่ายแยกกัน + ปิดการขาย
 
 Status: Draft
+Weight: 1
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Story E14-S06: AI จัดประเภทการตรวจสวน
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

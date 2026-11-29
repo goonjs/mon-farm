@@ -1,6 +1,7 @@
 # Story E04-S03: ตรวจศูนย์/tare ตามโหมด และเลือกขนาดเข่ง
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

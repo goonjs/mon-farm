@@ -1,6 +1,7 @@
 # Story E05-S01: คำนวณสรุปเงินรายคนกรีด (core)
 
 Status: Draft
+Weight: 1
 
 ## Context
 

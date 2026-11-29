@@ -1,6 +1,7 @@
 # Story E04-S07: โหมดสาธารณะ (ตัวเลขใหญ่ หมุนได้)
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

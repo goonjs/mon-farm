@@ -1,6 +1,7 @@
 # Story E01-S06: รันบน Android จริงครั้งแรก (dev client)
 
 Status: Ready
+Weight: 0.65
 
 ## Context
 

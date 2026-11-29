@@ -1,6 +1,7 @@
 # Story E01-S09: sync อัตโนมัติ — outbox ส่งขึ้น + ดึงลง
 
 Status: Review (built; waiting for the independent review, CI, and the owner's check on the real database)
+Weight: 0.65
 
 ## Context
 

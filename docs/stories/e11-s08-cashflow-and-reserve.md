@@ -1,6 +1,7 @@
 # Story E11-S08: กระแสเงินสดรายเดือนและเงินสำรอง
 
 Status: Draft
+Weight: 0.53
 
 ## Context
 

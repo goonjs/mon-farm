@@ -1,6 +1,7 @@
 # Story E07-S01: บันทึกการตรวจสวน — โน้ต + ตำแหน่ง
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

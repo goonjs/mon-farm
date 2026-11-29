@@ -1,6 +1,7 @@
 # Story E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

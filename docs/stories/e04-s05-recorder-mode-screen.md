@@ -1,6 +1,7 @@
 # Story E04-S05: หน้าชั่งโหมดผู้บันทึก (แนวตั้ง 6 ค่า)
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 
