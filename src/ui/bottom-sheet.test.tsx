@@ -1,5 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { Modal, Platform, Text } from 'react-native';
 
 import { BottomSheet } from './bottom-sheet';
 import { wrap } from '../test/render';
@@ -137,5 +138,79 @@ describe('BottomSheet footer (E01-S20 NP-9: the buttons stay on screen)', () => 
       </BottomSheet>,
     );
     expect(screen.queryByTestId('sheet-footer')).toBeNull();
+  });
+});
+
+describe('BottomSheet · Escape on the web closes only the top sheet (PR 251 review)', () => {
+  type Listener = (e: { key: string; stopPropagation: () => void }) => void;
+  let listeners: Listener[];
+  let unmount: () => void = () => {};
+  const press = (key: string) => {
+    const e = { key, stopPropagation: jest.fn() };
+    for (const l of [...listeners]) l(e);
+    return e;
+  };
+
+  beforeEach(() => {
+    listeners = [];
+    jest.replaceProperty(Platform, 'OS', 'web');
+    // The native test environment has a `window` without DOM events: give it just the two the sheet uses.
+    const w = window as unknown as Record<string, unknown>;
+    w.addEventListener = (type: string, l: Listener) => {
+      if (type === 'keyup') listeners.push(l);
+    };
+    w.removeEventListener = (type: string, l: Listener) => {
+      if (type === 'keyup') listeners = listeners.filter((x) => x !== l);
+    };
+  });
+
+  afterEach(() => {
+    // Unmount while the fakes still exist: the sheets remove their listeners on the way out.
+    unmount();
+    expect(listeners).toEqual([]);
+    const w = window as unknown as Record<string, unknown>;
+    delete w.addEventListener;
+    delete w.removeEventListener;
+  });
+
+  /** A sheet opened over another; closing the top one really closes it (its own state), as a screen does. */
+  function Stack({ onOuter, onInner }: { onOuter: () => void; onInner: () => void }) {
+    const [inner, setInner] = useState(true);
+    return (
+      <>
+        <BottomSheet open onClose={onOuter} title="ชั้นล่าง">
+          <Text>outer</Text>
+        </BottomSheet>
+        <BottomSheet open={inner} onClose={() => { onInner(); setInner(false); }} title="ชั้นบน">
+          <Text>inner</Text>
+        </BottomSheet>
+      </>
+    );
+  }
+
+  it('two sheets open: one Escape closes the top one only, once; then the next Escape closes the one below', () => {
+    const onOuter = jest.fn();
+    const onInner = jest.fn();
+    unmount = wrap(<Stack onOuter={onOuter} onInner={onInner} />).unmount;
+
+    let first!: ReturnType<typeof press>;
+    act(() => void (first = press('Escape')));
+    expect(onInner).toHaveBeenCalledTimes(1);
+    expect(onOuter).not.toHaveBeenCalled();
+    expect(first.stopPropagation).toHaveBeenCalledTimes(1);
+
+    expect(screen.queryByText('inner')).toBeNull();
+    act(() => void press('Escape'));
+    expect(onOuter).toHaveBeenCalledTimes(1);
+    expect(onInner).toHaveBeenCalledTimes(1);
+  });
+
+  it('another key closes nothing', () => {
+    const onOuter = jest.fn();
+    const onInner = jest.fn();
+    unmount = wrap(<Stack onOuter={onOuter} onInner={onInner} />).unmount;
+    press('Enter');
+    expect(onOuter).not.toHaveBeenCalled();
+    expect(onInner).not.toHaveBeenCalled();
   });
 });
