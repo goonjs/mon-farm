@@ -1,7 +1,7 @@
 # Story: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น
 
-Status: Draft (ร่าง AC จากสรุปของเซสชันคุยกับเจ้าของ 29 พ.ย. 2026 — **เจ้าของยังไม่ได้ตกลง AC**)
-เงื่อนไขไปขั้นถัดไป: เจ้าของตอบคำถาม S30-Q1…Q6 และตกลง AC ในแดชบอร์ด · ใคร: ลีดถามเจ้าของ · รอ: เจ้าของ
+Status: Ready (owner agreed AC 2026-11-29 "ก · ก · ตกลง AC ตามคำตอบ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)" — แดชบอร์ด `answers/s30-ac`)
+เงื่อนไขไปขั้นถัดไป: PR script + workflow + กฎ (critical) ผ่าน review อิสระ CI เขียว แล้วเจ้าของ merge เอง · ใคร: ทีม dev → ผู้รีวิว → เจ้าของ · รอ: ทีม dev
 
 ## Context
 
@@ -24,7 +24,7 @@ Status: Draft (ร่าง AC จากสรุปของเซสชัน�
 
 | ส่วน | ความหมาย |
 |---|---|
-| หน้า | `0` จนคะแนนครบ 100% แล้วเป็น `1` (รอ S30-Q1 = `questions/ver-1-0-meaning`) |
+| หน้า | `0` จนคะแนนครบ 100% แล้วเป็น `1` (S30-Q1 = ก) |
 | กลาง | ทุก 10% ของคะแนน = 1 (คะแนน 23% → `2`) |
 | หลัง | เริ่ม `0` นับ PR ที่ merge เข้า `dev` ตั้งแต่เลขกลางขึ้นครั้งล่าสุด กลับเป็น `0` เมื่อเลขกลางขึ้น |
 
@@ -35,7 +35,7 @@ Status: Draft (ร่าง AC จากสรุปของเซสชัน�
 1. **PR นี้ (docs):** story + AC + น้ำหนัก epic ที่เสนอ + คำถาม
 2. **PR script + workflow + กฎ (critical — เจ้าของ review และ merge เอง):** `scripts/version.mjs` + test, ขั้นใน `deploy-dev.yml`, การแก้ `AGENTS.md` / `docs/process.md`
 3. **PR ใส่ `Weight:`** ในไฟล์ epic และ story ทุกไฟล์ (หลังเจ้าของตกลงตัวเลข)
-4. **ไม่อยู่ใน S30:** บรรทัดรุ่นบนหน้า "เครื่องนี้" (PR แยก ภายใต้ E01-S19), การแก้ `APP_RELEASE` ของด่านเงินกลับไปใช้ `package.json` (ลีดจัดว่าใครทำ — ดู S30-Q6)
+4. **ไม่อยู่ใน S30:** บรรทัดรุ่นบนหน้า "เครื่องนี้" (PR แยก ภายใต้ E01-S19), การแก้ `APP_RELEASE` ของด่านเงินกลับไปใช้ `package.json` (PR ของ E01-S28 หลัง script เลขรุ่น merge — S30-Q6 = ก)
 
 ## Acceptance criteria
 
@@ -61,17 +61,17 @@ Status: Draft (ร่าง AC จากสรุปของเซสชัน�
 | E11 การเงิน | 12 | รายจ่าย/หนี้/คืนเงิน |
 | E15 เตรียมการขาย | 5 | |
 | E16 ดูแลสวน | 4 | ส่วนใหญ่ Done แล้ว |
-| E13 หน้าประวัติ (บางส่วน) | 4 | ตาม S30-Q2 (`questions/e13-weight`) |
+| E13 หน้าประวัติ (บางส่วน) | 4 | นับ 4 story: ตารางตามวันที่ สรุปตามช่วง ปฏิทิน วิเคราะห์ผลผลิต (S30-Q2 = ก + `e13-yield-story` = ข) ที่เหลือ Weight 0 |
 | E07, E08, E09, E10, E12, E14 | 0 (หลัง 1.0) | ตามสรุปกับเจ้าของ |
 | **รวม** | **100** | |
 
-ถ้า S30-Q2 = ข (E13 ทั้ง epic หลัง 1.0) ทีมเสนอย้าย 4 คะแนนไป E04 (→ 24)
+เจ้าของเลือกตารางนี้ (S30-Q3 = ก)
 
 ### ข. script คำนวณเลข (`scripts/version.mjs`)
 
 - [ ] **S30-AC7** `node scripts/version.mjs compute` อ่าน git + ไฟล์ใน repo แล้วพิมพ์เลขรุ่น ไม่ต้องใช้เน็ต ไม่ผูก GitHub API ไม่มี dependency ใหม่ — รันได้ทั้งใน GitHub Action และ cloud session
 - [ ] **S30-AC8** idempotent: รันซ้ำบน commit เดิมได้เลขเดิมเสมอ · commit ที่ script เขียนเอง (`chore(version): <เลข>`) ไม่นับเป็น PR
-- [ ] **S30-AC9** นับ PR = commit แบบ first-parent บน `dev` ที่มาจาก PR (squash `… (#N)` หรือ `Merge pull request #N`) หลัง commit ล่าสุดที่เลขกลางเปลี่ยน · ไม่นับ: commit bump, commit release ของ Deploy Prod, back-merge (ตาม S30-Q5)
+- [ ] **S30-AC9** นับ PR = commit แบบ first-parent บน `dev` ที่มาจาก PR (squash `… (#N)` หรือ `Merge pull request #N`) หลัง commit ล่าสุดที่เลขกลางเปลี่ยน · ไม่นับ: commit bump, commit release ของ Deploy Prod, back-merge ของ hotfix (S30-Q5 = ก)
 - [ ] **S30-AC10** `node scripts/version.mjs apply` เขียนเลขลง `package.json`, `app.json` (`expo.version`) และ `package-lock.json` (สองที่ของ root) — แก้เฉพาะบรรทัด version
 - [ ] **S30-AC11** `node scripts/version.mjs check <base>..<head>` ตรวจว่า diff แก้เฉพาะบรรทัด version ใน 3 ไฟล์นั้น และเลขตรงกับที่ `compute` ได้บน head · ผ่าน = exit 0 · ไม่ผ่าน = exit 1 พร้อมเหตุผล
 - [ ] **S30-AC12** `node scripts/version.mjs weights` ตรวจกฎ AC1–AC3 (ทุกไฟล์มี Weight, ผลรวมถูก, Deferred/หลัง 1.0 = 0) — ใช้ใน CI เมื่อ PR แก้ `docs/epics/` หรือ `docs/stories/`
@@ -82,7 +82,7 @@ Status: Draft (ร่าง AC จากสรุปของเซสชัน�
 - [ ] **S30-AC14** ไม่วนซ้ำ: push จาก `GITHUB_TOKEN` ไม่ปลุก workflow อีกรอบ และ script เห็นเลขตรงแล้วไม่ commit
 - [ ] **S30-AC15** push ล้ม (เช่นมี PR อื่น merge แทรก): ดึง `dev` ล่าสุด คำนวณใหม่ ลองซ้ำไม่เกิน 3 ครั้ง · ยังล้ม = deploy ต่อด้วยเลขเดิม และส่ง `⚠️ BLOCKED` ไป `#farm-ai-alerts` ผ่าน `scripts/notify.sh` · รอบถัดไปแก้เลขเอง (idempotent)
 - [ ] **S30-AC16** ทางสำรอง: รัน script เดียวกันใน cloud session แล้วเปิด PR ที่แก้เฉพาะ version
-- [ ] **S30-AC17** Deploy Prod ไม่คิดเลขเองอีก (S30-Q4): tag `v<เลขใน package.json>` · changelog ยังเก็บจาก Conventional Commits ตั้งแต่ tag ก่อน · `release.mjs lint` ใช้ต่อเหมือนเดิม
+- [ ] **S30-AC17** Deploy Prod ไม่คิดเลขเองอีก (S30-Q4 = ก): tag `v<เลขใน package.json>` · changelog ยังเก็บจาก Conventional Commits ตั้งแต่ tag ก่อน · `release.mjs lint` ใช้ต่อเหมือนเดิม
 
 ### ง. กฎใน AGENTS.md / docs/process.md (PR critical)
 
@@ -116,20 +116,22 @@ _เขียน test ก่อน แดงก่อน (ไฟล์ `scripts/
 - [ ] Sandbox run: รัน `compute` บน `dev` จริง แสดงเลขที่ได้ + จำนวน PR ที่นับ (แนบใน QA notes)
 - [ ] Screenshots: N/A (ไม่มี UI ใน story นี้)
 
-## คำถามเจ้าของ (ส่งผ่านลีดเป็น ก/ข)
+## คำถามเจ้าของ (ตอบครบแล้ว 29 พ.ย. 2026 14:55–15:01 น. ในแดชบอร์ด คำต่อคำ)
 
-- **S30-Q1** = `questions/ver-1-0-meaning` (ค้าง) — 1.0 = คะแนนครบ 100%?
-- **S30-Q2** = `questions/e13-weight` (ค้าง) — E13 story ไหนนับก่อน 1.0
-- **S30-Q3 — น้ำหนัก epic:** ก · ใช้ตารางที่ทีมเสนอ (แนะนำ) · ข · แก้ตัวเลข (พิมพ์บอก)
-- **S30-Q4 — Deploy Prod กับเลขใหม่:** ก · Deploy Prod เลิกคิดเลขจาก commit ใช้เลขใน `package.json` เป็น tag เก็บ changelog ต่อ (แนะนำ — ถ้าคิดเลขทั้งสองที่ เลขจะชนกัน) · ข · Deploy Prod คิดเลขแบบเดิมต่อ (dev กับ prod ใช้เลขคนละแบบ)
-- **S30-Q5 — PR ไหนนับเลขหลัง:** ก · ทุก PR ที่ merge เข้า dev ยกเว้น PR/commit ที่แก้เฉพาะ version และ back-merge ของ hotfix (แนะนำ) · ข · นับทุก PR รวม back-merge
-- **S30-Q6 — ด่านเลขรุ่นของหน้าเงิน (`APP_RELEASE = 1`):** เจ้าของบอกให้แก้กลับไปใช้กฎ `package.json` · ก · ด่านเปรียบเทียบเลข `package.json` (เช่น `0.3.0`) แทนเลข 1, 2 — ทำเป็น PR ของ E01-S28 ไม่ใช่ S30 (แนะนำ; ทีมนี้ห้ามแตะ `finance-scope.ts`) · ข · ทำใน S30 PR script
+- **S30-Q1** `answers/ver-1-0-meaning`: "ก · ก · ใช่ 1.0 = ครบ 100% (แนะนำ)"
+- **S30-Q2** `answers/e13-weight`: "ก · ก · นับเฉพาะ 3 story: ตารางตามวันที่ สรุปตามช่วง ปฏิทิน ที่เหลือ Weight 0 (แนะนำ)" และ `answers/e13-yield-story`: "ข · ข · ร่างแล้วนับ Weight ก่อน 1.0" → E13 นับ 4 story (เพิ่มวิเคราะห์ผลผลิต)
+- **S30-Q3** `answers/s30-q3-epic-weights`: "ก · ก · ใช้ตารางที่ทีมเสนอ (แนะนำ)"
+- **S30-Q4** `answers/s30-q4-deploy-prod`: "ก · ก · Deploy Prod เลิกคิดเลขเอง ใช้เลขใน package.json เป็น tag และทำ changelog ต่อ (แนะนำ)"
+- **S30-Q5** `answers/s30-q5-count-prs`: "ก · ก · ทุก PR ยกเว้น PR ที่แก้เฉพาะเลขรุ่น และ back-merge ของ hotfix (แนะนำ)"
+- **S30-Q6** `answers/s30-q6-money-gate`: "ก · ก · ทำเป็น PR ของ E01-S28 แยกจาก S30 หลัง script เลขรุ่น merge (แนะนำ)"
+- **AC** `answers/s30-ac`: "ก · ก · ตกลง AC ตามคำตอบ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)"
 
 ## Dev notes
 
 - 2026-11-29 (ทีม dev, ร่างแรก): ของเดิม `release.mjs plan/apply` ขึ้น minor ทุกครั้งที่มี `feat` — ถ้าใช้คู่กับ script ใหม่ Deploy Prod จะเขียนทับเลขที่ dev คิด (เช่น 0.3.5 → 0.4.0) จึงเสนอ S30-Q4 ก · `release.mjs lint` และ `conventional.mjs` (กฎ commit, changelog) ใช้ต่อ ไม่แตะ
 - เลขตอนนี้ `0.1.0` (ไม่เคยมี tag `v*`) · ก่อนไฟล์มี `Weight:` คะแนน = 0 → เลขจะเป็น `0.0.N` ซึ่งถอยจาก `0.1.0` ดังนั้นเปิด workflow หลัง PR ใส่ Weight merge แล้วเท่านั้น
 - วิธีหา "commit ล่าสุดที่เลขกลางเปลี่ยน" แบบไม่ช้า: ไล่เฉพาะ commit first-parent ที่แตะ `docs/epics/` หรือ `docs/stories/` แล้วคำนวณคะแนนจากไฟล์ใน commit นั้น (`git show`) — ทีมจะวัดเวลาจริงใน PR script
+- 2026-11-29: ใส่คำตอบ Q1–Q6 + AC จากแดชบอร์ด → Ready (ลีด 7 แจ้ง, ทีมอ่านคำตอบในแดชบอร์ดเองแล้ว)
 - `deploy-dev.yml` ตั้ง `cancel-in-progress: true` — รอบที่ถูกยกเลิกอาจไม่ได้ bump แต่รอบถัดไปคำนวณใหม่ครบ (AC8)
 
 ## Code review
