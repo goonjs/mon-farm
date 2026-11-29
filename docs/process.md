@@ -267,8 +267,10 @@ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)". Story: `docs/
      1.0 are `Weight: 0`, written `(หลัง 1.0)` where that is the reason.
   4. Splitting a story splits its weight. Bringing a Deferred story back takes
      weight from stories of the same epic that are not Done. The total stays the same.
-- **Freeze:** no new epic or story until 1.0. New necessary work is split out of
-  an existing story (rule 4).
+- **Freeze:** no new epic or story until 1.0 (E10/E13 stories planned before
+  this rule are ordered by the lead). New necessary work is split out of an
+  existing story (rule 4). An epic the owner adds on purpose is the exception:
+  E17 (JotWai, INT-2), owner's "ก" to `e17-weight` on 2026-11-29 (lead's chat).
 - **Owner setting:** if `dev` has branch protection, `github-actions[bot]` must
   be allowed to push to it.
 

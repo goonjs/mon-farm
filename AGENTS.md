@@ -182,8 +182,10 @@ Ask again, every time.
      script ได้ (แนะนำ)").** A PR whose head is `chore/version-<n>` and that
      changes only the version lines of `package.json`, `app.json` and
      `package-lock.json` is not critical when the CI step "Version-only PR
-     changes only the version" (`scripts/version.mjs check`) is green on the
-     head commit. The script decides this, not an agent or the reviewer;
+     changes only the version" (`scripts/version.mjs check`) ran and passed on
+     the head commit; a skipped step does not count. Its title starts
+     `chore(version): ` and it is merged by squash, so the version script
+     does not count it as a PR. The script decides this, not an agent or the reviewer;
      points 2 and 3 above still apply, and point 1 is that quote. Any other
      change in the PR makes it critical again.
 
