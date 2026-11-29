@@ -1,6 +1,7 @@
 # Story E13-S06: KPI การเงินและปุ๋ยเทียบผลผลิต
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

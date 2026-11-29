@@ -1,6 +1,7 @@
 # Story E13-S07: เจาะลงถึงข้อมูลต้นทาง
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 
