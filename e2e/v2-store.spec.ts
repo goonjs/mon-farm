@@ -77,8 +77,12 @@ test('a saved person is one IndexedDB record; 400 seeded records stay untouched 
   await expect(id('hub-people')).toContainText('401 คน');
 });
 
-test('an IndexedDB that refuses to open falls back, with the warning on every screen', async ({ page }) => {
+test('an IndexedDB that refuses to open, with localStorage blocked too, falls back to memory, with the warning on every screen', async ({ page }) => {
   await page.addInitScript(() => {
+    // S28-AC14: localStorage is the next store, so block its writes as well (S28-Q7 = ข: memory, with the warning).
+    Storage.prototype.setItem = () => {
+      throw new DOMException('blocked', 'QuotaExceededError');
+    };
     // Older Firefox private mode: indexedDB exists but open() errors.
     const real = window.indexedDB;
     Object.defineProperty(window, 'indexedDB', {
@@ -131,10 +135,13 @@ for (const size of ['m', 's'] as const) {
   });
 }
 
-test('without IndexedDB the app warns in Thai that nothing is kept, from the first screen', async ({ page }) => {
+test('without IndexedDB or localStorage the app warns in Thai that nothing is kept, from the first screen', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 915 });
   await page.addInitScript(() => {
     Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+    Storage.prototype.setItem = () => {
+      throw new DOMException('blocked', 'QuotaExceededError');
+    };
   });
   await page.goto('/');
   // Nothing was ever signed in here (the session lives in IndexedDB), so the
@@ -144,6 +151,25 @@ test('without IndexedDB the app warns in Thai that nothing is kept, from the fir
   await expect(warning).toBeVisible();
   await expect(warning).toContainText('ไม่ได้บันทึก');
   await evidence(page, 'docs/ux/screenshots/ui-v2/farm/21-storage-warning.png');
+});
+
+// The warning still shows here: the sign-in (account store) has no localStorage step and stays in memory — AC14
+// covers the event store only (open question S28-X2 on the dashboard).
+test('without IndexedDB the events go to localStorage and are read back after a reload (S28-AC14)', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('signin')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mon-farm:event-store'))).not.toBeNull();
+  const kept = await page.evaluate(() => localStorage.getItem('mon-farm:event-store'));
+  expect(kept).not.toBeNull();
+  const { deviceId } = (JSON.parse(kept!) as { device: { deviceId: string } }).device;
+  await page.reload();
+  await expect(page.getByTestId('signin')).toBeVisible();
+  const again = JSON.parse((await page.evaluate(() => localStorage.getItem('mon-farm:event-store')))!) as { device: { deviceId: string } };
+  // Same device after the reload: the store was read back from localStorage, not minted again in memory.
+  expect(again.device.deviceId).toBe(deviceId);
 });
 
 test('two tabs saving in turn lose nothing (NFR-2)', async ({ context, page }) => {
