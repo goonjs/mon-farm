@@ -1,6 +1,7 @@
 # Story E06-S07: ลบโค้ดหักเงิน S29 เดิม (`deduction_added` / `deduction_voided`)
 
 Status: Done (PR #93 merged cfd245d; independent review, CI green; owner ack in Push Ledger; follow-ups: two stale doc lines, dead deduction i18n keys)
+Weight: 0.83
 
 ## Context
 

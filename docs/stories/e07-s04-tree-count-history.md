@@ -1,6 +1,7 @@
 # Story E07-S04: จำนวนต้นยาง ประมาณ → ยืนยัน พร้อมประวัติ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

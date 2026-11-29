@@ -1,6 +1,7 @@
 # Story E05-S04: หน้าสรุปเงิน คนกรีด + เจ้าของ
 
 Status: Draft
+Weight: 1
 
 ## Context
 

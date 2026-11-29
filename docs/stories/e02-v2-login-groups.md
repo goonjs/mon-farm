@@ -1,6 +1,7 @@
 # Story: Google login and farm group on the v2 shell (E02-S01 + E02-S02, rework)
 
 Status: Review — owner accepted the story and said to proceed (2026-10-11).
+Weight: 1.65
 Built; waiting for the independent code review and CI.
 
 ## Context

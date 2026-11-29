@@ -1,6 +1,7 @@
 # Story E09-S04: ต่ออายุเอกสารและประวัติ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

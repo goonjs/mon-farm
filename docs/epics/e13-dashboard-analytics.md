@@ -1,6 +1,7 @@
 # Epic E13: หน้าแรก, timeline & การวิเคราะห์
 
 สถานะ: Draft
+Weight: 4
 PRD: ANA
 
 ## เป้าหมาย
