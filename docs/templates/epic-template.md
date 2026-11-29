@@ -1,6 +1,7 @@
 # Epic: <title>
 
 Status: Draft | In Progress | Done
+Weight: <points of the 100 before 1.0; 0 (หลัง 1.0) — docs/process.md>
 
 ## Goal
 
