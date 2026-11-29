@@ -44,6 +44,7 @@ import {
   TileGrid,
   ValueBox,
 } from '../../ui';
+import { FieldLabel } from '../../ui/form';
 import { V2_HOME } from '../routes';
 import { orderHref } from './order-routes';
 import { Day, NotRecordedPill, PayerPicker, stageCard, UnknownPill } from './pieces';
@@ -142,8 +143,12 @@ export function ExpensesScreen() {
         sync={sync}
       />
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space[16] * 2 }}>
-        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link. */}
+        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link.
+            Mockup p2: a "ตัวกรอง" label on its own line above them (owner, answers/ob-255-drift). */}
         <View style={{ gap: t.space.sm }}>
+          <View testID="filters-label">
+            <FieldLabel>{msg('fin.filter.title')}</FieldLabel>
+          </View>
           <View style={{ flexDirection: 'row', gap: t.space.sm }}>
             <ValueBox testID="filter-stage" label={msg('fin.filter.stage')} value={filter.stage ? msg(`fin.stage.${filter.stage}`) : msg('fin.filter.all')} set={!!filter.stage} onPress={() => setOpen(open === 'stage' ? null : 'stage')} />
             <ValueBox testID="filter-category" label={msg('fin.filter.category')} value={filter.categoryId ? catName(filter.categoryId) : msg('fin.filter.all')} set={!!filter.categoryId} onPress={() => setOpen(open === 'category' ? null : 'category')} />
