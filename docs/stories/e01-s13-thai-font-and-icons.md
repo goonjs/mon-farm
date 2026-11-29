@@ -1,6 +1,7 @@
 # Story E01-S13: ฝัง font Noto Sans Thai + ชุดไอคอนเส้น open-licence
 
 Status: Ready
+Weight: 0.63
 
 ## Context
 

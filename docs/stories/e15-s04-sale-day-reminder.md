@@ -1,6 +1,7 @@
 # Story E15-S04: เตือนวันขาย
 
 Status: Draft (ร่าง — ขึ้นกับ E08 การแจ้งเตือน ยังไม่เขียน AC)
+Weight: 0.71
 
 ## Context
 

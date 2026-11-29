@@ -1,6 +1,7 @@
 # Story E06-S09: ผ่อนหนี้คนกรีดเป็นงวด ("ผ่อนกี่งวด")
 
 Status: Done — merged #157 (core), #158 (แผ่นหักหนี้), #159 (บัญชีหนี้ + ตั้งค่า) 2026-11-06; follow-ups open: IP-16 at text size L, a committed Playwright flow, the two-device concurrent plan (see Handover)
+Weight: 0.83
 
 ## Context
 

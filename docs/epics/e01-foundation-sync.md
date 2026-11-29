@@ -1,6 +1,7 @@
 # Epic E01: ฐานระบบ — sync, backend, CI
 
 สถานะ: Draft
+Weight: 17
 PRD: SYNC, NFR-2/3/5/6 · architecture.md หัวข้อ "2026-10-02 Direction"
 
 ## เป้าหมาย

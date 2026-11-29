@@ -1,6 +1,7 @@
 # Story E12-S03: หน้าพยากรณ์อากาศ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

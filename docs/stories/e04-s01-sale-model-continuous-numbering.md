@@ -1,6 +1,7 @@
 # Story E04-S01: โมเดลการขายใหม่ — จุดชั่ง + เลขเข่งต่อเนื่อง (core)
 
 Status: Draft
+Weight: 0.74
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Story E13-S02: Timeline ทุกเหตุการณ์
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 
