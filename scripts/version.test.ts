@@ -263,6 +263,16 @@ describe('version.mjs on a git repo', () => {
     expect(run('compute')).toBe('0.5.0');
   });
 
+  it('an epic with no story keeps its points in the total, so the level is lower (review, epic with no story)', () => {
+    write('docs/epics/e17-new.md', '# Epic\n\nสถานะ: Draft\nWeight: 100\n');
+    commit('docs: add e17 without stories (#2)');
+    expect(run('weights')).toMatch(/ok/);
+    done(1, 'docs: s01 done (#3)');
+    done(2, 'docs: s02 done (#4)');
+    // 20 of 200 is 10%: level 1 (it would be 2 if e17 were left out of the total).
+    expect(run('compute')).toBe('0.1.0');
+  });
+
   it('reaches 1.0 at 100%', () => {
     for (let i = 1; i <= 10; i++) done(i, `docs: s${i} done (#${i + 1})`);
     commit('feat: after (#20)');
