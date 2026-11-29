@@ -262,7 +262,8 @@ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)". Story: `docs/
      data-only PR. An epic after 1.0 is `Weight: 0 (หลัง 1.0)`.
   2. Every story file has `Weight: <points>` under `Status:`. The epic's points
      are split evenly over the stories that count (2 decimals, the last story
-     by number takes the remainder); the stories add up to their epic.
+     by number takes the remainder); the stories add up to their epic. An
+     epic with no story file yet is 0% done and still counts in the total.
   3. Only `Status: Done` counts. Cancelled, Superseded, Deferred and work after
      1.0 are `Weight: 0`, written `(หลัง 1.0)` where that is the reason.
   4. Splitting a story splits its weight. Bringing a Deferred story back takes
@@ -270,7 +271,8 @@ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)". Story: `docs/
 - **Freeze:** no new epic or story until 1.0 (E10/E13 stories planned before
   this rule are ordered by the lead). New necessary work is split out of an
   existing story (rule 4). An epic the owner adds on purpose is the exception:
-  E17 (JotWai, INT-2), owner's "ก" to `e17-weight` on 2026-11-29 (lead's chat).
+  E17 (JotWai, INT-2), owner's answer `answers/e17-weight` 2026-11-29T09:15:48Z
+  "ก · E17 = 6 · E01 17 · E11 9 (แนะนำ)".
 - **Owner setting:** if `dev` has branch protection, `github-actions[bot]` must
   be allowed to push to it.
 

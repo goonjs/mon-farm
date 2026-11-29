@@ -10,6 +10,7 @@ import {
   parseDoc,
   scoreOf,
   setVersion,
+  totalOf,
   versionOf,
 } from './versioning.mjs';
 
@@ -110,6 +111,13 @@ describe('checkWeights', () => {
   it('takes any epic total from the files (a new epic is a data-only PR)', () => {
     const more = [...epics, epic('e17', 20)];
     expect(checkWeights(more, [...ok, story('e17-s01', 'Draft', 20)])).toEqual([]);
+  });
+  it('lets an epic with no story yet pass: 0% of it, still in the total (lead 7, 2026-11-29)', () => {
+    expect(checkWeights([...epics, epic('e17', 6)], ok)).toEqual([]);
+    expect(levelOf(scoreOf(ok), totalOf([...epics, epic('e17', 6)]))).toBe(2);
+  });
+  it('still needs an epic with one story or more to add up', () => {
+    expect(checkWeights([...epics, epic('e17', 6)], [...ok, story('e17-s01', 'Draft', 0)]).join()).toMatch(/e17/);
   });
   it('needs a total above 0', () => {
     expect(checkWeights([epic('e01', 0)], [story('e01-s01', 'Draft', 0)]).join()).toMatch(/total/);

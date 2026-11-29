@@ -72,8 +72,11 @@ export function checkWeights(epics, stories) {
     if (ZERO_STATUSES.includes(s.status) && s.weight > 0) errors.push(`${s.id}: ${s.status} must be Weight 0`);
     sums.set(s.epic, (sums.get(s.epic) ?? 0) + s.weight);
   }
+  // An epic with no story file yet passes: its points wait at 0% but stay in
+  // the total (lead 7, 2026-11-29). Once it has one story, they must add up.
+  const withStories = new Set(stories.map((s) => s.epic));
   for (const e of epics) {
-    if (e.weight === null) continue;
+    if (e.weight === null || !withStories.has(e.id)) continue;
     const sum = cents(sums.get(e.id) ?? 0) / 100;
     if (Math.abs(sum - e.weight) > TOLERANCE + 1e-9) errors.push(`${e.id}: stories add up to ${sum}, epic is ${e.weight}`);
   }
