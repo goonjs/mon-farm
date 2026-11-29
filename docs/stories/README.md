@@ -33,6 +33,7 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready)
 - [E01-S28: ย้าย log การเงินเข้า event log ที่ sync](e01-s28-finance-sync.md) (In Progress — รอบแรกใน review · PR โค้ดเป็น critical)
 - [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Ready — เจ้าของตกลง AC 2026-11-29)
+- [E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่](e01-s31-reload-badge.md) (Draft — รอคำตอบ R-Q1…R-Q4 + ตกลง AC)
 
 ### E02 การเข้าใช้ & กลุ่มฟาร์ม — [epic](../epics/e02-access-farm-groups.md)
 
