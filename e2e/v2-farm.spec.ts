@@ -677,8 +677,10 @@ for (const [width, size] of [
       await seedEvents(page, b.build().map((e) => ({ ...e, ts: Date.now() })));
       await page.goto('/v2/sale/hist-s26/history?point=a4');
       await expect(id('hist-kind')).toBeVisible();
-      // 2 segments (ทุกคน + นัด), short names: B for tappers, E for baskets (review B2).
-      await expectHistoryLayout(page, 'B+E', 2);
+      // 2 segments (ทุกคน + นัด), short names: B for tappers, E for baskets (review B2). At 320 px text L
+      // ทุกคน wraps in the bar, so since PR 258 the app turns both into E boxes there (PS26-9).
+      if (width === 320 && size === 'l') await expectHistoryLayout(page, 'E+E');
+      else await expectHistoryLayout(page, 'B+E', 2);
       await s26FitsTiles(page, 'basket list, one tapper');
       await s26Snap(page, 's26-history-b-e');
       await id('hist-kind').click();
@@ -706,11 +708,9 @@ for (const [width, size] of [
     });
 
     // PS26-9 boundary (review B3): 3 segments (ทุกคน + นัด + the long name) are within the limit, but the long
-    // name needs more than one line, so both filters must be E boxes. KNOWN BUG: on the web build the bar stays B
-    // and the name wraps over up to 6 lines at every width and text size — SegmentedControl's onTextLayout
-    // (src/ui/form.tsx:63) does not fire on react-native-web, so `wrapped` (history-screen.tsx:50) stays false.
-    // The app fix is a separate fix/ PR; drop .fixme when it lands.
-    test.fixme('basket list: 3 segments with a name that wraps → both E (PS26-9 boundary, known bug)', async ({ page }) => {
+    // name needs more than one line, so both filters must be E boxes. Fixed in PR 257 (the web build now
+    // measures the wrap).
+    test('basket list: 3 segments with a name that wraps → both E (PS26-9 boundary)', async ({ page }) => {
       const id = onS26(page);
       await seedMaster(page, [
         { t: 'point_added', pointId: 'a6', propertyId: 'fa', name: 'จุด 6' },
