@@ -74,11 +74,16 @@ jobs:
       # push) may merge without the owner only if this step is green: the
       # script, not an agent, says it changes nothing but the version lines,
       # to the number it computes.
+      # The title must start "chore(version): " too: a squash merge keeps it as
+      # the commit subject, which is how version.mjs knows not to count it as
+      # a PR (S30-Q5; review N4).
       - name: Version-only PR changes only the version
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'chore/version-')
-        run: >
-          node scripts/version.mjs check
-          ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          case "$PR_TITLE" in "chore(version): "*) ;; *) echo "title must start with 'chore(version): '"; exit 1 ;; esac
+          node scripts/version.mjs check ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
 
       - name: Classify changed files
         id: diff

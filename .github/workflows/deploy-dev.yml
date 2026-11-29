@@ -16,6 +16,13 @@ name: Deploy Dev
 # its own commit as not a PR, so there is no loop. The step stays off until
 # the epic and story files carry Weight lines (`weights` exits 3).
 #
+# Two jobs on purpose (review B3, security standard 07): only `version` holds
+# a write token, and it runs node and git alone -- no npm, so no dependency
+# install script ever runs next to a token that can push to dev. `deploy`
+# reads only, keeps no token in git config, and builds dev as it is after the
+# version job (with its version commit; this can be newer than the commit
+# that started the run, which is fine: that is what dev is now).
+#
 # Keyless: GitHub's OIDC token is exchanged for a short-lived Google
 # credential. The two repo *variables* below are identifiers, not secrets.
 
@@ -28,14 +35,14 @@ concurrency:
   group: deploy-dev
   cancel-in-progress: true
 
-permissions:
-  contents: write # the chore(version) commit only (E01-S30)
-  id-token: write
+permissions: {}
 
 jobs:
-  deploy:
+  version:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: write # the chore(version) commit only (E01-S30)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,12 +52,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
-      # Plain node and git, before npm ci. Up to 3 tries: a PR merged in
-      # between makes the push fail, so fetch, compute again, push again.
-      # Still failing = deploy with the old number, post BLOCKED, and the next
-      # run puts the right number in (the script is idempotent).
+      # Plain node and git. Up to 3 tries: a PR merged in between makes the
+      # push fail, so fetch, compute again, push again. Still failing = deploy
+      # with the old number, post BLOCKED, and the next run puts the right
+      # number in (the script is idempotent).
       - name: App version from weight and merged PRs
         env:
           DISCORD_WEBHOOK_AI_ALERTS: ${{ secrets.DISCORD_WEBHOOK_AI_ALERTS }}
@@ -75,11 +81,29 @@ jobs:
             done
           fi
           if [ -z "$ok" ]; then
-            git fetch -q origin dev
-            git reset -q --hard origin/dev
             scripts/notify.sh alerts --need blocked --mention 398028551888306178 \
               "Deploy Dev could not set the app version (weights exit ${weights}). Deployed with the old number; the next merge fixes it, or run scripts/version.mjs apply in a session and open a version-only PR. ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true
           fi
+
+  deploy:
+    needs: version
+    # Deploy even if the version job broke: the site matters more than the number.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
       - run: npm ci
 
