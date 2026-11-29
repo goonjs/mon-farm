@@ -281,11 +281,12 @@ export class EventFinanceStore implements FinanceStore {
       await this.migrated();
     } catch (err) {
       // Money must not look gone: show the old log's events beside what the store has, and copy next time.
+      // One with no groupId stays in the old log and is never counted (S28-AC8 round 3).
       console.error('The old finance log could not be copied yet; showing it as well.', err);
       const stored = this.mineOnly(await this.events.load(FINANCE_SCOPE));
       const ids = new Set(stored.map((e) => e.id));
       const scope = this.scope();
-      const old = (await this.legacy.load().catch(() => [])).filter((e) => wellFormed(e) && (!scope || e.groupId === scope.groupId));
+      const old = (await this.legacy.load().catch(() => [])).filter((e) => wellFormed(e) && !!e.groupId && (!scope || e.groupId === scope.groupId));
       return [...stored, ...old.filter((e) => !ids.has(e.id))];
     }
     return this.mineOnly(await this.events.load(FINANCE_SCOPE));

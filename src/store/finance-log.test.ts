@@ -288,6 +288,21 @@ describe('scope of copied events (S28-AC8, rule of E01-S09)', () => {
     const result = await migrateFinanceLog(d.events, legacy);
     expect(result).toEqual({ copied: 1, skipped: 0, refused: 1 });
     expect((await d.finance.load()).map((e) => e.id)).toEqual(['ok']);
+    // Round 3 (answers/s28-ac8): kept in the old log — not sent, not deleted.
+    expect((await d.events.pending()).map((e) => e.id)).not.toContain('bare');
+    expect((await legacy.load()).map((e) => e.id)).toContain('bare');
+  });
+
+  it('an old event with no groupId is not counted even while the copy is failing and no one is signed in (round 3)', async () => {
+    const legacy = new MemoryFinanceStore();
+    const bare = { ...legacyFinance('bare', financeSamples().category_added), groupId: '' } as FinanceEvent;
+    vi.spyOn(legacy, 'load').mockResolvedValue([bare, legacyFinance('ok', financeSamples().category_added, { targetId: 'c9' })]);
+    const d = await device(legacy, () => null);
+    // The copy fails (the store refuses to take it), so the money screens show the old log beside the store.
+    vi.spyOn(d.events, 'metaValue').mockRejectedValue(new Error('disk I/O error'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await d.finance.load()).map((e) => e.id)).toEqual(['ok']);
+    expect((await legacy.load()).map((e) => e.id)).toContain('bare');
   });
 });
 
