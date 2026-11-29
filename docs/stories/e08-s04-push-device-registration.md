@@ -1,6 +1,7 @@
 # Story E08-S04: รับ push บนเครื่อง (FCM)
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

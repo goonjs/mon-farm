@@ -1,6 +1,7 @@
 # Story E07-S05: บันทึกเหตุการณ์ (ไม่มีค่าใช้จ่ายก็ได้)
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

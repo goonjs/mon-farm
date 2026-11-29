@@ -1,6 +1,7 @@
 # Story E02-S03: เชิญเจ้าของร่วม → ตอบรับ
 
 Status: Ready
+Weight: 1.67
 
 ## Context
 

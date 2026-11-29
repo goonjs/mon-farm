@@ -1,6 +1,7 @@
 # Story: <title>
 
 Status: Draft | Ready | In Progress | Review | Done
+Weight: <points of the epic's weight; 0 (หลัง 1.0) if not before 1.0 — docs/process.md>
 เงื่อนไขไปขั้นถัดไป: <what must happen before the next status> · ใคร: <who does it> · รอ: <who it waits on now>
 
 ## Context

@@ -1,6 +1,7 @@
 # Story E05-S03: กระทบยอดกับผู้ซื้อ (ตรวจครั้งเดียว)
 
 Status: Draft
+Weight: 1
 
 ## Context
 

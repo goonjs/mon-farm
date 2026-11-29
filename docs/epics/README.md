@@ -23,6 +23,7 @@ Epic เก็บที่นี่ ไฟล์ละ 1 epic แตกมาจ
 | [E14 AI ช่วยวิเคราะห์](e14-ai-assistance.md) | AI |
 | [E15 เตรียมขาย](e15-sale-preparation.md) | — (D-50, D-91) |
 | [E16 การดูแลสวน](e16-garden-care.md) | FERT, INV, OPS (D-89) |
+| [E17 เชื่อมแอปรายรับรายจ่าย (JotWai, INT-2)](e17-jotwai-integration.md) | INT-2 |
 
 ## ประวัติ (PRD v0.4, ถูกแทนแล้ว)
 

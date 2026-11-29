@@ -1,6 +1,7 @@
 # Story E13-S01: หน้าวันนี้
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

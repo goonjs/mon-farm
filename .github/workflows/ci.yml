@@ -65,6 +65,26 @@ jobs:
           node scripts/release.mjs lint
           ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
 
+      # E01-S30: the Weight rules behind the app version. Exit 3 = no file
+      # carries a Weight line yet, which passes until the Weight PR lands.
+      - name: Weight lines add up
+        run: node scripts/version.mjs weights || [ "$?" = 3 ]
+
+      # E01-S30: a version-only PR (the fallback when Deploy Dev could not
+      # push) may merge without the owner only if this step is green: the
+      # script, not an agent, says it changes nothing but the version lines,
+      # to the number it computes.
+      # The title must start "chore(version): " too: a squash merge keeps it as
+      # the commit subject, which is how version.mjs knows not to count it as
+      # a PR (S30-Q5; review N4).
+      - name: Version-only PR changes only the version
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'chore/version-')
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          case "$PR_TITLE" in "chore(version): "*) ;; *) echo "title must start with 'chore(version): '"; exit 1 ;; esac
+          node scripts/version.mjs check ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+
       - name: Classify changed files
         id: diff
         run: >

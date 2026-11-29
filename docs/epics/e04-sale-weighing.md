@@ -1,6 +1,7 @@
 # Epic E04: การชั่งขาย
 
 สถานะ: Draft
+Weight: 20
 PRD: SALE, SYNC-5…7
 
 ## เป้าหมาย

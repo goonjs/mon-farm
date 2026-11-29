@@ -1,6 +1,7 @@
 # Story: v2 splash and home as drawn
 
 Status: Review (built, code review findings fixed; not built yet: group name, cover photo, tasks)
+Weight: 0.63
 
 ## Context
 

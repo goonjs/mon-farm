@@ -32,6 +32,7 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E01-S20: แป้นตัวเลขของแอปทุกช่องที่กรอกตัวเลข](e01-s20-app-number-pad.md) (Done 2026-11-17 — NP-9 แก้ใน #207; 5 หน้าคงปุ่ม − + ตามเจ้าของ e01-s24-ac, E01-S24 ถอน)
 - [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready)
 - [E01-S28: ย้าย log การเงินเข้า event log ที่ sync](e01-s28-finance-sync.md) (In Progress — รอบแรกใน review · PR โค้ดเป็น critical)
+- [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Ready — เจ้าของตกลง AC 2026-11-29)
 
 ### E02 การเข้าใช้ & กลุ่มฟาร์ม — [epic](../epics/e02-access-farm-groups.md)
 
@@ -154,6 +155,10 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E13-S05: ระยะห่างการขายและเหตุผล](e13-s05-sale-interval-reasons.md) ❓
 - [E13-S06: KPI การเงินและปุ๋ยเทียบผลผลิต](e13-s06-finance-kpis.md)
 - [E13-S07: เจาะลงถึงข้อมูลต้นทาง](e13-s07-drill-through.md)
+- [E13-S08: ตารางตามวันที่](e13-s08-by-date-table.md) (Draft — AC รอร่าง)
+- [E13-S09: สรุปตามช่วง](e13-s09-period-summary.md) (Draft — AC รอร่าง)
+- [E13-S10: ปฏิทิน](e13-s10-calendar.md) (Draft — AC รอร่าง)
+- [E13-S11: วิเคราะห์ผลผลิต](e13-s11-yield-analysis.md) (Draft — AC รอร่าง)
 
 ### E14 AI ช่วยวิเคราะห์ — [epic](../epics/e14-ai-assistance.md)
 

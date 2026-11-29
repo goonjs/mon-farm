@@ -1,6 +1,7 @@
 # Story E14-S03: ปุ่ม อธิบาย / ดูที่มา / ถามต่อ บนกราฟ
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

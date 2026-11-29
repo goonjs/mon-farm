@@ -1,6 +1,7 @@
 # Story E09-S01: ครอบครัวและสมาชิก
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 
