@@ -1,7 +1,7 @@
 # Story E01-S04: ลบแบบกู้คืนได้ (Soft Delete) + ที่มาของข้อมูล
 
 Status: Done
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 

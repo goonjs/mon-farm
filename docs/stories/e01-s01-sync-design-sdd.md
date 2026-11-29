@@ -1,7 +1,7 @@
 # Story E01-S01: เขียนการออกแบบ sync ใน architecture.md (SDD)
 
 Status: Done
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 

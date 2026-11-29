@@ -1,7 +1,7 @@
 # Story E01-S03: ที่เก็บข้อมูลบนเว็บ localStorage → IndexedDB
 
 Status: Done
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 

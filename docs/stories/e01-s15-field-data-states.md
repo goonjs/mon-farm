@@ -1,7 +1,7 @@
 # Story E01-S15: สถานะข้อมูลรายฟิลด์ 6 แบบ + ป้ายใช้ซ้ำ
 
 Status: In Progress
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 

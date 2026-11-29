@@ -1,7 +1,7 @@
 # Story E01-S05: CI ประหยัดนาที — ข้ามเอกสารล้วน, cache, e2e ใช้ dist เดิม, ประเมิน bun
 
 Status: In Progress
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 

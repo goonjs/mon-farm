@@ -1,7 +1,7 @@
 # Story E01-S11: ตรวจจับ Conflict + หน้าจอให้เจ้าของเลือก
 
 Status: In Progress
-Weight: 0.65
+Weight: 0.63
 
 ## Context
 
