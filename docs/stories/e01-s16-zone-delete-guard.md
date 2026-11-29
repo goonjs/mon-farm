@@ -1,6 +1,7 @@
 # Story E01-S16: ลบเขตไม่ได้ถ้าคนกรีดของเขตยังมียอดหัก
 
 Status: Superseded (E06-S07 — D-58 ยกเลิกกติกา D-44; `src/core/delete-guard.ts` ถูกลบแล้ว ลบเขต/สวนได้เสมอ)
+Weight: 0
 
 ## Context
 

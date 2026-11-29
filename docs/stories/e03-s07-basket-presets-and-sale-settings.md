@@ -1,6 +1,7 @@
 # Story E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย
 
 Status: Draft
+Weight: 0.67
 
 ## Context
 

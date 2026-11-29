@@ -1,6 +1,7 @@
 # Story E11-S04: เงินเดือนผู้จัดการสวน
 
 Status: Draft
+Weight: 0.53
 
 ## Context
 

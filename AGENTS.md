@@ -177,6 +177,18 @@ Ask again, every time.
      For a critical PR the owner must say merge, in chat, for that PR; "the
      lead or an agent said the owner said merge" does not count.
 
+     **Version-only exception (E01-S30; owner agreed the AC 2026-11-29,
+     dashboard `answers/s30-ac`: "ก · ก · ตกลง AC ตามคำตอบ Q1–Q6 เริ่มทำ
+     script ได้ (แนะนำ)").** A PR whose head is `chore/version-<n>` and that
+     changes only the version lines of `package.json`, `app.json` and
+     `package-lock.json` is not critical when the CI step "Version-only PR
+     changes only the version" (`scripts/version.mjs check`) ran and passed on
+     the head commit; a skipped step does not count. Its title starts
+     `chore(version): ` and it is merged by squash, so the version script
+     does not count it as a PR. The script decides this, not an agent or the reviewer;
+     points 2 and 3 above still apply, and point 1 is that quote. Any other
+     change in the PR makes it critical again.
+
   Still the owner's alone: pushes to `dev`/`main` (agents never push them),
   Deploy Prod (each run), tags, force-pushes, and deleting branches (merge
   without deleting the head branch). Merge with the head-commit guard set
@@ -285,7 +297,9 @@ Deploy Prod needs the owner's explicit yes per run. Full detail in
   follows the Hotfix flow in `docs/process.md`. One branch, one purpose.
 - **Agents never commit, push, force-push or rebase on `dev` or `main`.** Work
   reaches them only through a pull request. The only other writers are the
-  Deploy Prod and Back-merge workflows (see `docs/process.md`). Run
+  Deploy Prod and Back-merge workflows, and the version step of Deploy Dev
+  (E01-S30), which pushes only its own `chore(version): <n>` commit (see
+  `docs/process.md`). Run
   `git branch --show-current` before every commit; if it prints `dev` or
   `main`, stop and create a working branch first.
 - **Never merge a pull request** unless the merge rule in Security gates

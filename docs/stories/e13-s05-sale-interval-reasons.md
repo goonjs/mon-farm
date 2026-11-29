@@ -1,6 +1,7 @@
 # Story E13-S05: ระยะห่างการขายและเหตุผล
 
 Status: Draft
+Weight: 0 (หลัง 1.0)
 
 ## Context
 

@@ -1,6 +1,7 @@
 # Story E11-S07: รายได้และสัญญาเช่าทุเรียน
 
 Status: Draft
+Weight: 0.53
 
 ## Context
 
