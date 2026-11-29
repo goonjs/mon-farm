@@ -88,9 +88,9 @@ test('v2 expenses, owed and repay — offline, end to end', async ({ page, conte
   await closePayer(page);
   await page.getByTestId('expense-save').click();
 
-  await expect(page.getByTestId('total-actual')).toContainText('1,840.00');
-  await expect(page.getByTestId('total-committed')).toContainText('15,000.00');
-  await expect(page.getByTestId('total-planned')).toContainText('ไม่ทราบ');
+  // The totals card left this page (answers/p2-x1, mockup p2): every saved expense is a row instead.
+  await expect(page.getByTestId('totals')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="expense-exp-"]:not([data-testid*="-status-"]):not([data-testid*="-conflict-"])')).toHaveCount(5);
   await evidence(page, `${SHOTS}/19-expense-list.png`, { fullPage: true });
 
   // F7: no payer recorded → pick it and set the payer in the sheet.

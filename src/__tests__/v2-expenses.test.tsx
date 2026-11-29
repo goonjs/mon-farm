@@ -327,6 +327,8 @@ describe('expense list (F4, F7)', () => {
     expect(screen.getByTestId('filter-stage')).toHaveTextContent(/วงจร.*ทั้งหมด/);
     // Mockup p2 (owner, answers/ob-255-drift: "P2 เพิ่ทคำว่าตัวกรอง"): a "ตัวกรอง" label on its own line above the boxes.
     expect(screen.getByTestId('filters-label')).toHaveTextContent('ตัวกรอง');
+    // answers/p2-x1 2026-11-29: "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)" — no totals card on this page.
+    for (const id of ['totals', 'total-actual', 'total-committed', 'total-planned']) expect(screen.queryByTestId(id)).toBeNull();
     for (const id of ['filter-payer-missing', 'filter-unrepaid']) expectChoiceTile(screen.getByTestId(id), 'checkbox');
     expect(screen.queryByTestId('filter-clear')).toBeNull();
     fireEvent.press(screen.getByTestId('filter-stage'));
