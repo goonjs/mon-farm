@@ -9,6 +9,13 @@ name: Deploy Dev
 # and minutes run short. Until a Cloud Build trigger exists, this stays the
 # automatic deploy (owner, 2026-10-14: setup was blocked, repo made public).
 #
+# E01-S30: before the build, the app version is computed from git
+# (scripts/version.mjs) and, when it moved, committed straight to dev -- this
+# workflow is the third writer to dev, after Deploy Prod and Back-merge. A
+# push made with GITHUB_TOKEN does not start another run, and the script sees
+# its own commit as not a PR, so there is no loop. The step stays off until
+# the epic and story files carry Weight lines (`weights` exits 3).
+#
 # Keyless: GitHub's OIDC token is exchanged for a short-lived Google
 # credential. The two repo *variables* below are identifiers, not secrets.
 
@@ -22,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write # the chore(version) commit only (E01-S30)
   id-token: write
 
 jobs:
@@ -31,11 +38,48 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # version.mjs walks the whole first-parent history of dev.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
+      # Plain node and git, before npm ci. Up to 3 tries: a PR merged in
+      # between makes the push fail, so fetch, compute again, push again.
+      # Still failing = deploy with the old number, post BLOCKED, and the next
+      # run puts the right number in (the script is idempotent).
+      - name: App version from weight and merged PRs
+        env:
+          DISCORD_WEBHOOK_AI_ALERTS: ${{ secrets.DISCORD_WEBHOOK_AI_ALERTS }}
+        run: |
+          set +e
+          node scripts/version.mjs weights
+          weights=$?
+          set -e
+          if [ "$weights" = 3 ]; then echo "No Weight lines yet: version step is off."; exit 0; fi
+          ok=""
+          if [ "$weights" = 0 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            for try in 1 2 3; do
+              git fetch -q origin dev
+              git reset -q --hard origin/dev
+              version="$(node scripts/version.mjs apply)"
+              if git diff --quiet; then ok=1; break; fi
+              git commit -qam "chore(version): ${version}"
+              if git push -q origin HEAD:dev; then ok=1; break; fi
+              sleep $((try * 5))
+            done
+          fi
+          if [ -z "$ok" ]; then
+            git fetch -q origin dev
+            git reset -q --hard origin/dev
+            scripts/notify.sh alerts --need blocked --mention 398028551888306178 \
+              "Deploy Dev could not set the app version (weights exit ${weights}). Deployed with the old number; the next merge fixes it, or run scripts/version.mjs apply in a session and open a version-only PR. ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true
+          fi
 
       - run: npm ci
 

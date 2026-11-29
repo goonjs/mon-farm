@@ -65,6 +65,21 @@ jobs:
           node scripts/release.mjs lint
           ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
 
+      # E01-S30: the Weight rules behind the app version. Exit 3 = no file
+      # carries a Weight line yet, which passes until the Weight PR lands.
+      - name: Weight lines add up
+        run: node scripts/version.mjs weights || [ "$?" = 3 ]
+
+      # E01-S30: a version-only PR (the fallback when Deploy Dev could not
+      # push) may merge without the owner only if this step is green: the
+      # script, not an agent, says it changes nothing but the version lines,
+      # to the number it computes.
+      - name: Version-only PR changes only the version
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'chore/version-')
+        run: >
+          node scripts/version.mjs check
+          ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+
       - name: Classify changed files
         id: diff
         run: >
