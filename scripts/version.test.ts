@@ -43,15 +43,20 @@ describe('scoreOf', () => {
 
 describe('levelOf', () => {
   it('is every 10%', () => {
-    expect(levelOf(0)).toBe(0);
-    expect(levelOf(9.99)).toBe(0);
-    expect(levelOf(10)).toBe(1);
-    expect(levelOf(23)).toBe(2);
-    expect(levelOf(99.99)).toBe(9);
-    expect(levelOf(100)).toBe(10);
+    expect(levelOf(0, 100)).toBe(0);
+    expect(levelOf(9.99, 100)).toBe(0);
+    expect(levelOf(10, 100)).toBe(1);
+    expect(levelOf(23, 100)).toBe(2);
+    expect(levelOf(99.99, 100)).toBe(9);
+    expect(levelOf(100, 100)).toBe(10);
   });
   it('does not lose a level to floating point', () => {
-    expect(levelOf(0.1 + 0.2 + 9.7)).toBe(1);
+    expect(levelOf(0.1 + 0.2 + 9.7, 100)).toBe(1);
+  });
+  it('divides by the epic total read from the files, not a fixed 100', () => {
+    expect(levelOf(30, 150)).toBe(2);
+    expect(levelOf(150, 150)).toBe(10);
+    expect(levelOf(0, 0)).toBe(0);
   });
 });
 
@@ -102,8 +107,12 @@ describe('checkWeights', () => {
     const thirds = [story('e01-s01', 'Done', 20), story('e01-s02', 'Done', 20), story('e01-s03', 'Draft', 19.99), story('e02-s01', 'Ready', 40)];
     expect(checkWeights(epics, thirds)).toEqual([]);
   });
-  it('needs epics to add up to 100', () => {
-    expect(checkWeights([epic('e01', 60), epic('e02', 30)], ok).join()).toMatch(/100/);
+  it('takes any epic total from the files (a new epic is a data-only PR)', () => {
+    const more = [...epics, epic('e17', 20)];
+    expect(checkWeights(more, [...ok, story('e17-s01', 'Draft', 20)])).toEqual([]);
+  });
+  it('needs a total above 0', () => {
+    expect(checkWeights([epic('e01', 0)], [story('e01-s01', 'Draft', 0)]).join()).toMatch(/total/);
   });
   it('needs a Weight line in every epic and story', () => {
     expect(checkWeights([epic('e01', null), epic('e02', 40)], ok).join()).toMatch(/e01.*Weight/);
@@ -225,6 +234,25 @@ describe('version.mjs on a git repo', () => {
     git('switch', '-q', 'dev');
     git('merge', '-q', '--no-ff', 'feature/x', '-m', 'Merge pull request #2 from goonjs/feature/x');
     expect(run('compute')).toBe('0.0.1');
+  });
+
+  it('adds a new epic from the files alone: the total grows, the level holds', () => {
+    done(1, 'docs: s01 done (#2)');
+    done(2, 'docs: s02 done (#3)');
+    done(3, 'docs: s03 done (#4)');
+    expect(run('compute')).toBe('0.3.0');
+    write('docs/epics/e17-new.md', '# Epic\n\nสถานะ: Draft\nWeight: 50\n');
+    for (let i = 1; i <= 5; i++) write(`docs/stories/e17-s0${i}-x.md`, storyFile('Draft', 10));
+    commit('docs: add e17 (#5)');
+    expect(run('weights')).toMatch(/ok/);
+    expect(run('compute')).toBe('0.3.1');
+    for (let i = 4; i <= 6; i++) done(i, `docs: s0${i} done (#${i + 2})`);
+    for (let i = 1; i <= 2; i++) {
+      write(`docs/stories/e17-s0${i}-x.md`, storyFile('Done', 10));
+      commit(`docs: e17-s0${i} done (#${i + 8})`);
+    }
+    // 80 of 150 is 53%: level 5.
+    expect(run('compute')).toBe('0.5.0');
   });
 
   it('reaches 1.0 at 100%', () => {

@@ -19,7 +19,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { checkWeights, isCountedPr, levelOf, parseDoc, scoreOf, setVersion, versionOf } from './versioning.mjs';
+import { checkWeights, isCountedPr, levelOf, parseDoc, scoreOf, setVersion, totalOf, versionOf } from './versioning.mjs';
 
 const git = (args, input) =>
   execFileSync('git', args, { encoding: 'utf8', input, maxBuffer: 512 * 1024 * 1024 });
@@ -42,6 +42,11 @@ function toSets(docs) {
     if (s) stories.push({ id: s[1], epic: s[2], ...d });
   }
   return { epics, stories };
+}
+
+function levelNow(docs) {
+  const { epics, stories } = toSets(docs);
+  return levelOf(scoreOf(stories), totalOf(epics));
 }
 
 /** Blob text for each `<rev>:<path>`, in one git process. */
@@ -73,7 +78,7 @@ function levelHistory(rev) {
     for (const [st, p] of changed) if (st === 'D') docs.delete(p);
     const reads = changed.filter(([st]) => st !== 'D').map(([, p]) => p);
     readBlobs(reads.map((p) => `${sha}:${p}`)).forEach((text, i) => docs.set(reads[i], parseDoc(text)));
-    const level = levelOf(scoreOf(toSets(docs).stories));
+    const level = levelNow(docs);
     if (level > best) {
       best = level;
       anchor = sha;
@@ -84,7 +89,7 @@ function levelHistory(rev) {
 
 function compute(rev = 'HEAD') {
   const { level, anchor, docs } = levelHistory(rev);
-  const raw = levelOf(scoreOf(toSets(docs).stories));
+  const raw = levelNow(docs);
   if (raw < level) console.error(`version: score is at level ${raw}, keeping level ${level} (S30-AC5)`);
   const subjects = git(['log', '--first-parent', '--format=%s', anchor ? `${anchor}..${rev}` : rev]).split('\n');
   return versionOf(level, subjects.filter(isCountedPr).length);

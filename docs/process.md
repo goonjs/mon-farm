@@ -256,15 +256,17 @@ Q1–Q6 เริ่มทำ script ได้ (แนะนำ)". Story: `docs/
   PR (version-only exception in `AGENTS.md`). The step stays off until the
   files carry `Weight:` lines.
 - **Weight rules** (`node scripts/version.mjs weights`, run by CI):
-  1. Every epic file has `Weight: <points>`; all epics add up to 100. An epic
-     after 1.0 is `Weight: 0 (หลัง 1.0)`.
+  1. Every epic file has `Weight: <points>`. The total (the 100% mark) is the
+     sum of the epic weights as the files say, 100 today; the script hard-codes
+     neither the epic list nor the total, so a changed or added epic is a
+     data-only PR. An epic after 1.0 is `Weight: 0 (หลัง 1.0)`.
   2. Every story file has `Weight: <points>` under `Status:`. The epic's points
      are split evenly over the stories that count (2 decimals, the last story
      by number takes the remainder); the stories add up to their epic.
   3. Only `Status: Done` counts. Cancelled, Superseded, Deferred and work after
      1.0 are `Weight: 0`, written `(หลัง 1.0)` where that is the reason.
   4. Splitting a story splits its weight. Bringing a Deferred story back takes
-     weight from stories of the same epic that are not Done. The total stays 100.
+     weight from stories of the same epic that are not Done. The total stays the same.
 - **Freeze:** no new epic or story until 1.0. New necessary work is split out of
   an existing story (rule 4).
 - **Owner setting:** if `dev` has branch protection, `github-actions[bot]` must
