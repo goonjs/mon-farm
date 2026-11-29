@@ -167,7 +167,7 @@ describe('no group minimum (round 1 as deployed): the money screens open as befo
 describe('the group minimum is above this build: every money screen says update first (S28-AC12 ก)', () => {
   beforeAll(async () => {
     await mockStore.insertPulled(scopeEvent('fin-1', 'finance', { t: 'category_added', name: 'ค่าไฟ' }));
-    await mockStore.insertPulled(scopeEvent('min-up', 'app_min', { minApp: APP_RELEASE + 1 }));
+    await mockStore.insertPulled(scopeEvent('min-up', 'app_min', { minApp: '99.0.0' }));
   });
 
   it.each(ROUTES)('/v2/%s shows "อัปเดตแอปก่อนใช้หน้าเงิน" and no money', async (_path, Route) => {

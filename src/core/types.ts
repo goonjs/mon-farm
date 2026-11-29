@@ -525,11 +525,11 @@ export interface FinanceLogEvent extends EventBase {
 /**
  * The group's minimum app release (E01-S28): written once, under
  * `FINANCE_SCOPE`, before the first finance event is sent. A build whose
- * `APP_RELEASE` is below the highest `minApp` shows no money.
+ * `APP_RELEASE` (app.json version) is below the highest `minApp` (`x.y.z` text) shows no money.
  */
 export interface AppMinEvent extends EventBase {
   readonly kind: 'app_min';
-  readonly payload: { readonly minApp: number };
+  readonly payload: { readonly minApp: string };
 }
 
 export type SaleEvent =

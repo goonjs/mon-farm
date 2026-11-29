@@ -30,7 +30,7 @@
  */
 
 import { canonicalJson } from '../core/canonical';
-import { APP_MIN_KIND, APP_RELEASE, FINANCE_SCOPE, minAppOf } from '../core/finance-scope';
+import { APP_MIN_KIND, APP_RELEASE, FINANCE_SCOPE, minAtLeast } from '../core/finance-scope';
 import type { FinanceEvent } from '../core/finance/types';
 import { belongsTo, hasGroup, type Scope } from '../core/scope';
 import type { AppMinEvent, FinanceLogEvent, SaleEvent } from '../core/types';
@@ -113,7 +113,7 @@ export async function ensureAppMin(events: EventStore, clock: DeviceClock, scope
   const log = read ?? (await events.load(FINANCE_SCOPE));
   const waiting = new Set((await events.pending()).map((e) => e.id));
   const counted = log.filter((e) => e.groupId === scope.groupId && (!waiting.has(e.id) || belongsTo(scope, e)));
-  if ((minAppOf(counted) ?? 0) >= APP_RELEASE) return false;
+  if (minAtLeast(counted)) return false;
   const deviceId = await clock.load();
   const event: AppMinEvent = {
     id: uuidv7(),

@@ -22,7 +22,7 @@
  */
 
 import { canonicalJson } from '../core/canonical';
-import { APP_RELEASE, FINANCE_SCOPE, minAppOf } from '../core/finance-scope';
+import { FINANCE_SCOPE, minAtLeast } from '../core/finance-scope';
 import type { CreateGroupOp } from '../core/group';
 import { belongsTo, waitingCount, type Scope } from '../core/scope';
 import type { EventId, GroupId, SaleEvent } from '../core/types';
@@ -452,12 +452,12 @@ export class SyncEngine {
   private async minimumSent(): Promise<boolean> {
     const waiting = new Set((await this.deps.store.pending()).map((e) => e.id));
     const scope = (await this.deps.store.load(FINANCE_SCOPE)).filter((e) => e.groupId === this.deps.scope.groupId && !waiting.has(e.id));
-    return (minAppOf(scope) ?? 0) >= APP_RELEASE;
+    return minAtLeast(scope);
   }
 
   /** The money waits because the server refused this user's minimum: that is the error to show, not "retrying". */
   private minimumRefused(mine: readonly SaleEvent[]): Permanent | undefined {
-    const mins = mine.filter((e) => e.kind === 'app_min' && (minAppOf([e]) ?? 0) >= APP_RELEASE);
+    const mins = mine.filter((e) => e.kind === 'app_min' && minAtLeast([e]));
     if (mins.some((e) => this.conflicting.has(e.id))) return new Permanent('integrity');
     if (mins.some((e) => this.rejected.has(e.id))) return new Permanent('invalid');
     return undefined;

@@ -14,6 +14,7 @@
  * nothing new and blocks nothing until round 2 writes the first one.
  */
 
+import app from '../../app.json';
 import { MASTER_SCOPE } from './master';
 import type { SaleEvent } from './types';
 
@@ -21,13 +22,11 @@ import type { SaleEvent } from './types';
 export const FINANCE_SCOPE = 'farm-finance';
 
 /**
- * This build's release number: a whole number raised by hand when a release
- * must keep older builds off the money screens. Round 1 was 1. Round 2 is 2
- * and writes the group minimum as 2 before the first finance event is sent:
- * a round-1 tab reads money from its old local log only, so it would show
- * totals without the synced money — it asks for an update instead.
+ * This build's version, `x.y.z` (S28-AC12 round 3): `expo.version` in `app.json`, which the version
+ * script (E01-S30) keeps equal to `package.json`. It is the value `expo-constants` reports as
+ * `expoConfig.version`, read here at build time so `core/` stays free of expo imports.
  */
-export const APP_RELEASE = 2;
+export const APP_RELEASE: string = app.expo.version;
 
 /** The kind of the group-minimum event (`AppMinEvent` in `types.ts`). */
 export const APP_MIN_KIND = 'app_min';
@@ -37,20 +36,53 @@ export function isSaleScope(id: string): boolean {
   return id !== MASTER_SCOPE && id !== FINANCE_SCOPE;
 }
 
-/** The highest valid `minApp` among `app_min` events; null when there is none. */
-export function minAppOf(events: readonly SaleEvent[]): number | null {
-  let min: number | null = null;
+/** `x.y.z` as three numbers; null for anything else (no prefix, no suffix, no missing part). */
+export function parseVersion(v: string): [number, number, number] | null {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** Negative, 0 or positive as `a` is below, equal to or above `b`; part by part as numbers (`0.10.0` > `0.9.0`). Both must parse. */
+export function compareVersions(a: string, b: string): number {
+  const x = parseVersion(a) ?? [0, 0, 0];
+  const y = parseVersion(b) ?? [0, 0, 0];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+}
+
+/**
+ * What a whole-number `minApp` (round 1 / PR 253) reads as: below every semver, so it never gates a
+ * semver build and never counts as this build's minimum (S28-AC12 round 3).
+ */
+export const LEGACY_MIN = '0.0.0';
+
+/**
+ * The highest readable `minApp` among `app_min` events, as `x.y.z` text; null when there is none.
+ * A whole number ≥ 1 reads as `LEGACY_MIN`; anything else unreadable is skipped.
+ */
+export function minAppOf(events: readonly SaleEvent[]): string | null {
+  let min: string | null = null;
   for (const e of events) {
     const loose = e as unknown as { kind: string; payload?: unknown };
     if (loose.kind !== APP_MIN_KIND || typeof loose.payload !== 'object' || loose.payload === null) continue;
     const v = (loose.payload as { minApp?: unknown }).minApp;
-    if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && (min === null || v > min)) min = v;
+    const text = typeof v === 'number' && Number.isInteger(v) && v >= 1 ? LEGACY_MIN : typeof v === 'string' && parseVersion(v) ? v : null;
+    if (text !== null && (min === null || compareVersions(text, min) > 0)) min = text;
   }
   return min;
 }
 
-/** True when the group's minimum is above this build: the money screens ask for an update. */
-export function appBelowMin(events: readonly SaleEvent[], release: number = APP_RELEASE): boolean {
+/**
+ * True when the group's minimum is above this build (`release`, the app's own version): the money
+ * screens ask for an update. A build whose own version does not parse counts as below any minimum.
+ */
+export function appBelowMin(events: readonly SaleEvent[], release: string = APP_RELEASE): boolean {
   const min = minAppOf(events);
-  return min !== null && release < min;
+  if (min === null) return false;
+  return parseVersion(release) === null || compareVersions(release, min) < 0;
+}
+
+/** True when the events hold a minimum at `release` or higher: this build need not write one. */
+export function minAtLeast(events: readonly SaleEvent[], release: string = APP_RELEASE): boolean {
+  const min = minAppOf(events);
+  return min !== null && min !== LEGACY_MIN && parseVersion(release) !== null && compareVersions(min, release) >= 0;
 }

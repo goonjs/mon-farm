@@ -2,6 +2,8 @@
  * E01-S28 round 2 · the finance log moves into the one `EventStore` (S28-AC1, AC5–AC8):
  * `EventFinanceStore` is the thin port over it, the old log is copied in once and kept.
  */
+import app from '../../app.json';
+import pkg from '../../package.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { canonicalJson } from '../core/canonical';
@@ -30,10 +32,11 @@ async function device(legacy = new MemoryFinanceStore(), scope: (() => typeof SC
 const expense = (amountSatang: number) => ({ t: 'expense_created', fields: { ...(financeSamples().expense_created as { fields: object }).fields, amountSatang } }) as FinanceEvent['payload'];
 const strip = (e: FinanceEvent) => ({ ...e, deviceSeq: 0 });
 
-describe('APP_RELEASE (S28 round 2)', () => {
-  it('is 2: round-1 builds (release 1) ask for an update once the group minimum is written', () => {
-    expect(APP_RELEASE).toBe(2);
-    expect(appBelowMin([{ kind: APP_MIN_KIND, payload: { minApp: APP_RELEASE } } as unknown as SaleEvent], 1)).toBe(true);
+describe('APP_RELEASE (S28-AC12 round 3)', () => {
+  it('is the app version from app.json (= package.json), and an older build asks for an update once the group minimum is written', () => {
+    expect(APP_RELEASE).toBe(app.expo.version);
+    expect(APP_RELEASE).toBe(pkg.version);
+    expect(appBelowMin([{ kind: APP_MIN_KIND, payload: { minApp: APP_RELEASE } } as unknown as SaleEvent], '0.0.1')).toBe(true);
   });
 });
 
@@ -116,7 +119,7 @@ describe("the group minimum: one 'app_min' event before the first finance event 
 
   it('is written for a group that has only a lower minimum', async () => {
     const d = await device();
-    const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: 1 } } as SaleEvent;
+    const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: '0.0.1' } } as SaleEvent;
     await d.events.insertPulled(old);
     expect(await ensureAppMin(d.events, d.clock, SCOPE)).toBe(true);
     expect(minAppOf(await d.events.load(FINANCE_SCOPE))).toBe(APP_RELEASE);
