@@ -7,14 +7,47 @@
  * Modal (review S1): a transparent RN Modal moves focus into the panel,
  * hides what is behind from screen readers, and closes on Android back.
  * Gesture drag-to-dismiss is not included (YAGNI until a screen needs it).
+ *
+ * Escape on the web (review on PR 251): react-native-web's Modal only listens
+ * for Escape after an effect marks it active, a moment after the sheet is
+ * already on screen, so an Escape pressed right after opening did nothing.
+ * The sheet listens itself from a layout effect, which runs before the sheet
+ * is painted; only the topmost open sheet closes.
  */
 
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useLayoutEffect, useRef } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton, type HeaderPrimaryAction } from './action-button';
 import { Plus } from './icons';
 import { useT } from '../i18n';
 import { useTheme } from '../theme';
+
+/** Open sheets, oldest first: Escape closes only the last one. */
+const openSheets: symbol[] = [];
+
+function useEscapeToClose(open: boolean, onClose: () => void) {
+  const latest = useRef(onClose);
+  useLayoutEffect(() => {
+    latest.current = onClose;
+  });
+  useLayoutEffect(() => {
+    if (!open || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const me = Symbol('sheet');
+    openSheets.push(me);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || openSheets[openSheets.length - 1] !== me) return;
+      // Capture on window, before react-native-web's own listener on document: one Escape, one close.
+      e.stopPropagation();
+      latest.current();
+    };
+    window.addEventListener('keyup', onKey, true);
+    return () => {
+      window.removeEventListener('keyup', onKey, true);
+      openSheets.splice(openSheets.indexOf(me), 1);
+    };
+  }, [open]);
+}
 
 export function BottomSheet({
   open,
@@ -40,6 +73,7 @@ export function BottomSheet({
 }) {
   const t = useTheme();
   const msg = useT();
+  useEscapeToClose(open, onClose);
   if (!open) return null;
 
   return (

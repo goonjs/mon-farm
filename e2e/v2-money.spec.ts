@@ -535,3 +535,25 @@ test('order: sack sizes are style A (E01-S25 CT-7)', async ({ page }) => {
   await choiceShot(page, 'b25-order-kg-a');
   await checkChoiceFit(page);
 });
+
+/**
+ * PR 251 (the Escape fix only, owner answer answers/pr251-vs-263 2026-11-30):
+ * an Escape pressed the moment a sheet appears closes it. Before the fix
+ * react-native-web's Modal had not started listening yet (red at 320 px text L).
+ */
+for (const [width, size] of [[320, 'l'], [390, 'm']] as const) {
+  test(`a sheet closes on an Escape pressed right after it opens, at ${width} px text ${size.toUpperCase()}`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript((s) => localStorage.setItem('mon-farm:text-size', s), size);
+    await page.goto('/v2/order');
+    await context.setOffline(true);
+    const sheet = page.getByTestId('ordc-pick-sheet');
+    for (let i = 0; i < 3; i++) {
+      await page.getByTestId('ordc-add').click();
+      await expect(sheet).toBeVisible();
+      // No wait between the sheet showing and the key.
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+    }
+  });
+}
