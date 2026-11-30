@@ -1,6 +1,9 @@
 # Story: A brief pinch still counts a basket
 
-Status: **Review** — implemented 2026-09-02. Cannot reach `Done` without a
+Status: Superseded (E04-S04, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-09-02. Cannot reach `Done` without a
 push to CI and an independent review (`docs/process.md` steps 7–9), neither
 of which is authorized. **Owner retest on 2026-09-02 reported the symptom
 recurring — treat this story as still open, not device-confirmed. See QA

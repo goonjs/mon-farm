@@ -1,6 +1,9 @@
 # Story: A farm is not re-typed every sale
 
-Status: Review — implemented 2026-09-03, acceptance criteria agreed with the
+Status: Superseded (E03-S02, E03-S03, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: Review — implemented 2026-09-03, acceptance criteria agreed with the
 owner the same day alongside the design decisions below. **Every stage of
 `npm run verify` is green, e2e included** (122 Playwright tests across four
 projects; screenshots captured). **Independent code review done 2026-09-03 —

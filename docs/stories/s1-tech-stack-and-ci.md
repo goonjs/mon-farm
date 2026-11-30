@@ -1,6 +1,9 @@
 # Story: Tech stack scaffold and CI
 
-Status: **Review** — implemented 2026-08-10, awaiting owner sign-off and a push
+Status: Superseded (E01-S05, E01-S17 (CI) — PRD v0.4 ถูกแทนด้วย E01–E16, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-10, awaiting owner sign-off and a push
 to CI. Cannot reach `Done` without both (`docs/process.md` steps 7–9).
 
 ## Context
