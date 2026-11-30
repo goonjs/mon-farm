@@ -1,8 +1,8 @@
 # Story E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้
 
-Status: Draft (ร่าง story + mockup ตามคำตอบเจ้าของ `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)" · AC ยังไม่มีคำตกลงของเจ้าของ · คำถาม Weight ยังไม่ตอบ)
-Weight: 0 (รอคำตอบ S32-W ว่าแบ่งจาก story ไหน — ใส่เลขเมื่อเจ้าของตอบ, กฎข้อ 4 ใน `docs/process.md`)
-เงื่อนไขไปขั้นถัดไป: เจ้าของตอบ S32-W และตกลง AC + mockup (→ Ready) · ใคร: เจ้าของ (ผ่านลีด) · รอ: ลีดลงคำถามในแดชบอร์ด
+Status: Ready (owner agreed AC 2026-11-30, แดชบอร์ด `answers/s32-ac` 2026-11-30T06:18:34Z: "ก · (แนะนำ) ตกลง AC และม็อกอัพ · Weight แบ่งครึ่งกับ S28: S28 จาก 0.32 เหลือ 0.16, S32 ได้ 0.16" · ที่มา `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)")
+Weight: 0.16 (แบ่งครึ่งจาก E01-S28 ตาม `answers/s32-ac`: E01-S28 0.32 → 0.16 · เส้น Weight ของ S28 แก้บน branch `feature/e01-s28-r3-version-gate`)
+เงื่อนไขไปขั้นถัดไป: E01-S28 รอบสาม merge เข้า dev (LocalStorageStore) → ลีดจ่ายงาน → เทสต์แดงก่อนแล้วโค้ด (→ In Progress) · ใคร: ลีด แล้วทีม dev · รอ: E01-S28 merge
 
 ## Context
 
@@ -21,7 +21,7 @@ Weight: 0 (รอคำตอบ S32-W ว่าแบ่งจาก story ไ�
 แบบเดียวกับที่ E01-S28 ทำกับ event · ผลที่คนเห็น: โหลดหน้าใหม่แล้วยังอยู่ในกลุ่มเดิม ไม่ต้องเข้าสู่ระบบใหม่ (ใช้ได้แม้ไม่มีเน็ต) และแถบเตือนหายไป
 ไม่มีจอใหม่ ไม่มีคำใหม่ · เฉพาะเว็บ — แอป Android เก็บใน SQLite อยู่แล้ว
 
-## Acceptance criteria (ร่าง — ยังต้องให้เจ้าของตกลง)
+## Acceptance criteria (เจ้าของตกลง 2026-11-30)
 
 - [ ] **LS-1** เปิด IndexedDB ไม่ได้ แต่เขียน localStorage ได้: การเข้าสู่ระบบ (`saveUser`), กลุ่ม (`createGroup`, `saveMemberships`) และงานที่รอส่ง (`pendingOps`, `completeOp`)
   เก็บใน localStorage key เดียว `mon-farm:account` (ข้อความ JSON เดียว ไม่ใช่ key `mon-farm-v1:` ที่ `cleanUpLegacy` ลบ) · ไม่เรียก `markNotDurable` (mockup C)
@@ -51,7 +51,7 @@ _Tests below are written to fail first (TDD), then implemented to green._
 - [ ] Playwright (web build จริง): ปิด IndexedDB ด้วย init script → เข้าสู่ระบบด้วยตัวทดสอบ → สร้างกลุ่ม → โหลดหน้าใหม่แบบ offline → อยู่หน้าแรกของกลุ่มเดิม ไม่มี `storage-warning` (LS-2, LS-3)
 - [ ] ภาพก่อน/หลังบน build จริง 390×844 วางคู่ mockup A–E + overflow check
 
-## คำถามเจ้าของ (ส่งผ่านลีด · ★ = ทีมแนะนำ)
+## คำถามเจ้าของ (ตอบแล้ว 2026-11-30: S32-W = ก · ★ = ทีมแนะนำ = ที่เลือก)
 
 **S32-W — Weight ของ story นี้ (กฎ freeze: งานใหม่ต้องแบ่งจาก story เดิมของ epic เดียวกัน)**
 - ★ ก. แบ่งจาก E01-S28 ครึ่งต่อครึ่ง: E01-S28 0.32 → 0.16 · E01-S32 0.16 — งานนี้มาจาก S28-X2 ของ E01-S28 โดยตรง
@@ -68,6 +68,7 @@ _Tests below are written to fail first (TDD), then implemented to green._
 ## Dev notes
 
 - 2026-11-29 (ทีม dev 4) ร่างเอกสาร + mockup ไม่มีโค้ด · เลข story จากลีด (Lead 7)
+- 2026-11-30 เจ้าของตกลง AC + mockup และ Weight (S32-W ก) → Ready · Weight 0.16
 - ทำตามแบบ `LocalStorageStore` ของ E01-S28 (`probe()`, snapshot JSON เดียว, `fail()` ไปหน่วยความจำ) — คลาสใหม่ `LocalStorageAccountStore` ใน `account.web.ts` หรือไฟล์ `.web.ts` ข้างกัน
   (guard `device-settings-guard.test.ts` อนุญาต localStorage ใน `store/*.web.ts` อยู่แล้ว — ตรวจแล้วบน branch S28 `fe61d08`)
 - ข้อมูลใน localStorage: `userId`, ชื่อ, identity (provider + subject), รายการกลุ่ม, งาน `create_group` — ไม่มี token (Firebase Auth เก็บของมันเอง)
