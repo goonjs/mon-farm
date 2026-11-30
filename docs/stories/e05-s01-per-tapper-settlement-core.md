@@ -1,7 +1,8 @@
 # Story E05-S01: คำนวณสรุปเงินรายคนกรีด (core)
 
-Status: Draft (คัดแยก 2026-11-30 (เจ้าของมอบให้ลีดคัดแยก 2026-11-30; รีวิว #268): ทำแล้วใน v2: ยอดทุกระดับ, ส่วนแบ่ง ณ วันขาย, ผลรวมตรงสตางค์, Cancelled ไม่นับ, ไม่มีราคาไม่สรุป · ยังเหลือ: เข่ง void (ยังไม่มี void, E04-S09), เอา `zone_contract_set`/`perZone` ออกจาก `settle()` (ยังอยู่ใน `src/core/settle.ts`))
+Status: Draft (AC ทีมเลือก: PRD SET-1/MD-8/D-12 + โค้ดจริง `src/core/point-settle.ts` · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E05 spec 2026-11-30) · เดิม: Draft (คัดแยก 2026-11-30 (เจ้าของมอบให้ลีดคัดแยก 2026-11-30; รีวิว #268): ทำแล้วใน v2: ยอดทุกระดับ, ส่วนแบ่ง ณ วันขาย, ผลรวมตรงสตางค์, Cancelled ไม่นับ, ไม่มีราคาไม่สรุป · ยังเหลือ: เข่ง void (ยังไม่มี void, E04-S09), เอา `zone_contract_set`/`perZone` ออกจาก `settle()` (ยังอยู่ใน `src/core/settle.ts`))
 Weight: 1
+เงื่อนไขไปขั้นถัดไป: ลีดตั้ง Ready → ทีม dev เขียนเทสต์ SC-6/SC-7 ก่อน (TDD) แล้วทำ · ใคร: ลีด แล้วทีม dev · รอ: ลีด
 
 ## Context
 
@@ -18,12 +19,15 @@ Weight: 1
 
 ## Acceptance criteria
 
-- [ ] ยอดรวม กก., จำนวนเข่ง และยอดเงิน = ราคา × กก. คำนวณได้ทุกระดับ เข่ง → จุดชั่ง → คนกรีด → สวน → การขาย (SET-1)
-- [ ] ส่วนแบ่งเจ้าของ/คนกรีด ใช้ค่า MD-8 ที่มีผล ณ วันที่ขาย; ไม่มีค่าที่ตั้งไว้ = 50/50
-- [ ] ผลรวมรายคนกรีดเท่ากับยอดการขายพอดีทุกสตางค์ (ไม่เกลี่ยจากยอดรวมกลับลงไป)
-- [ ] เข่งที่ void และการขาย Cancelled ไม่ถูกนับ (SALE-20)
-- [ ] ไม่มีราคา → ปฏิเสธการสรุปเงิน ไม่เดา
-- [ ] เอา `zone_contract_set`, `basis` และ `perZone` ออกจาก `settle()` (D-12); ผลลัพธ์ยังเป็นขั้นตอนคำนวณทีละบรรทัด (derivation) ที่ตรวจด้วยมือได้
+> ร่างใหม่ (E05 spec 2026-11-30): การขาย v2 ชั่งที่ "จุดชั่ง" แล้วคิดเงินต่อคนกรีดด้วย `settlePoints()` (`src/core/point-settle.ts`) แทน `settle()` แบบโซน ซึ่งเหลือไว้ให้ log การขายเก่า (แบบกอง) อ่านได้เท่านั้น ทีมเลือกไม่รื้อ `settle()`/`perZone` (ชื่อชนิดข้อมูลภายใน เจ้าของไม่เห็น และ log เก่าต้องเปิดได้ — `settle.test.ts` 'a log written before `basis` was removed') แต่ให้การขายแบบจุดไม่แตะสัญญารายโซนเลย (D-12)
+
+- [x] **SC-1** กก. รวม จำนวนเข่ง และยอดเงิน = ราคา × กก. คิดได้ทุกระดับ เข่ง → จุดชั่ง → คนกรีด → การขาย (SET-1) — เทสต์: `src/core/point-settle.test.ts` 'matches the mockup to the satang' · `src/core/totals.test.ts` · `src/core/sale-points.test.ts`
+- [x] **SC-2** ส่วนแบ่งเจ้าของ/คนกรีดใช้ค่าที่มีผล ณ วันขาย (MD-8); ไม่ได้ตั้ง = 50/50 — เทสต์: `src/core/point-settle.test.ts` 'uses the share in force on the sale day (MD-8)', 'a share starting after the sale day does not apply' · `src/core/master.test.ts` (shareOn ไม่ได้ตั้ง = 50/50 `isDefault`)
+- [x] **SC-3** เงินของคนกรีดทุกคน + ส่วนสวน = ยอดการขายพอดีทุกสตางค์ (คิดยอดต่อคนก่อน แล้วรวม ไม่เกลี่ยจากยอดรวมกลับลง) — เทสต์: `src/core/point-settle.test.ts` 'locks every money figure of the mockup sale, to the satang (E06-S07)' · `src/core/finance/closeout.fuzz.test.ts`
+- [x] **SC-4** เข่งที่ถูกเอาออก (void/ย้อนกลับ) และการขายที่ยกเลิก (Cancelled) ไม่นับเป็นเงิน (SALE-20) — เทสต์: `src/core/point-settle.test.ts` 'voided baskets do not count' · `src/core/sale-status.test.ts` 'cancelled is not soft delete … counts in no totals' · jest `src/__tests__/v2-closeout-rules.test.tsx` 'a voided basket is not in the weight, the baskets or the amounts' · หมายเหตุ M: ปุ่มเอาเข่งออก/ยกเลิกการขายอยู่ E04-S09/E04-S11 ไม่ใช่สตอรี่นี้
+- [x] **SC-5** ไม่มีราคา หรือมีจุดที่ชั่งแล้วแต่ยังไม่มีคนกรีดในวันขาย → ไม่สรุปเงิน ไม่เดา (D-63) — เทสต์: `src/core/point-settle.test.ts` 'refuses without a price', 'refuses while a weighed point has no tapper on the sale day (D-63)'
+- [ ] **SC-6** การขายแบบจุดไม่อ่าน `zone_contract_set` และ `basis` (D-12): มีเหตุการณ์สัญญารายโซนอยู่ใน log ก็ได้ผลเท่าเดิม — เทสต์: vitest ใหม่ใน `src/core/point-settle.test.ts` 'a zone contract in the log does not change a point sale' (ทีมเลือก: ตามเหตุผลข้างบน)
+- [ ] **SC-7** มีฟังก์ชันบริสุทธิ์ `tapperDerivation(settlement, tapperId, …)` คืนขั้นคำนวณของคนกรีด 1 คนเป็นบรรทัด: จุด (ชื่อ · เข่ง · กก.) → × ราคา = ยอด → × ส่วนแบ่ง% = ส่วนแบ่ง → หักหนี้ → ปัดเศษ → เงินสด; ทุกบรรทัดบวกลบแล้วตรงกับ `useSaleMoney` ทุกสตางค์ (ใช้ในหน้าที่มาของ E05-S04 ST-5) — เทสต์: vitest ใหม่ `src/core/finance/derivation.test.ts` (ตัวอย่าง mockup: แดง 350 กก. × 52.50 = 18,375.00 × 50% = 9,187.50 − 0 + 0.50 = 9,188.00) (ทีมเลือก: SET-1 "ตรวจด้วยมือได้" + E05-S04)
 
 ## Offline / sync
 
@@ -32,16 +36,16 @@ Weight: 1
 
 ## Test plan
 
-- [ ] Unit: ตัวอย่างแดง 3 จุด + นัด 2 จุด 2 สวน คำนวณมือตรงทุกสตางค์
-- [ ] Unit: ส่วนแบ่งเปลี่ยนกลางปี (valid-from) → ใช้ค่าตามวันขาย
-- [ ] Unit: เปอร์เซ็นต์ที่หารไม่ลงตัว (เช่น 33%) เจ้าของ + คนกรีด = ยอดพอดี
-- [ ] Unit: ไม่มีราคา → error ชัดเจน
+- [x] Unit: ตัวอย่าง mockup คำนวณมือตรงทุกสตางค์ (`point-settle.test.ts`)
+- [x] Unit: ส่วนแบ่งเปลี่ยนกลางปี → ใช้ค่าตามวันขาย (`point-settle.test.ts`)
+- [x] Unit: เปอร์เซ็นต์ที่หารไม่ลงตัว เจ้าของ + คนกรีด = ยอดพอดี (`settle.test.ts` 'closes even at a split percentage that cannot divide evenly'; `closeout.fuzz.test.ts`)
+- [x] Unit: ไม่มีราคา → error ชัดเจน (`point-settle.test.ts`)
+- [ ] Unit ใหม่: SC-6, SC-7 (ดูข้างบน)
 
 ## Verification
 
 - [ ] Sandbox run:
-- [ ] Screenshots (UI) — golden path:
-- [ ] Screenshots (UI) — edge cases:
+- [ ] Screenshots (UI): ไม่มี — logic อย่างเดียว (หน้าจอที่ใช้ SC-7 อยู่ E05-S04)
 
 ## Dev notes
 
