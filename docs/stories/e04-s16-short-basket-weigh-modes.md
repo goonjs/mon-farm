@@ -55,6 +55,7 @@ _เขียนให้ล้มก่อน แล้วค่อย implemen
 - [x] Sandbox run performed: build:web + Playwright `e2e/v2-sale.spec.ts` (phone-portrait) 4/4 ผ่าน; vitest 893, jest 390 ผ่าน; tsc สะอาด
 - [x] Screenshots (UI stories only) — golden path: `docs/ux/screenshots/ui-v2/sale/10-short.png` (โหมดพิมพ์) และ `10b-short-dial-net.png` (หน้าปัดฐานยางสุทธิ)
 - [ ] Screenshots (UI stories only) — edge cases: ยังไม่ได้เก็บภาพเกินเต็มเข่ง/ช่องว่าง (มี jest ครอบคลุมแล้ว)
+  - หมายเหตุ M (E04 spec 2026-11-30): ภาพจาก script บน dev (web build, 390×844, เข่งเต็ม 50 / เข่ง 2 กก.): เกินเต็มเข่ง พิมพ์ 55 → แถบเหลือง "เกินเต็มเข่ง 3 กก. บันทึกได้…" ปุ่มบันทึกยังกดได้ `docs/ux/screenshots/v2/e04-spec/before/b06-s16-short-over-full.png` · ช่องว่าง → แถบแดง "กรอกตัวเลขในช่องใดช่องหนึ่ง" ปุ่มบันทึกปิด `docs/ux/screenshots/v2/e04-spec/before/b07-s16-short-empty.png` · เทสต์ที่คู่กัน: `src/__tests__/v2-sale-weigh.test.tsx` "over a full basket warns but still saves", "nothing typed, or a net of zero or less, cannot be saved and says why" · ลีด/ผู้รีวิวตรวจภาพแล้วติ๊กข้อนี้ได้ (สถานะไม่เปลี่ยนในงานสเปกนี้)
 
 ## Dev notes
 
