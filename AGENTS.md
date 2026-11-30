@@ -352,6 +352,24 @@ question blocks the commit, and the commit is what a push is waiting on.
   Before UI work is called done, put the build
   screenshot next to the agreed mockup for every state; drift (shape, layout,
   placement) is fixed before review. Reason, the owner in the same message: "ภาพม็อกอัพกับภาพที่ทำออกมาจริงไม่ตรงกันมากเกินไป".
+- **Owner sees everything, acts only on what is critical (owner rule,
+  2026-11-30).** (a) The owner wants to see everything the teams do, but does
+  not act on or answer every item. Every UI change and every UI flow change
+  gets a dashboard card for information: mockup, the real page before, the
+  real page after, and a link so the owner can try it. (b) The owner tests by
+  hand only what is critical, yet must be able to try anything that was done.
+  The team tests mainly with scripts (jest/vitest, Playwright e2e) that run
+  for real; the evidence is their results and the screenshots they capture.
+  (c) A critical logic change (money, sync, event-log schema, security) is
+  put to the owner as a ก/ข question **before** work starts. (d) Requirement
+  and AC questions for version 1 are asked, completely, this week (to
+  2026-12-06): the owner wants the questions now because teams have not asked
+  for a long time and work has not moved. Ask, do not hold back. The owner,
+  in the lead's chat on 2026-11-30 at about 19:00 Bangkok time:
+  "Okay, you have to amend the commit. You misunderstand me, so I said I will not test or answer the question unless it is critical, but I want to see all the thing that you did. I will test by hand only the critical stuff, but I also prefer that I can test anything that you did. Any UI change, any UI flow change need to have the before and after like previous, but just inform me. If the critical logic change, you need to ask me first. And what I said that you can ask me until this week, that means only for version 1, and I just want to rush you to ask me because your team never asked me any question for a very long time, and you just keep doing some minor stuff and we are not having any progress."
+  Points (a)–(d) are the lead's wording; the lead reports the owner answered
+  "ถูก" and "ทำได้" to them in the same chat. The money/sync/schema/security
+  list in (c) and the date in (d) are the lead's reading.
 
 ## Discord
 
