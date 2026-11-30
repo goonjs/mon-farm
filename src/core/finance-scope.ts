@@ -81,7 +81,18 @@ export function appBelowMin(events: readonly SaleEvent[], release: string = APP_
   return parseVersion(release) === null || compareVersions(release, min) < 0;
 }
 
-/** True when the events hold a minimum at `release` or higher: this build need not write one. */
+/**
+ * True when the group has a minimum (a readable semver `minApp`), whatever its value: no build writes
+ * another. The minimum is the version that first sent the group's money and rises only when the owner
+ * agrees (S28-AC12, answers/s28-gate-bump ก; PR 269 B1). A round-1 whole number gates nothing and does
+ * not count, so a semver one is still written over it.
+ */
+export function hasGroupMin(events: readonly SaleEvent[]): boolean {
+  const min = minAppOf(events);
+  return min !== null && min !== LEGACY_MIN;
+}
+
+/** True when the events hold a minimum at `release` or higher. */
 export function minAtLeast(events: readonly SaleEvent[], release: string = APP_RELEASE): boolean {
   const min = minAppOf(events);
   return min !== null && min !== LEGACY_MIN && parseVersion(release) !== null && compareVersions(min, release) >= 0;

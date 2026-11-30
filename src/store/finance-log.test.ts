@@ -129,7 +129,7 @@ describe("the group minimum: one 'app_min' event before the first finance event 
 
   it('is written for a group whose only minimum is a round-1 whole number (it gates nothing)', async () => {
     const d = await device();
-    const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: 2 } } as SaleEvent;
+    const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: 2 } } as unknown as SaleEvent;
     await d.events.insertPulled(old);
     expect(await ensureAppMin(d.events, d.clock, SCOPE)).toBe(true);
     expect(minAppOf(await d.events.load(FINANCE_SCOPE))).toBe(APP_RELEASE);

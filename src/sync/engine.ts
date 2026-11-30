@@ -22,7 +22,7 @@
  */
 
 import { canonicalJson } from '../core/canonical';
-import { FINANCE_SCOPE, minAtLeast } from '../core/finance-scope';
+import { FINANCE_SCOPE, hasGroupMin } from '../core/finance-scope';
 import type { CreateGroupOp } from '../core/group';
 import { belongsTo, waitingCount, type Scope } from '../core/scope';
 import type { EventId, GroupId, SaleEvent } from '../core/types';
@@ -446,18 +446,18 @@ export class SyncEngine {
   }
 
   /**
-   * Re-review N1: only a minimum the server holds counts (sent or pulled, so no longer pending). Another
+   * Re-review N1: only a minimum the server holds counts (any group minimum, PR 269 B1) (sent or pulled, so no longer pending). Another
    * user's unsent minimum on a shared phone, or this user's own the server refused, never goes up from here.
    */
   private async minimumSent(): Promise<boolean> {
     const waiting = new Set((await this.deps.store.pending()).map((e) => e.id));
     const scope = (await this.deps.store.load(FINANCE_SCOPE)).filter((e) => e.groupId === this.deps.scope.groupId && !waiting.has(e.id));
-    return minAtLeast(scope);
+    return hasGroupMin(scope);
   }
 
   /** The money waits because the server refused this user's minimum: that is the error to show, not "retrying". */
   private minimumRefused(mine: readonly SaleEvent[]): Permanent | undefined {
-    const mins = mine.filter((e) => e.kind === 'app_min' && minAtLeast([e]));
+    const mins = mine.filter((e) => e.kind === 'app_min' && hasGroupMin([e]));
     if (mins.some((e) => this.conflicting.has(e.id))) return new Permanent('integrity');
     if (mins.some((e) => this.rejected.has(e.id))) return new Permanent('invalid');
     return undefined;
