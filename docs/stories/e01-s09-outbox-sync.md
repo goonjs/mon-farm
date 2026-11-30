@@ -1,6 +1,6 @@
 # Story E01-S09: sync อัตโนมัติ — outbox ส่งขึ้น + ดึงลง
 
-Status: Review (merged #95 `b306e37` / #97 `b51c338` · CI เขียว · รีวิวอิสระบน #95 2026-10-11 (แก้แล้ว รีวิวซ้ำ "ready to merge") · คัดแยก 2026-11-30 ขาด: เจ้าของทดสอบบนฐานข้อมูลจริง (= E01-S27), 3 เครื่อง, ปิดแอปกลางคันจริง)
+Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: เทสต์ emulator 3 เครื่องสำหรับ AC5 (SYNC-4) — `firestore/sync.test.ts` บน dev มีแค่ 2 เครื่อง; ต่อจากนั้น AC6 ต้องปิดแอปกลางคันจริง (kill process) · CI เขียวบน head #95 `42d9f76` / #97 `4f1d96d` · เดิม: Review (merged #95 `b306e37` / #97 `b51c338` · CI เขียว · รีวิวอิสระบน #95 2026-10-11 (แก้แล้ว รีวิวซ้ำ "ready to merge") · คัดแยก 2026-11-30 ขาด: เจ้าของทดสอบบนฐานข้อมูลจริง (= E01-S27), 3 เครื่อง, ปิดแอปกลางคันจริง)
 Weight: 0.63
 
 ## Context
@@ -206,5 +206,6 @@ Decisions:
   `stop()` didn't stop retries; the cursor could move backwards; conflict options nested in two lines were lost.
   Not fixed (minor): `unauthenticated` retries forever with no token refresh (needs login E02-S01); the first full
   download is not paged; `foldRecord` recurses once per event in the chain
+- 2026-10-11 PR #95 comments https://github.com/goonjs/mon-farm/pull/95#issuecomment-6108486469 (สองรีวิว "fix first") และ https://github.com/goonjs/mon-farm/pull/95#issuecomment-6108638764 (รีวิวซ้ำบน `42d9f76` = head ที่ merge: "ready to merge", follow-up 1–6 แก้ใน #97 `4f1d96d` ตาม Dev notes) — เขียนว่า "separate read-only agent" แต่ไม่ระบุ session ของผู้รีวิว (บันทึก M1 2026-11-30)
 
 ## QA notes
