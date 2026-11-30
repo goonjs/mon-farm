@@ -1,7 +1,7 @@
 # Story E05-S06: รายการการขายย้อนหลัง + รายละเอียด
 
 Status: Draft
-Weight: 1
+Weight: 1.71
 
 ## Context
 

@@ -1,7 +1,7 @@
 # Story E05-S01: คำนวณสรุปเงินรายคนกรีด (core)
 
-Status: Draft
-Weight: 1
+Status: Superseded (E04-V2 ส่วน 4 — สรุปเงินรายคนกรีด, src/core/settle.ts, point-settle.ts (#81), 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
 
 ## Context
 
