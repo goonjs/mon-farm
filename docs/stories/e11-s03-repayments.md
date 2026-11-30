@@ -1,6 +1,6 @@
 # Story E11-S03: บันทึกการคืนเงินและยอดคงเหลือ
 
-Status: Review (built, v2 money screens on `dev`; AC agreed by owner 2026-10-03; AC boxes not yet ticked)
+Status: Review (สร้างใน #79 `89ad883` 2026-10-10 · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, คืนเกินจาก 2 เครื่อง (รอ #253))
 Weight: 0.53
 
 ## Context
