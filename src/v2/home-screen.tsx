@@ -17,6 +17,7 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { farmSection, SALE_START, saleHref, sectionHref } from './routes';
 import { useMaster, useMounted } from './farm/pieces';
+import { AppUpdateRow } from './app-update';
 import { HomeCover } from './home-cover';
 import { KnowRow, useSaleLineText } from './know-row';
 import { ORDER_NEW, orderHref } from './money/order-routes';
@@ -277,6 +278,8 @@ export function V2Home() {
         }}
       >
         <HomeCover onDragChange={setCoverDrag} />
+        {/* E01-S31 RL-1, RL-2: a newer version on the web, here only (never mid-sale or mid-form). */}
+        <AppUpdateRow />
 
         <View style={{ flexDirection: 'row', gap: t.space.sm }}>
           <ActionTile

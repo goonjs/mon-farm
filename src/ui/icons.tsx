@@ -638,6 +638,28 @@ export function DeviceIcon({ color, size = 18 }: IconProps) {
   );
 }
 
+/** ⟳ — reload the page (E01-S31): a ring open at the top right, an arrowhead at the opening. */
+export function RefreshIcon({ color, size = 18 }: IconProps) {
+  const w = stroke(size);
+  const head = size * 0.36;
+  return (
+    <View aria-hidden style={{ width: size, height: size }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: w,
+          borderColor: color,
+          borderTopColor: 'transparent',
+          transform: [{ rotate: '45deg' }],
+        }}
+      />
+      <View style={{ position: 'absolute', right: -w / 2, top: 0, width: head, height: head, borderRightWidth: w, borderTopWidth: w, borderColor: color }} />
+    </View>
+  );
+}
+
 /** Sound — a speaker: a box, its cone and one sound wave. */
 export function SpeakerIcon({ color, size = 18 }: IconProps) {
   const w = stroke(size);
