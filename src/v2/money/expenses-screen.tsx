@@ -10,11 +10,11 @@
  */
 
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { groupOrders, type OrderView } from '../../core/finance/fert-order';
-import { filterExpenses, stageTotals, type Expense, type ExpenseFilter, type Reimbursement } from '../../core/finance/ledger';
+import { filterExpenses, type Expense, type ExpenseFilter, type Reimbursement } from '../../core/finance/ledger';
 import { formatDate, formatMonth, formatSatang } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
@@ -29,9 +29,7 @@ import {
   Button,
   CalendarIcon,
   Card,
-  cardStyle,
   Check,
-  ChevronRight,
   Chip,
   CTA,
   FactRow,
@@ -42,11 +40,11 @@ import {
   ReceiptIcon,
   ScreenHeader,
   ChoiceTile,
-  CompactMoney,
   TextLink,
   TileGrid,
   ValueBox,
 } from '../../ui';
+import { FieldLabel } from '../../ui/form';
 import { V2_HOME } from '../routes';
 import { orderHref } from './order-routes';
 import { Day, NotRecordedPill, PayerPicker, stageCard, UnknownPill } from './pieces';
@@ -64,12 +62,10 @@ export function ExpensesScreen() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkPayer, setBulkPayer] = useState<Payer | null>(null);
   const [failed, setFailed] = useState(false);
-  const [totalsOpen, setTotalsOpen] = useState(false);
   const farms = useFarms();
 
   const state = fin.state;
   const rows = useMemo(() => (state ? filterExpenses(state, filter) : []), [state, filter]);
-  const totals = stageTotals(rows);
   const months = useMemo(
     () => [...new Set((state?.expenses ?? []).filter((x) => !x.deleted).map((x) => x.date.slice(0, 7)))].sort().reverse(),
     [state],
@@ -135,8 +131,6 @@ export function ExpensesScreen() {
       }
     });
 
-  const totalLabel = (k: Stage) => (k === 'actual' && filter.month ? `${msg('fin.total.actual')} ${formatMonth(filter.month)}` : msg(`fin.total.${k}`));
-
   return (
     <View style={{ flex: 1, backgroundColor: t.color.surface }}>
       <ScreenHeader
@@ -146,8 +140,12 @@ export function ExpensesScreen() {
         sync={sync}
       />
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space[16] * 2 }}>
-        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link. */}
+        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link.
+            Mockup p2: a "ตัวกรอง" label on its own line above them (owner, answers/ob-255-drift). */}
         <View style={{ gap: t.space.sm }}>
+          <View testID="filters-label">
+            <FieldLabel>{msg('fin.filter.title')}</FieldLabel>
+          </View>
           <View style={{ flexDirection: 'row', gap: t.space.sm }}>
             <ValueBox testID="filter-stage" label={msg('fin.filter.stage')} value={filter.stage ? msg(`fin.stage.${filter.stage}`) : msg('fin.filter.all')} set={!!filter.stage} onPress={() => setOpen(open === 'stage' ? null : 'stage')} />
             <ValueBox testID="filter-category" label={msg('fin.filter.category')} value={filter.categoryId ? catName(filter.categoryId) : msg('fin.filter.all')} set={!!filter.categoryId} onPress={() => setOpen(open === 'category' ? null : 'category')} />
@@ -199,33 +197,7 @@ export function ExpensesScreen() {
           </TileGrid>
         ) : null}
 
-        {/* A summary card: short money (owner rule 2026-10-31); the exact totals are one tap away (skill §1). */}
-        <Pressable
-          testID="totals"
-          accessibilityRole="button"
-          accessibilityHint={msg('fin.total.open')}
-          onPress={() => setTotalsOpen(true)}
-          style={{ ...cardStyle(t), padding: t.space.lg, flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.min }}
-        >
-          <View style={{ flex: 1, gap: t.space.sm }}>
-            <TotalLine testID="total-actual" label={totalLabel('actual')} satang={totals.actual} />
-            <TotalLine testID="total-committed" label={totalLabel('committed')} satang={totals.committed} />
-            <View testID="total-planned" style={{ gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-                <AppText style={{ flex: 1 }}>{totalLabel('planned')}</AppText>
-                {totals.planned.unknownCount && !totals.planned.knownSatang ? (
-                  <UnknownPill />
-                ) : (
-                  <CompactMoney testID="total-planned-amount" satang={totals.planned.knownSatang} pill />
-                )}
-              </View>
-              {totals.planned.unknownCount && totals.planned.knownSatang ? (
-                <AppText variant="caption" style={{ textAlign: 'right' }}>{`+ ${msg('fin.total.unknown', { n: totals.planned.unknownCount })}`}</AppText>
-              ) : null}
-            </View>
-          </View>
-          <ChevronRight color={t.color.inkSoft} size={12} />
-        </Pressable>
+        {/* No totals card here: answers/p2-x1 2026-11-29 "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)". */}
 
         {selectingPayer || selectingRepay ? <AppText variant="bodySm" testID="expenses-count">{msg('v2m.pickHint', { n: rows.length })}</AppText> : null}
 
@@ -274,16 +246,6 @@ export function ExpensesScreen() {
         </PinnedActions>
       ) : null}
 
-      <TotalsSheet
-        open={totalsOpen}
-        onClose={() => setTotalsOpen(false)}
-        rows={[
-          { k: 'actual', label: totalLabel('actual'), satang: totals.actual },
-          { k: 'committed', label: totalLabel('committed'), satang: totals.committed },
-        ]}
-        planned={{ label: totalLabel('planned'), ...totals.planned }}
-      />
-
       <BottomSheet testID="bulk-payer" open={selectingPayer && chosen.length > 0} onClose={() => setSelected(new Set())} title={msg('fin.bulk.payerTitle', { n: chosen.length })}>
         <View style={{ gap: t.space.md }}>
           <PayerPicker testID="bulk-payer" value={bulkPayer} onChange={setBulkPayer} extra={unrepaidPayers} />
@@ -322,51 +284,6 @@ function Amount({ satang, testID }: { satang: number; testID?: string }) {
     <Text testID={testID} style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, fontVariant: ['tabular-nums'], color: t.color.ink }}>
       {formatSatang(satang)}
     </Text>
-  );
-}
-
-/** A totals line is a summary line: short money, the unit stressed (owner rule 2026-10-31). */
-function TotalLine({ label, satang, testID }: { label: string; satang: number; testID: string }) {
-  const t = useTheme();
-  return (
-    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-      <AppText style={{ flex: 1 }}>{label}</AppText>
-      {/* pill: "฿" glued to the digits (no-break space), so it never wraps away at 320 px text L. */}
-      <CompactMoney testID={`${testID}-amount`} satang={satang} pill />
-    </View>
-  );
-}
-
-/** The exact totals behind the short figures of the totals card (skill §1: one tap away). */
-function TotalsSheet({ open, onClose, rows, planned }: { open: boolean; onClose: () => void; rows: readonly { k: Stage; label: string; satang: number }[]; planned: { label: string; knownSatang: number; unknownCount: number } }) {
-  const t = useTheme();
-  const msg = useT();
-  const line = (testID: string, label: string, value: ReactNode, extra?: ReactNode) => (
-    <View testID={testID} style={{ gap: 2, paddingVertical: t.space.xs }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: t.space.md }}>
-        <AppText>{label}</AppText>
-        {value}
-      </View>
-      {extra}
-    </View>
-  );
-  const exact = (satang: number) => (
-    <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, fontVariant: ['tabular-nums'], color: t.color.ink }}>
-      {`${formatSatang(satang)} ${msg('v2m.baht')}`}
-    </Text>
-  );
-  return (
-    <BottomSheet testID="totals-sheet" open={open} onClose={onClose} title={msg('fin.total.sheet')} closeLabel={msg('fin.total.close')}>
-      <View style={{ gap: t.space.xs, paddingBottom: t.space.lg }}>
-        {rows.map((r) => line(`totals-sheet-${r.k}`, r.label, exact(r.satang)))}
-        {line(
-          'totals-sheet-planned',
-          planned.label,
-          planned.unknownCount && !planned.knownSatang ? <UnknownPill testID="totals-sheet-planned-unknown" /> : exact(planned.knownSatang),
-          planned.unknownCount && planned.knownSatang ? <AppText variant="caption" style={{ textAlign: 'right' }}>{`+ ${msg('fin.total.unknown', { n: planned.unknownCount })}`}</AppText> : null,
-        )}
-      </View>
-    </BottomSheet>
   );
 }
 

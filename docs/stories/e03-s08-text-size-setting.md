@@ -1,7 +1,8 @@
 # Story E03-S08: ขนาดตัวอักษร S / M / L
 
-Status: Review (code merged #142, b213b51, 2026-11-02; missing: TS-8 ยังไม่ครบ (A5 / A8 / A9 และแผ่นแป้นจำนวน)) — เดิม: (เจ้าของตกลง AC TS-1..TS-9 ผ่านลีด 2026-11-02 · merge #142 `b213b51` · ตรวจปิดสตอรี่ 2026-11-07: ยังไม่ Done — TS-8 ยังไม่ครบ ดูหัวข้อ "ตรวจปิดสตอรี่")
+Status: Done (2026-11-29 · เจ้าของปิดเป็น Done แดชบอร์ด `answers/s28-x1` 2026-11-29T22:45:43Z: "ก · ยอมรับ app.json + ปิด E03-S08 เป็น Done (แนะนำ)" · Android จริง (TS-3, TS-6, ×1.3) ยังไม่ได้ทดสอบ เป็นข้อเปิดที่ทดสอบตอนมีเครื่อง Android (E01-S06)) — เดิม: Review (code merged #142, b213b51, 2026-11-02; TS-8 ครบแล้ว 2026-11-29: A9 / M9 เพิ่มในทัวร์ตัวอักษรใหญ่ #256 `dd786dd` · เหลือข้อเปิด Android จริง) — เดิม: (เจ้าของตกลง AC TS-1..TS-9 ผ่านลีด 2026-11-02 · merge #142 `b213b51` · ตรวจปิดสตอรี่ 2026-11-07: ยังไม่ Done — TS-8 ยังไม่ครบ ดูหัวข้อ "ตรวจปิดสตอรี่")
 Weight: 0.67
+เงื่อนไขไปขั้นถัดไป: ไม่มี (Done) · ข้อเปิด Android จริงตรวจตอน dev client E01-S06 · ใคร: ทีม dev ตอนนั้น · รอ: เครื่อง Android
 
 ## Context
 
@@ -37,7 +38,7 @@ Weight: 0.67
 - [x] **TS-6** (เว็บผ่าน; Android ยังไม่ยืนยัน — ดู Dev notes) หัวเรื่อง `FarmScreen` ไม่ถูกตัด/ไม่มี "…" ที่ใหญ่ และที่จำลอง ×1.3 (ขึ้นบรรทัดใหม่ได้) —
   งานค้าง E05-S11
 - [x] **TS-7** ไอคอนใน `Banner` ไม่ล้นกรอบที่ใหญ่ และที่ ×1.3 — งานค้าง E05-S11
-- [ ] **TS-8** (2026-11-07: ยังไม่ครบ — A5 / A8 / A9 และแผ่นแป้นจำนวนไม่ได้ตรวจ ดู QA notes · 2026-11-17: A5 / A8 / แผ่นแป้นจำนวนตรวจแล้วใน `e2e/v2-text-size.spec.ts` เหลือ A9 / M9) ไม่มีอะไรถูกตัด / "…" / ล้นข้างจอ ที่ 390×844 ขนาดใหญ่ บน build จริง ในหน้าเหล่านี้:
+- [x] **TS-8** (2026-11-29: ครบ — A9 และ M9 เพิ่มใน `e2e/v2-text-size.spec.ts` โดย #256 `dd786dd` เทสต์ "the largest text size: A9 payment with buyer-split cash and M9 got-less on the transfer (TS-8)" รีวิวอิสระผ่านบน `8e3115b` และ CI รวม e2e เขียว (ตาม commit ของ #256; ทีมนี้ไม่ได้รันซ้ำ) · 2026-11-07: ยังไม่ครบ — A5 / A8 / A9 และแผ่นแป้นจำนวนไม่ได้ตรวจ ดู QA notes · 2026-11-17: A5 / A8 / แผ่นแป้นจำนวนตรวจแล้วใน `e2e/v2-text-size.spec.ts` เหลือ A9 / M9) ไม่มีอะไรถูกตัด / "…" / ล้นข้างจอ ที่ 390×844 ขนาดใหญ่ บน build จริง ในหน้าเหล่านี้:
   หน้าแรก + เมนู, เครื่องนี้, หน้านับ + ประวัติเข่ง (E04-S15), ปิดการขาย A1–A9 + ใบให้คนรับซื้อดู 2,345,678.00
   (E05-S11 CO-16/CO-20), บัญชีหนี้ M2/M3 + แผ่น M5/M7/M9 (E06-S08 PR-11), ช่องตัวเลข/แป้น (E01-S20 NP-9),
   สั่งปุ๋ย (E11-S11 UI-4: ปุ่มหลักปักล่าง เลื่อนเฉพาะรายการ) — วัด `scrollWidth ≤ viewport` และหา
@@ -76,6 +77,10 @@ _เขียน test ก่อน (TDD)_
 - [x] Screenshots — golden path: `docs/ux/screenshots/e03-s08/device-{s,m,l}.png`
 - [x] Screenshots — edge cases: `docs/ux/screenshots/e03-s08/l-*.png`, `x130-*.png`; เดิมที่ตอนนี้ขยายจริง:
   `ui-v2/sale/8k`, `8l`, `debt-pending-repay/build/l-m2-account`, `l-m9-less`
+
+## ตรวจเอกสาร 2026-11-27
+
+- ตรวจเอกสาร 2026-11-27 (worktree บน dev `a18db4e` หลัง `npm ci`): vitest 1559/1559 · jest 98 suites 1324/1324 · `build:web` + Playwright phone-portrait 157 ผ่าน 5 ข้าม (ชุด emulator) 0 ล้ม · `e2e/v2-text-size.spec.ts` ทุกข้อผ่าน · log จุดตรวจที่ใหญ่ (L): home, home-menu, device, counter, short-sheet, short-sheet-over, history, sale-check, a1, a4, a2, a26, a5, a8, a3, a6, m5, m7, a7-buyer-view-big, a1-summary-big, m1, m3, np-fields, np-money-pad, np-qty-pad, fert-order, fert-new-item — ไม่มี a9 / m9 · TS-8 จึงยังไม่ติ๊ก
 
 ## Dev notes
 
