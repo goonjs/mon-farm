@@ -1,6 +1,6 @@
 # Story E01-S29: สอนใช้แอป (tutorial)
 
-Status: Ready (owner agreed AC + mockup 2026-11-30 05:37 เวลาไทย (2026-11-29T22:37:52Z) แดชบอร์ด `answers/s29-ac`: "ก · ตกลง AC + mockup · T-X1 ก 'ช่วยเหลือ' (แนะนำ)") · คำตอบ T-Q1…T-Q8: `answers/ob-250-tutorial` "ก · ตามที่ทีมแนะนำทั้ง 8 ข้อ (แนะนำ)"
+Status: In Progress (ทีม dev 5, branch `feature/e01-s29-tutorial`) · Ready (owner agreed AC + mockup 2026-11-30 05:37 เวลาไทย (2026-11-29T22:37:52Z) แดชบอร์ด `answers/s29-ac`: "ก · ตกลง AC + mockup · T-X1 ก 'ช่วยเหลือ' (แนะนำ)") · คำตอบ T-Q1…T-Q8: `answers/ob-250-tutorial` "ก · ตามที่ทีมแนะนำทั้ง 8 ข้อ (แนะนำ)"
 Weight: 0.31 (แบ่งจาก E01-S27 ซึ่งลำดับงานของมันมี "→ tutorial →" · E01-S27 0.63 → 0.32 · epic E01 ยังรวม 17)
 เงื่อนไขไปขั้นถัดไป: Ready — ทีม dev ทำตาม AC (test ก่อน, แถว "วิธีใช้" ในหัวข้อ "ช่วยเหลือ" ท้ายเมนู ☰, เพิ่ม "ช่วยเหลือ" "วิธีใช้" "ดูวิธีใช้ไหม" ใน glossary) → รีวิว + CI → merge · ใคร: ทีม dev · รอ: lead มอบงาน
 
@@ -188,9 +188,10 @@ _Tests below are written to fail first (TDD), then implemented to green._
 
 ## Verification
 
-- [ ] Sandbox run performed:
-- [ ] Screenshots (UI stories only) — golden path:
-- [ ] Screenshots (UI stories only) — edge cases:
+- [x] Sandbox run performed: web build (`npm run build:web`) + Playwright `phone-portrait` (`e2e/v2-home.spec.ts` › "E01-S29 วิธีใช้"): 14 ผ่าน — TU-1 ออฟไลน์ (โปรไฟล์ใหม่ ไม่เปิดหน้า → offline → โหลดใหม่ → รูปครบ 5), TU-2/TU-8 ถามครั้งเดียว, TU-6 320/360 × S/M/L × สว่าง/มืด ไม่มีอะไรถูกตัด ปุ่ม ≥ 48
+- [x] Screenshots (UI stories only) — golden path: `docs/ux/screenshots/e01-s29/1-home-ask-360.png`, `2-menu-360.png`, `3-help-360.png`, `4-help-open-360.png` (เทียบ mockup `flow-tutorial.html` จอ 1–4)
+- [x] Screenshots (UI stories only) — edge cases: `home-ask|menu|help-open` ที่ 320 L และ 360 M สว่าง/มืด (ทุกกรณีตรวจในเทสต์ เก็บรูปเฉพาะสองขนาดนี้)
+- [ ] Android: เปิดในโหมดเครื่องบนเครื่องจริง + ปุ่มย้อนกลับของเครื่อง (Test plan) — ยังไม่ได้ทำ ไม่มีเครื่องในเซสชันนี้
 
 ## Dev notes
 
@@ -200,6 +201,11 @@ _Tests below are written to fail first (TDD), then implemented to green._
   (ถ้าโครงสร้างไฟล์ข้อความบังคับให้มีคู่ ให้ทำตามแบบที่ไฟล์อื่นทำ ไม่ใช่ข้อกำหนดของ story)
 - ★ ของ T-Q1 ถึง T-Q8 ตั้งให้เข้ากันได้: หน้าเดียว (T-Q1 ข) + ถามครั้งเดียว (T-Q2 ข) + อ่านอย่างเดียว (T-Q4 ค) + จำในเครื่อง (T-Q6 ก) + ทางเข้าใน ☰ (T-Q8 ก) ไม่ต้องออกแบบ architecture เพิ่ม
 - เว็บ: การเก็บไฟล์ tutorial ล่วงหน้า (TU-1) ต้องแก้ `public/sw.js` (ขอบเขต E01-S23) — วันนี้ worker เก็บแค่ shell และไฟล์ที่หน้าโหลดไปแล้ว
+- 2026-11-30 ทีม dev 5 (ทำจริง):
+  - ค่า "ถามแล้ว" = คีย์ `mon-farm:help-ask` ใน "เครื่องนี้" (`src/store/help-ask.ts`) ไม่มี event ไม่ sync · gate ตั้ง `ask` เฉพาะตอนสร้างกลุ่มหรือได้กลุ่มจากเซิร์ฟเวอร์ (= เครื่องนี้ยังไม่มีกลุ่มของคนนี้) · เครื่องที่มีกลุ่มอยู่แล้วเข้าตรง ไม่ตั้งค่า = ไม่ถาม (T-Q7 ข) · ตอบแล้ว (`view`/`skip`) ไม่ถามอีกแม้เข้ากลุ่มอื่น — E02-S04 ต้องไม่ล้างค่านี้
+  - TU-1 เว็บ: **ไม่ได้แก้ `public/sw.js`** — แอปส่ง URL รูปทั้ง 5 ให้ worker ผ่านข้อความ `keep` เดิม (แบบเดียวกับ `+html.tsx`) ตอนแอปเริ่ม (`src/v2/help-offline.web.ts`) เทสต์ e2e TU-1 ยืนยัน
+  - รูป 5 รูป = ภาพจาก build จริง 360×740 ที่ 1.5× (`assets/help/`, ~75 kB/รูป) ทำซ้ำได้ด้วย `HELP_PICTURES=1` ใน `e2e/v2-home.spec.ts` · ต้องถ่ายใหม่เมื่อหน้าขายเปลี่ยน
+  - ต่างจาก mockup (ตั้งใจ): ข้อความหัวข้อ 2 แก้ตามปุ่มจริง (ปุ่มจริงเป็นแถบวิ่ง ไม่ใช่วง) · "☰ →" เป็น "เมนู →" เพราะ ☰ ไม่อยู่ในชุดอักษรที่ catalogue อนุญาต (`resolve.test.ts`) · ไอคอนแถว "วิธีใช้" ใช้ FarmMate `nav.help` ตามแถวอื่นในเมนูจริง · e2e อยู่ใน `v2-home.spec.ts` เพื่อไม่แตะ `playwright.config.ts` (critical)
 
 ## Code review
 

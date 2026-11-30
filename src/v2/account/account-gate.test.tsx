@@ -457,3 +457,50 @@ describe('sync wiring', () => {
     expect(mockStartSync).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * E01-S29 TU-8, TU-12: the gate notes in "เครื่องนี้" that this device has just entered its first farm
+ * group, so the home asks "ดูวิธีใช้ไหม" once. A device that already had its group is not asked (T-Q7 ข).
+ */
+describe('ดูวิธีใช้ไหม after the first group on this device (E01-S29)', () => {
+  const stored = new Map<string, string>();
+  beforeAll(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) },
+    });
+  });
+  beforeEach(() => stored.clear());
+
+  it('creating the group on this device marks the device to ask once', async () => {
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(somchai);
+    await open(accounts);
+    fireEvent.changeText(screen.getByTestId('group-name'), 'สวนใหม่');
+    await press('group-create');
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(stored.get('mon-farm:help-ask')).toBe('ask');
+  });
+
+  it('a device that already has its group goes straight in and is not marked', async () => {
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(somchai);
+    await accounts.createGroup(
+      { groupId: 'g-farm', userId: 'uid-1', name: 'สวนสมชาย', role: 'owner' },
+      { op: 'create_group', groupId: 'g-farm', name: 'สวนสมชาย', createdBy: 'uid-1', displayName: 'สมชาย', createdAt: 1 },
+    );
+    await open(accounts);
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(stored.has('mon-farm:help-ask')).toBe(false);
+  });
+
+  it('a device that already answered is not asked again by a later group', async () => {
+    stored.set('mon-farm:help-ask', 'skip');
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(somchai);
+    await open(accounts);
+    fireEvent.changeText(screen.getByTestId('group-name'), 'สวนใหม่');
+    await press('group-create');
+    expect(stored.get('mon-farm:help-ask')).toBe('skip');
+  });
+});

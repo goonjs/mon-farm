@@ -263,3 +263,26 @@ it('signing in again that is cancelled stays on the failed state, with no create
   expect(screen.getByTestId('group-check-failed')).toBeTruthy();
   expect(screen.queryByTestId('group-start')).toBeNull();
 });
+
+describe('ดูวิธีใช้ไหม (E01-S29 TU-8)', () => {
+  const stored = new Map<string, string>();
+  beforeAll(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) },
+    });
+  });
+  beforeEach(() => stored.clear());
+
+  it('a member who finds their group from the server on a new device is asked once', async () => {
+    await render(await signedInAccounts(), groupsOf(farm));
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(stored.get('mon-farm:help-ask')).toBe('ask');
+  });
+
+  it('a server answer of no groups marks nothing (create-group is still ahead)', async () => {
+    await render(await signedInAccounts(), groupsOf());
+    expect(screen.getByTestId('group-start')).toBeTruthy();
+    expect(stored.has('mon-farm:help-ask')).toBe(false);
+  });
+});

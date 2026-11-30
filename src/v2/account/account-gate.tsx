@@ -39,6 +39,7 @@ import type { User } from '../../core/user';
 import { useT } from '../../i18n';
 import { uuidv7 } from '../../lib/id';
 import { accountStore, type AccountStore } from '../../store/account';
+import { markJoinedOnDevice } from '../../store/help-ask';
 import { setSessionGroup, setSessionUser } from '../../store/session';
 import { connectMemberships, connectRemote, type SyncRemote } from '../../sync/client';
 import type { RemoteMemberships } from '../../sync/remote';
@@ -107,10 +108,15 @@ export function AccountGate({
     [],
   );
 
-  const enter = (user: User, memberships: readonly Membership[]) => {
+  /**
+   * `firstOnDevice`: the group was just found on the server or created here, so this device had none of
+   * the user's groups — the home then asks "ดูวิธีใช้ไหม" once (E01-S29 TU-8). Kept in "เครื่องนี้" only.
+   */
+  const enter = (user: User, memberships: readonly Membership[], firstOnDevice = false) => {
     setSessionUser(user.userId);
     const groupId = groupToOpen(memberships, user.userId);
     setSessionGroup(groupId);
+    if (groupId && firstOnDevice) markJoinedOnDevice();
     setPhase(groupId ? { kind: 'in-group', user, groupId } : { kind: 'no-group', user });
   };
 
@@ -136,7 +142,7 @@ export function AccountGate({
           }, LOOKUP_TIMEOUT_MS);
         }),
       ]);
-      if (current()) enter(user, restored);
+      if (current()) enter(user, restored, true);
     } catch (err) {
       console.warn("The user's farm groups could not be fetched from the server.", err);
       if (current()) setPhase({ kind: 'checking', user, failed: true });
@@ -195,7 +201,7 @@ export function AccountGate({
     await accounts.createGroup(membership, op);
     // Not re-read: once written, a failed read must not look like a failed create
     // (a retry would make a second group). One group only, until E02-S04.
-    enter(user, [membership]);
+    enter(user, [membership], true);
   };
 
   const withBanner = (screen: ReactNode) => (
