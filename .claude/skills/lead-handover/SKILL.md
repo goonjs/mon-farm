@@ -40,6 +40,7 @@ AGENTS.md and docs/process.md stay binding; this skill covers what they do not.
   - come back only for heavy decisions;
   - happy path first; rare cases go into a later story;
   - few PRs.
+  - show the owner everything as information (every UI or flow change: mockup + real page before + after + a link to try); the owner tests by hand only what is critical; ask ก/ข before starting a critical logic change (money, sync, schema, security); ask all V1 requirement/AC questions this week, to 2026-12-06 (owner rule 2026-11-30, quoted in AGENTS.md Conventions).
 
 ## 2. Session names (owner rule, 2026-11-18)
 
@@ -143,6 +144,7 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 1. Reply in short, plain Thai. Say what you checked and what you did not.
 2. No open-ended questions to the owner. Decisions go through the lead, as dashboard ก/ข questions.
 3. Never write "the owner agreed" without the owner's exact words and date. Quote them in the story Status.
+3a. Every UI or flow change goes on the dashboard for information: mockup, real page before, real page after, and a link to try. Prove the work with test scripts that ran (jest/vitest, Playwright e2e), their results and the screenshots they capture. A critical logic change (money, sync, schema, security) waits for the owner's ก/ข answer, through the lead, before you start. Send all V1 requirement/AC questions to the lead this week, to 2026-12-06 (owner rule 2026-11-30, AGENTS.md Conventions).
 4. Follow the owner's UI rules:
    - nothing clipped and no "…" (`npm run check:mockup -- <file>` with `CHROMIUM_PATH=/opt/pw-browsers/chromium`);
    - no round outlined word buttons;
