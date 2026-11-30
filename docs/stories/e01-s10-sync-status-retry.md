@@ -1,6 +1,6 @@
 # Story E01-S10: แสดงสถานะ sync + ปุ่ม "ลองใหม่" เมื่อ error
 
-Status: In Progress
+Status: In Progress (คัดแยก 2026-11-30: มีแค่ core `src/sync/status.ts` (#58) + ป้ายสถานะรวมบนหัวจอ `src/ui/sync-pill.tsx` · ยังไม่มีสถานะรายการขาย ปุ่มลองใหม่ และ Playwright)
 Weight: 0.63
 
 ## Context

@@ -1,6 +1,6 @@
 # Story E01-S11: ตรวจจับ Conflict + หน้าจอให้เจ้าของเลือก
 
-Status: In Progress
+Status: In Progress (คัดแยก 2026-11-30: มีแค่ core `src/core/conflicts.ts` (#58) · ยังไม่มีหน้าเลือก และ `baseEventId` ยังไม่ต่อ)
 Weight: 0.63
 
 ## Context
