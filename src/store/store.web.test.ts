@@ -1,26 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LogBuilder } from '../core/fixtures';
+import { FIXTURE_GROUP_ID, LogBuilder, financeSamples } from '../core/fixtures';
 import { emitAppended, onAppended } from './append-signal';
 import { durabilityLost } from './durability';
+import { fakeStorage } from './fake-storage';
 import { IntegrityError } from './errors';
 import { MemoryStore } from './memory-store';
-import { cleanUpLegacy, WebStore } from './store.web';
-
-/** A minimal in-memory Storage — enough for the cleanup, no DOM needed. */
-function fakeStorage(): Storage {
-  const m = new Map<string, string>();
-  return {
-    get length() {
-      return m.size;
-    },
-    key: (i) => [...m.keys()][i] ?? null,
-    getItem: (k) => m.get(k) ?? null,
-    setItem: (k, v) => void m.set(k, String(v)),
-    removeItem: (k) => void m.delete(k),
-    clear: () => m.clear(),
-  };
-}
+import { cleanUpLegacy, LocalStorageStore, WebStore } from './store.web';
+import { createDeviceClock } from './device-clock';
+import { EventFinanceStore } from './finance-log';
+import { MemoryFinanceStore } from './finance-memory';
 
 beforeEach(() => {
   vi.unstubAllGlobals();
@@ -73,13 +62,15 @@ describe('legacy cleanup (E01-S02/S03 AC: no migration)', () => {
 });
 
 describe('WebStore without IndexedDB (E01-S03 AC4)', () => {
-  it('falls back to memory when even reading indexedDB throws (sandboxed frame)', async () => {
-    Object.defineProperty(globalThis, 'indexedDB', {
-      configurable: true,
-      get() {
-        throw new Error('SecurityError');
-      },
-    });
+  it('falls back to memory when even reading indexedDB and localStorage throws (sandboxed frame)', async () => {
+    for (const name of ['indexedDB', 'localStorage']) {
+      Object.defineProperty(globalThis, name, {
+        configurable: true,
+        get() {
+          throw new Error('SecurityError');
+        },
+      });
+    }
     const store = new WebStore();
     expect(await store.isDurable()).toBe(false);
     await expect(store.listSales()).resolves.toEqual([]);
@@ -102,14 +93,79 @@ describe('WebStore without IndexedDB (E01-S03 AC4)', () => {
     expect(durabilityLost()).toBe(true);
   });
 
-  it('still records, in memory, and reports that it is not durable', async () => {
+  it('with neither IndexedDB nor a working localStorage it still records, in memory, and reports that it is not durable (S28-Q7 = ข)', async () => {
     vi.stubGlobal('indexedDB', undefined);
+    vi.stubGlobal('localStorage', { ...fakeStorage(), setItem: () => { throw new Error('QuotaExceededError'); } });
     const store = new WebStore();
     const { deviceId } = await store.device();
     const [e] = new LogBuilder('s1', deviceId).accept('p1').build();
     await store.append(e);
     expect(await store.load('s1')).toEqual([e]);
     expect(await store.isDurable()).toBe(false);
+  });
+});
+
+describe('WebStore without IndexedDB keeps events in localStorage (S28-AC14)', () => {
+  it('records into localStorage, says it is durable, and a reload finds every event', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const first = new WebStore();
+    const { deviceId } = await first.device();
+    const [e] = new LogBuilder('s1', deviceId).accept('p1').build();
+    await first.append(e);
+    expect(await first.isDurable()).toBe(true);
+
+    const reloaded = new WebStore();
+    expect(await reloaded.load('s1')).toEqual([e]);
+    expect((await reloaded.device()).deviceId).toBe(deviceId);
+  });
+
+  it('an IndexedDB that refuses to open also falls back to localStorage, not memory', async () => {
+    const refusing = {
+      open: () => {
+        const req: Record<string, unknown> = { error: new Error('InvalidStateError') };
+        setTimeout(() => (req.onerror as (() => void) | undefined)?.(), 0);
+        return req;
+      },
+    } as unknown as IDBFactory;
+    vi.stubGlobal('indexedDB', refusing);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const store = new WebStore();
+    expect(await store.isDurable()).toBe(true);
+  });
+
+  it('money saved without IndexedDB is still there after the page is opened again (offline)', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const scope = () => ({ userId: 'user-somchai', groupId: FIXTURE_GROUP_ID });
+    const open = async () => {
+      const events = new WebStore();
+      const clock = createDeviceClock(events);
+      const deviceId = await clock.load();
+      return { deviceId, finance: new EventFinanceStore(events, clock, new MemoryFinanceStore(), scope) };
+    };
+    const before = await open();
+    const s = financeSamples();
+    await before.finance.append({
+      id: 'f-ls', groupId: FIXTURE_GROUP_ID, deviceSeq: 1, ts: 1_770_000_000_000, actor: { userId: 'user-somchai', deviceId: before.deviceId },
+      source: 'app', targetId: 'x-ls', baseEventId: null, payload: s.expense_created,
+    } as Parameters<typeof before.finance.append>[0]);
+    const after = await open();
+    expect((await after.finance.load()).map((e) => e.id)).toEqual(['f-ls']);
+  });
+
+  it('localStorage that fails after it opened (full): the write is kept in memory, not refused, and the warning is raised', async () => {
+    const storage = fakeStorage();
+    const store = new LocalStorageStore(storage);
+    const { deviceId } = await store.device();
+    const [a, b] = new LogBuilder('s1', deviceId).accept('p1').accept('p2').build();
+    await store.append(a);
+    storage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(store.append(b)).resolves.toBeUndefined();
+    expect((await store.load('s1')).map((e) => e.id)).toEqual([a.id, b.id]);
+    expect(await store.isDurable()).toBe(false);
+    expect(durabilityLost()).toBe(true);
   });
 });
 

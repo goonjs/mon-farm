@@ -8,7 +8,8 @@ import type { AcceptEvent } from '../core/types';
 import { canonicalJson } from '../core/canonical';
 import { IntegrityError, MemoryStore, type EventStore } from './store';
 import { openDb } from './idb';
-import { IndexedDbStore } from './store.web';
+import { IndexedDbStore, LocalStorageStore } from './store.web';
+import { fakeStorage } from './fake-storage';
 
 const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -20,6 +21,7 @@ const UUIDV7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const adapters: [string, () => EventStore][] = [
   ['MemoryStore', () => new MemoryStore()],
   ['IndexedDbStore', () => new IndexedDbStore(new IDBFactory())],
+  ['LocalStorageStore', () => new LocalStorageStore(fakeStorage())],
 ];
 
 describe.each(adapters)('%s — EventStore rules (E01-S02 AC2/AC3, E01-S03 AC2)', (_name, makeStore) => {
@@ -214,6 +216,35 @@ describe.each(adapters)('%s — insertPulled (E01-S09)', (_name, makeStore) => {
   });
 });
 
+describe.each(adapters)('%s — pulled finance events (E01-S28 review B1, N4)', (_name, makeStore) => {
+  const money = (over: Record<string, unknown> = {}) =>
+    ({ ...scopeEvent('f-1', 'finance', { t: 'category_added', name: 'ค่าไฟ' }), targetId: 'f-1', baseEventId: null, ...over }) as unknown as AcceptEvent;
+
+  it("a round-1 tab's copy (no baseEventId, no targetId) and the server copy are the same event: no IntegrityError", async () => {
+    const store = makeStore();
+    const roundOne = money() as unknown as Record<string, unknown>;
+    delete roundOne.baseEventId;
+    delete roundOne.targetId;
+    await store.insertPulled(roundOne as unknown as AcceptEvent);
+    await expect(store.insertPulled(money())).resolves.toBeUndefined();
+    expect(await store.load(FINANCE_SCOPE)).toHaveLength(1);
+  });
+
+  it('a copied money event that differs from the server copy only in deviceSeq is the same event, and leaves the outbox', async () => {
+    const store = makeStore();
+    await store.append(money({ deviceSeq: 1 }));
+    expect(await store.pending()).toHaveLength(1);
+    await store.insertPulled(money({ deviceSeq: 7 }));
+    expect(await store.pending()).toEqual([]);
+  });
+
+  it('real money differences are still refused', async () => {
+    const store = makeStore();
+    await store.insertPulled(money());
+    await expect(store.insertPulled(money({ payload: { t: 'category_added', name: 'อื่น' } }))).rejects.toBeInstanceOf(IntegrityError);
+  });
+});
+
 describe.each(adapters)('%s — sync cursor (E01-S09)', (_name, makeStore) => {
   it('starts at 0 and keeps what it is given', async () => {
     const store = makeStore();
@@ -244,7 +275,32 @@ describe.each(adapters)('%s — corrupt document ids (follow-up 3)', (_name, mak
   });
 });
 
+describe.each(adapters)('%s — meta values (E01-S28 round 2: the finance-log copy marker)', (_name, makeStore) => {
+  it('a value is null until set, then what was set (replaced on the next set); other keys stay null', async () => {
+    const store = makeStore();
+    expect(await store.metaValue('financeLogCopied')).toBeNull();
+    await store.setMetaValue('financeLogCopied', '{"count":3}');
+    expect(await store.metaValue('financeLogCopied')).toBe('{"count":3}');
+    await store.setMetaValue('financeLogCopied', '{"count":5}');
+    expect(await store.metaValue('financeLogCopied')).toBe('{"count":5}');
+    expect(await store.metaValue('other')).toBeNull();
+  });
+
+  it('a value leaves the device and its sequence alone', async () => {
+    const store = makeStore();
+    const before = await store.device();
+    await store.setMetaValue('financeLogCopied', '{"count":1}');
+    expect(await store.device()).toEqual(before);
+  });
+});
+
 describe('IndexedDbStore — what only a persistent store must do', () => {
+  it('a meta value survives a reopen', async () => {
+    const factory = new IDBFactory();
+    await new IndexedDbStore(factory).setMetaValue('financeLogCopied', '{"count":2}');
+    expect(await new IndexedDbStore(factory).metaValue('financeLogCopied')).toBe('{"count":2}');
+  });
+
   it('corrupt ids survive a reopen', async () => {
     const factory = new IDBFactory();
     await new IndexedDbStore(factory).setSyncCorrupt('g1', ['x']);
@@ -284,5 +340,42 @@ describe('IndexedDbStore — what only a persistent store must do', () => {
     });
     db.close();
     expect(await new IndexedDbStore(factory).syncCursor('g1')).toBe(0);
+  });
+});
+
+describe('LocalStorageStore — what only a persistent store must do (S28-AC14)', () => {
+  it('a reopened store has the events, the outbox, the device, its sequence, the cursor, corrupt ids and meta values', async () => {
+    const storage = fakeStorage();
+    const first = new LocalStorageStore(storage);
+    const { deviceId } = await first.device();
+    const [a, b] = new LogBuilder('s1', deviceId).accept('p1').accept('p2').build();
+    await first.append(a);
+    await first.append(b);
+    await first.markSynced([a.id]);
+    await first.setSyncCursor('g1', 42);
+    await first.setSyncCorrupt('g1', ['bad-1']);
+    await first.setMetaValue('k', 'v');
+
+    const again = new LocalStorageStore(storage);
+    expect(await again.load('s1')).toEqual([a, b]);
+    expect((await again.pending()).map((e) => e.id)).toEqual([b.id]);
+    expect(await again.device()).toEqual(await first.device());
+    expect(await again.syncCursor('g1')).toBe(42);
+    expect(await again.syncCorrupt('g1')).toEqual(['bad-1']);
+    expect(await again.metaValue('k')).toBe('v');
+    expect(await again.isDurable()).toBe(true);
+  });
+
+  it('two tabs on one localStorage append in turn without repeating a device number (NFR-2)', async () => {
+    const storage = fakeStorage();
+    const tabA = new LocalStorageStore(storage);
+    const tabB = new LocalStorageStore(storage);
+    const { deviceId } = await tabA.device();
+    expect((await tabB.device()).deviceId).toBe(deviceId);
+    const [a, b] = new LogBuilder('s1', deviceId).accept('p1').accept('p2').build();
+    await tabA.append({ ...a, deviceSeq: 1 });
+    await tabB.append({ ...b, deviceSeq: 1 });
+    const seqs = (await new LocalStorageStore(storage).pending()).map((e) => e.deviceSeq);
+    expect(seqs).toEqual([1, 2]);
   });
 });
