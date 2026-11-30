@@ -195,6 +195,23 @@ describe("review N3 · a group's minimum goes up before any of its money, on eve
   });
 });
 
+describe('PR 269 B1 · a newer build does not raise the group minimum by itself (answers/s28-gate-bump ก)', () => {
+  it('the server holds a lower minimum: the money goes up and no new minimum is written', async () => {
+    const server = new FakeServer();
+    const b = await phone('user-b', server);
+    // Another phone, an older build, started the money: the group's minimum is below this build.
+    await b.remote.push([{ id: 'm-old', groupId: FIXTURE_GROUP_ID, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 0, actor: { userId: 'user-b', deviceId: 'dev-old' }, source: 'app', kind: 'app_min', payload: { minApp: '0.0.1' } } as SaleEvent]);
+    const a = await phone('user-a', server);
+    await a.engine.sync();
+    await a.write('x1', null, { t: 'expense_created', fields: { amountSatang: 65_000, date: '2026-11-20', stage: 'actual', categoryId: null, propertyId: null, item: 'ค่าไฟ', note: '', payer: null } });
+    await a.engine.sync();
+    expect(await a.store.pending()).toEqual([]);
+    const kinds = [...server.docs.values()].map((d) => d.event.kind).sort();
+    expect(kinds).toEqual(['app_min', 'finance']);
+    expect([...server.docs.values()].filter((d) => d.event.kind === 'app_min').map((d) => d.event.id)).toEqual(['m-old']);
+  });
+});
+
 describe('re-review N1 · money goes only after a minimum this phone has sent or is sending for this user', () => {
   it("a shared phone: user X's unsent minimum does not let user Y's money reach the server without one", async () => {
     const server = new FakeServer();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { scopeEvent } from './fixtures';
-import { FINANCE_SCOPE, LEGACY_MIN, appBelowMin, compareVersions, isSaleScope, minAppOf, minAtLeast, parseVersion } from './finance-scope';
+import { FINANCE_SCOPE, LEGACY_MIN, appBelowMin, compareVersions, hasGroupMin, isSaleScope, minAppOf, minAtLeast, parseVersion } from './finance-scope';
 import { MASTER_SCOPE } from './master';
 
 describe('isSaleScope — the reserved scopes are not sales (E01-S28 round 1)', () => {
@@ -73,5 +73,13 @@ describe('minAppOf / appBelowMin — the minimum-version gate (S28-AC12 round 3:
     expect(minAtLeast([scopeEvent('m1', 'app_min', { minApp: '0.2.4' })], '0.2.5')).toBe(false);
     expect(minAtLeast([scopeEvent('m1', 'app_min', { minApp: 2 })], '0.2.5')).toBe(false);
     expect(minAtLeast([], '0.2.5')).toBe(false);
+  });
+
+  it('hasGroupMin: any semver minimum is the group\'s, lower or higher than this build; a whole number or none is not (answers/s28-gate-bump ก, PR 269 B1)', () => {
+    expect(hasGroupMin([scopeEvent('m1', 'app_min', { minApp: '0.2.4' })])).toBe(true);
+    expect(hasGroupMin([scopeEvent('m1', 'app_min', { minApp: '0.3.0' })])).toBe(true);
+    expect(hasGroupMin([scopeEvent('m1', 'app_min', { minApp: 2 })])).toBe(false);
+    expect(hasGroupMin([scopeEvent('m1', 'app_min', { minApp: 'x' })])).toBe(false);
+    expect(hasGroupMin([])).toBe(false);
   });
 });

@@ -117,9 +117,19 @@ describe("the group minimum: one 'app_min' event before the first finance event 
     expect((await d.events.load(FINANCE_SCOPE)).filter((e) => e.kind === 'app_min').map((e) => e.id)).toEqual(['m-other']);
   });
 
-  it('is written for a group that has only a lower minimum', async () => {
+  it('is not written again for a group that already has a lower minimum: it rises only when the owner agrees (answers/s28-gate-bump ก, PR 269 B1)', async () => {
     const d = await device();
     const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: '0.0.1' } } as SaleEvent;
+    await d.events.insertPulled(old);
+    expect(await ensureAppMin(d.events, d.clock, SCOPE)).toBe(false);
+    await d.finance.append(legacyFinance('f1', expense(65_000), { deviceId: d.deviceId }));
+    expect((await d.events.load(FINANCE_SCOPE)).filter((e) => e.kind === 'app_min').map((e) => e.id)).toEqual(['m-1']);
+    expect(minAppOf(await d.events.load(FINANCE_SCOPE))).toBe('0.0.1');
+  });
+
+  it('is written for a group whose only minimum is a round-1 whole number (it gates nothing)', async () => {
+    const d = await device();
+    const old = { id: 'm-1', groupId: SCOPE.groupId, saleId: FINANCE_SCOPE, seq: 1, deviceSeq: 1, ts: 1, mono: 1, actor: { userId: 'user-other', deviceId: 'dev-B' }, source: 'app', kind: 'app_min', payload: { minApp: 2 } } as SaleEvent;
     await d.events.insertPulled(old);
     expect(await ensureAppMin(d.events, d.clock, SCOPE)).toBe(true);
     expect(minAppOf(await d.events.load(FINANCE_SCOPE))).toBe(APP_RELEASE);
