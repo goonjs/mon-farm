@@ -41,6 +41,7 @@ import * as orderDetailMsgs from './order-detail-messages';
 import * as orderMsgs from './order-messages';
 import * as orderSurfaceMsgs from './order-surface-messages';
 import * as prepMsgs from './prep-messages';
+import * as helpMsgs from './help-messages';
 import * as repayMsgs from './repay-messages';
 
 export type Locale = 'th' | 'en';
@@ -61,6 +62,7 @@ const th = {
   ...orderDetailMsgs.th,
   ...orderSurfaceMsgs.th,
   ...repayMsgs.th,
+  ...helpMsgs.th,
   ...prepMsgs.th,
   // ── Shared vocabulary ────────────────────────────────────────────────────
   'common.cancel': 'ยกเลิก',
@@ -4274,4 +4276,6 @@ export const untranslated: readonly MessageId[] = [
   ...(Object.keys(th) as MessageId[]).filter(isAnnounced),
   'common.language',
   ...orderUntranslated,
+  // E01-S29: the help page is Thai only (NFR-1 / D-20).
+  ...(Object.keys(helpMsgs.th) as MessageId[]),
 ];

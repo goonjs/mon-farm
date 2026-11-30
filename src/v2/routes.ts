@@ -33,6 +33,8 @@ export const FARM_SECTIONS: readonly V2Section[] = [
   farm('device', 'v2.device'),
   farm('sales', 'v2.sales'),
   farm('sync', 'v2.sync'),
+  // E01-S29: วิธีใช้, the last row of the ☰ menu (section ช่วยเหลือ).
+  farm('help', 'help.title'),
   // Home actions and modules with no screen yet (flow-v1 screen 3, v1.1.0 screen 25).
   farm('prepare', 'v2.prepare'),
   farm('reports', 'v2.reports'),
@@ -55,7 +57,7 @@ export function saleHref(id: string, at: { closed: boolean; point: string | null
 }
 
 /** Sections with their own route file; the rest render the placeholder. */
-export const BUILT_SECTIONS: ReadonlySet<string> = new Set(['farm', 'people', 'buyers', 'farms', 'points', 'shares', 'sale-settings', 'expenses', 'debts', 'device', 'sales', 'stock', 'prepare']);
+export const BUILT_SECTIONS: ReadonlySet<string> = new Set(['farm', 'people', 'buyers', 'farms', 'points', 'shares', 'sale-settings', 'expenses', 'debts', 'device', 'sales', 'stock', 'prepare', 'help']);
 
 export const V2_HOME = '/v2' as Href;
 
