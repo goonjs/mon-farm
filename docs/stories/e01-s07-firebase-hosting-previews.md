@@ -1,6 +1,6 @@
 # Story E01-S07: Firebase dev/prod (1 โปรเจกต์) + Hosting deploy + preview channel ต่อ PR
 
-Status: Review (ข) ต้องเจ้าของตรวจ: Deploy Prod ยังไม่เคยรัน (0 run) จึงยังไม่เห็น AC2 ส่วน prod ("merge `main` เฉพาะเมื่อ deploy สำเร็จ") และ AC6 region asia-southeast3 + budget alert ต้องยืนยันในคอนโซล (เลื่อนตาม D-48) · AC3–AC5 ล้าสมัย รอลีดตัดสิน (หมายเหตุ M1) · เดิม: Review (merged #11 `59c995f` / #57 `adc79e8` · รีวิวอิสระในไฟล์ 2026-10-09 · คัดแยก 2026-11-30 ขาด: ติ๊ก AC ที่มีหลักฐาน · AC3 preview ทุก PR เปลี่ยนแล้วโดย E01-S17 รอบ 2 (label `preview`) และ E01-S18 (เว็บ preview เดียว) · AC4 เลื่อนตาม D-48 · owner deviations D-48/D-84)
+Status: Review (ข) ต้องเจ้าของตรวจ: Deploy Prod ยังไม่เคยรัน (0 run) จึงยังไม่เห็น AC2 ส่วน prod ("merge `main` เฉพาะเมื่อ deploy สำเร็จ") และ AC6 region asia-southeast3 + budget alert ต้องยืนยันในคอนโซล (เลื่อนตาม D-48) · AC3–AC5 ล้าสมัย รอลีดตัดสิน (หมายเหตุ M1) · เดิม: Review (merged #11 `59c995f` / #57 `adc79e8` · รีวิวอิสระในไฟล์ 2026-10-09 · คัดแยก 2026-11-30 ขาด: ติ๊ก AC ที่มีหลักฐาน · AC3 preview ทุก PR เปลี่ยนแล้วโดย E01-S17 รอบ 2 (label `preview`) และ E01-S18 (เว็บ preview เดียว) · AC4 เลื่อนตาม D-48 · owner deviations D-48/D-84) · M1 ตามกฎเจ้าของ 2026-11-30 (ผ่านลีด: ทดสอบด้วย script ให้มากที่สุด): คงให้เจ้าของ: Deploy Prod รันได้เฉพาะเจ้าของ (critical, AGENTS.md)
 Weight: 0.63
 
 ## Context
