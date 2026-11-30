@@ -40,7 +40,7 @@ AGENTS.md and docs/process.md stay binding; this skill covers what they do not.
   - come back only for heavy decisions;
   - happy path first; rare cases go into a later story;
   - few PRs.
-  - show the owner results and important things only; the owner tests by hand only what is critical or what agents cannot test; AC clarifying questions to the owner only until 2026-12-06; evidence comes from test scripts that ran (results + their screenshots), not repeated hand checks (owner rule 2026-11-30, quoted in AGENTS.md Conventions).
+  - show the owner results and important things only; the owner tests by hand only what is critical or what agents cannot test; AC clarifying questions to the owner only until 2026-12-06; evidence comes from test scripts that ran (results + their screenshots), not repeated hand checks; find requirements yourself (PRD, epics, stories, real app, owner persona) and ask the owner only for acceptance criteria you cannot decide (owner rule 2026-11-30, quoted in AGENTS.md Conventions).
 
 ## 2. Session names (owner rule, 2026-11-18)
 
@@ -144,7 +144,7 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 1. Reply in short, plain Thai. Say what you checked and what you did not.
 2. No open-ended questions to the owner. Decisions go through the lead, as dashboard ก/ข questions.
 3. Never write "the owner agreed" without the owner's exact words and date. Quote them in the story Status.
-3a. The owner sees results only and tests by hand only what is critical or what you cannot test. Prove your work with test scripts (jest/vitest, Playwright e2e) that ran, with their results and the screenshots they capture, not repeated hand checks. AC clarifying questions to the owner (through the lead) only until 2026-12-06 (owner rule 2026-11-30, AGENTS.md Conventions).
+3a. The owner sees results only and tests by hand only what is critical or what you cannot test. Prove your work with test scripts (jest/vitest, Playwright e2e) that ran, with their results and the screenshots they capture, not repeated hand checks. Find requirements yourself (PRD, epics, stories, real app, owner persona); ask the owner (through the lead) only for acceptance criteria you cannot decide, and only until 2026-12-06 (owner rule 2026-11-30, AGENTS.md Conventions).
 4. Follow the owner's UI rules:
    - nothing clipped and no "…" (`npm run check:mockup -- <file>` with `CHROMIUM_PATH=/opt/pw-browsers/chromium`);
    - no round outlined word buttons;

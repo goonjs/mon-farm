@@ -365,6 +365,12 @@ question blocks the commit, and the commit is what a push is waiting on.
   an agent repeating the checks by hand. The owner, in the lead's chat on
   2026-11-30 at about 17:12 Bangkok time:
   "Okay, for the dashboard and add to the rules as well that I only want to see the result, only the important thing, only that I need to test by myself, unless the persona and the team should try to do that for me. I will allow only the today or this week that you will ask for the clarification of the requirements and clarify with me to have the most complete existing criteria before, but I will not test. Is it clear? Only the critical thing that I will need to test, or if you cannot test. But the test, I need it to be like the script testing as much as possible, not only by the agent do the testing all the time. Yeah, so I will rely on the test script that the agent write and make sure it's run and get the result and capture the screen from that, instead of let the agent repeating doing that and prone to error."
+  (e) Teams find requirements themselves, from the PRD, epics, stories, the
+  real app and the owner persona, and consult the owner on stories and epics
+  as little as possible; they ask the owner only for acceptance criteria they
+  cannot decide. "accident criteria" = acceptance criteria is the lead's
+  reading. The owner, same chat, about 17:15 Bangkok time:
+  "So to be clear, the story and the epics as less as possible get the consult from me and get the requirement from me. If need, get the accident criteria from me."
 
 ## Discord
 
