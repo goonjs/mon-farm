@@ -352,6 +352,19 @@ question blocks the commit, and the commit is what a push is waiting on.
   Before UI work is called done, put the build
   screenshot next to the agreed mockup for every state; drift (shape, layout,
   placement) is fixed before review. Reason, the owner in the same message: "ภาพม็อกอัพกับภาพที่ทำออกมาจริงไม่ตรงกันมากเกินไป".
+- **Owner sees results, tests only what is critical (owner rule, 2026-11-30).**
+  (a) The dashboard shows the owner results and the important things only.
+  (b) The owner tests by hand only what is critical, or what agents cannot
+  test; everything else the owner persona and the team test for the owner.
+  (c) Clarifying questions on requirements and AC may go to the owner this
+  week only (to 2026-12-06), to make the AC as complete as possible; after
+  that, no such questions. "This week" = the week starting 2026-11-30 is the
+  lead's reading of the owner's words. (d) Testing is by test script as far
+  as possible (jest/vitest, Playwright e2e): the script runs for real, and
+  its results and the screenshots it captures are the evidence, instead of
+  an agent repeating the checks by hand. The owner, in the lead's chat on
+  2026-11-30 at about 17:12 Bangkok time:
+  "Okay, for the dashboard and add to the rules as well that I only want to see the result, only the important thing, only that I need to test by myself, unless the persona and the team should try to do that for me. I will allow only the today or this week that you will ask for the clarification of the requirements and clarify with me to have the most complete existing criteria before, but I will not test. Is it clear? Only the critical thing that I will need to test, or if you cannot test. But the test, I need it to be like the script testing as much as possible, not only by the agent do the testing all the time. Yeah, so I will rely on the test script that the agent write and make sure it's run and get the result and capture the screen from that, instead of let the agent repeating doing that and prone to error."
 
 ## Discord
 
