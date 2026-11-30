@@ -72,25 +72,25 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 ### E04 การชั่งขาย — [epic](../epics/e04-sale-weighing.md)
 
 - [E04-S01: โมเดลการขายใหม่ — จุดชั่ง + เลขเข่งต่อเนื่อง (core)](e04-s01-sale-model-continuous-numbering.md) — Superseded → E04-V2 (2026-11-30, ตารางท้ายไฟล์)
-- [E04-S02: เริ่มการขาย (สวน → คนกรีด → จุดชั่ง) และหัวการขาย](e04-s02-start-sale-and-header.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E04-S02: เริ่มการขาย (สวน → คนกรีด → จุดชั่ง) และหัวการขาย](e04-s02-start-sale-and-header.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก SH-1…6 รอลีดตั้ง Ready)
 - [E04-S03: ตรวจศูนย์/tare ตามโหมด และเลือกขนาดเข่ง](e04-s03-zero-tare-check-and-basket-size.md) — Superseded → E04-V2 (2026-11-30, ตารางท้ายไฟล์)
-- [E04-S04: กดค้างสั้นบันทึกเข่ง + แก้บั๊กสองนิ้วแตะแล้วนับ (S32)](e04-s04-hold-to-record-and-multitouch-fix.md)
-- [E04-S05: หน้าชั่งโหมดผู้บันทึก (แนวตั้ง 6 ค่า)](e04-s05-recorder-mode-screen.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
-- [E04-S06: เข่งไม่เต็ม เข่งเชื่อม และ "จบเข่งแล้ว / เป็นเศษ"](e04-s06-partial-and-bridge-baskets.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์) ❓
-- [E04-S07: โหมดสาธารณะ (ตัวเลขใหญ่ หมุนได้)](e04-s07-public-mode.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
-- [E04-S08: เสียงไทยอ่านเลขเข่ง (และเศษ/ปิดเข่ง)](e04-s08-thai-voice-basket-number.md) ❓
-- [E04-S09: ย้อนกลับ / แก้ / ยกเลิก เข่ง](e04-s09-undo-edit-void-baskets.md) ❓
-- [E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร](e04-s10-backfill-bulk-and-attachments.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์) ❓
-- [E04-S11: สถานะการขาย Draft / Completed / Cancelled + แก้หลัง Completed](e04-s11-sale-status-and-completed-edit.md) ❓
-- [E04-S12: ส่งต่อ / รับช่วง การขายระหว่างเครื่อง (ออฟไลน์)](e04-s12-handoff-and-claim.md) ❓
-- [E04-S13: รวมข้อมูลด้วย QR ตอนปิดการขาย](e04-s13-qr-merge-at-close.md)
-- [E04-S14: จับการนับซ้ำ 7–10 วินาที + ไทม์ไลน์รายเครื่อง](e04-s14-duplicate-detection-timeline.md) ❓
+- [E04-S04: กดค้างสั้นบันทึกเข่ง + แก้บั๊กสองนิ้วแตะแล้วนับ (S32)](e04-s04-hold-to-record-and-multitouch-fix.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก HD-1…8 รอลีดตั้ง Ready)
+- [E04-S05: หน้าชั่งโหมดผู้บันทึก (แนวตั้ง 6 ค่า)](e04-s05-recorder-mode-screen.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก RC-1…10 รอลีดตั้ง Ready)
+- [E04-S06: เข่งไม่เต็ม เข่งเชื่อม และ "จบเข่งแล้ว / เป็นเศษ"](e04-s06-partial-and-bridge-baskets.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก BK-1…9 รอลีดตั้ง Ready)
+- [E04-S07: โหมดสาธารณะ (ตัวเลขใหญ่ หมุนได้)](e04-s07-public-mode.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก PM-1…8 รอลีดตั้ง Ready)
+- [E04-S08: เสียงไทยอ่านเลขเข่ง (และเศษ/ปิดเข่ง)](e04-s08-thai-voice-basket-number.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก VO-1…7 รอลีดตั้ง Ready)
+- [E04-S09: ย้อนกลับ / แก้ / ยกเลิก เข่ง](e04-s09-undo-edit-void-baskets.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก UV-0…9 + mockup รอลีดตั้ง Ready)
+- [E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร](e04-s10-backfill-bulk-and-attachments.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก EV-1…6 + mockup รอลีดตั้ง Ready)
+- [E04-S11: สถานะการขาย Draft / Completed / Cancelled + แก้หลัง Completed](e04-s11-sale-status-and-completed-edit.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก ST-1…6 + mockup รอลีดตั้ง Ready)
+- [E04-S12: ส่งต่อ / รับช่วง การขายระหว่างเครื่อง (ออฟไลน์)](e04-s12-handoff-and-claim.md) (Draft — รอเจ้าของตอบ e04-q1-handoff-scope)
+- [E04-S13: รวมข้อมูลด้วย QR ตอนปิดการขาย](e04-s13-qr-merge-at-close.md) (Draft — รอเจ้าของตอบ e04-q1-handoff-scope)
+- [E04-S14: จับการนับซ้ำ 7–10 วินาที + ไทม์ไลน์รายเครื่อง](e04-s14-duplicate-detection-timeline.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก DUP-1…6 + mockup รอลีดตั้ง Ready)
 - [E04-S15: ประวัติการบันทึกเข่ง + ย้อนกลับแบบกดค้าง](e04-s15-basket-history-and-hold-undo.md) (Done — merged #98) ❓
 - [E04-S16: โหมดบันทึกเข่งไม่เต็ม — พิมพ์ตัวเลข / หน้าปัด และเลือกฐานน้ำหนัก](e04-s16-short-basket-weigh-modes.md) (Review — ขาด: ภาพ edge case เกินเต็มเข่ง/ช่องว่าง)
 - [E04-S17: ปรับหน้านับเข่ง — เข่งไม่เต็ม เลือกใหม่ได้ · การ์ดนับแล้ว · ปุ่มกดค้าง/แตะ](e04-s17-basket-counting-ux.md) (Done — merged #113)
 - [E04-S18: หน้าขาย — การ์ดเล็กสูงคงที่ · เมนู ⋮ แบ่งกลุ่ม · ทางลัดหน้าแรก/บัญชีหนี้](e04-s18-counter-cards-menu-nav.md) (Done — merged #115)
 - [E04-S19: มาช้า กรอกย้อนหลังทีละจุด แล้วนับเองต่อ](e04-s19-backfill-catch-up.md) (Done — merged #198)
-- [E04-S20: กรอกย้อนหลัง — กรณีหายาก](e04-s20-backfill-rare-cases.md)
+- [E04-S20: กรอกย้อนหลัง — กรณีหายาก](e04-s20-backfill-rare-cases.md) (Draft — สเปก E04 2026-11-30: AC ทีมเลือก RB-1…4 รอลีดตั้ง Ready)
 - [E04-S21: หน้าเติมเข่งต่อแบบใหม่ (ทำใหม่บน dev)](e04-s21-fill-sheet-redesign.md) (Done — merged #202)
 - [E04-S22: เก็บงานหน้าเติมเข่ง — ข้อความเก่าที่ไม่ใช้ และ role ของกลุ่มตัวเลือก](e04-s22-fill-sheet-cleanup.md) (Done — merged #203)
 - [E04-S23: บันทึกย้อนหลัง — เข่งเชื่อมเห็นชัด, คนกรีดคนที่สองกรอกได้, นับต่อไม่ถามตรวจตาชั่ง](e04-s23-catch-up-followups.md) (Done — merged #214)
