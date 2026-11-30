@@ -12,52 +12,61 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E01 ฐานระบบ — sync, backend, CI — [epic](../epics/e01-foundation-sync.md)
 
-- [E01-S01: เขียนการออกแบบ sync ใน architecture.md (SDD)](e01-s01-sync-design-sdd.md)
-- [E01-S02: id ของ event ไม่ซ้ำทั่วโลก + ผู้บันทึก = user + เครื่อง](e01-s02-global-event-ids.md)
-- [E01-S03: ที่เก็บข้อมูลบนเว็บ localStorage → IndexedDB](e01-s03-indexeddb-web-store.md)
-- [E01-S04: ลบแบบกู้คืนได้ (Soft Delete) + ที่มาของข้อมูล](e01-s04-soft-delete-provenance.md)
-- [E01-S05: CI ประหยัดนาที — ข้ามเอกสารล้วน, cache, e2e ใช้ dist เดิม, ประเมิน bun](e01-s05-ci-minutes.md)
-- [E01-S06: รันบน Android จริงครั้งแรก (dev client)](e01-s06-android-dev-client.md)
-- [E01-S07: Firebase dev/prod (1 โปรเจกต์) + Hosting deploy + preview channel ต่อ PR](e01-s07-firebase-hosting-previews.md)
-- [E01-S08: Firestore — event แก้ไม่ได้ + security rules แยกกลุ่มฟาร์ม](e01-s08-firestore-rules.md)
-- [E01-S09: sync อัตโนมัติ — outbox ส่งขึ้น + ดึงลง](e01-s09-outbox-sync.md)
-- [E01-S10: แสดงสถานะ sync + ปุ่ม "ลองใหม่" เมื่อ error](e01-s10-sync-status-retry.md)
-- [E01-S11: ตรวจจับ Conflict + หน้าจอให้เจ้าของเลือก](e01-s11-conflict-resolve.md)
-- [E01-S12: คิวรูป/วิดีโอในเครื่อง → Cloud Storage](e01-s12-media-queue.md)
-- [E01-S13: ฝัง font Noto Sans Thai + ชุดไอคอนเส้น open-licence](e01-s13-thai-font-and-icons.md)
-- ~~[E01-S14: preview A/B รูปแบบ card — เงา+เส้น vs แบน+เส้น](e01-s14-card-style-ab-preview.md)~~ ยกเลิก (D-52)
-- [E01-S15: สถานะข้อมูลรายฟิลด์ 6 แบบ + ป้ายใช้ซ้ำ](e01-s15-field-data-states.md)
-- [E01-S16: ลบเขตไม่ได้ถ้าคนกรีดของเขตยังมียอดหัก](e01-s16-zone-delete-guard.md) (Superseded โดย E06-S07)
+- [E01-S01: เขียนการออกแบบ sync ใน architecture.md (SDD)](e01-s01-sync-design-sdd.md) (Done)
+- [E01-S02: id ของ event ไม่ซ้ำทั่วโลก + ผู้บันทึก = user + เครื่อง](e01-s02-global-event-ids.md) (Done)
+- [E01-S03: ที่เก็บข้อมูลบนเว็บ localStorage → IndexedDB](e01-s03-indexeddb-web-store.md) (Done)
+- [E01-S04: ลบแบบกู้คืนได้ (Soft Delete) + ที่มาของข้อมูล](e01-s04-soft-delete-provenance.md) (Done)
+- [E01-S05: CI ประหยัดนาที — ข้ามเอกสารล้วน, cache, e2e ใช้ dist เดิม, ประเมิน bun](e01-s05-ci-minutes.md) (Review — merged #30/#60 · รอติ๊ก AC + เจ้าของยืนยัน required check (D8))
+- [E01-S06: รันบน Android จริงครั้งแรก (dev client)](e01-s06-android-dev-client.md) (Ready — workflow APK มีแล้ว ยังไม่เคยรัน)
+- [E01-S07: Firebase dev/prod (1 โปรเจกต์) + Hosting deploy + preview channel ต่อ PR](e01-s07-firebase-hosting-previews.md) (Review — merged #11/#57 · รอติ๊ก AC)
+- [E01-S08: Firestore — event แก้ไม่ได้ + security rules แยกกลุ่มฟาร์ม](e01-s08-firestore-rules.md) (Done — rules #35 · push ซ้ำ idempotent อยู่ใน engine E01-S09)
+- [E01-S09: sync อัตโนมัติ — outbox ส่งขึ้น + ดึงลง](e01-s09-outbox-sync.md) (Review — merged #95/#97 · รอเจ้าของทดสอบฐานข้อมูลจริง (E01-S27))
+- [E01-S10: แสดงสถานะ sync + ปุ่ม "ลองใหม่" เมื่อ error](e01-s10-sync-status-retry.md) (In Progress — core + ป้ายหัวจอ · ยังไม่มีปุ่มลองใหม่)
+- [E01-S11: ตรวจจับ Conflict + หน้าจอให้เจ้าของเลือก](e01-s11-conflict-resolve.md) (In Progress — core เท่านั้น)
+- [E01-S12: คิวรูป/วิดีโอในเครื่อง → Cloud Storage](e01-s12-media-queue.md) (In Progress — core เท่านั้น · ติด D-48)
+- [E01-S13: ฝัง font Noto Sans Thai + ชุดไอคอนเส้น open-licence](e01-s13-thai-font-and-icons.md) (In Progress — ไอคอนนำร่อง #118 · ยังไม่ฝัง font)
+- ~~[E01-S14: preview A/B รูปแบบ card — เงา+เส้น vs แบน+เส้น](e01-s14-card-style-ab-preview.md)~~ (Cancelled)
+- [E01-S15: สถานะข้อมูลรายฟิลด์ 6 แบบ + ป้ายใช้ซ้ำ](e01-s15-field-data-states.md) (In Progress — core · ป้าย v2 ยังไม่ทำ)
+- ~~[E01-S16: ลบเขตไม่ได้ถ้าคนกรีดของเขตยังมียอดหัก](e01-s16-zone-delete-guard.md)~~ (Superseded)
+- [E01-S17: CI ประหยัดนาทีรอบ 2 — deploy dev ผ่าน Cloud Build, e2e/preview ตามที่ขอ, ข้ามงานที่ไม่จำเป็น](e01-s17-ci-minutes-round-2.md) (Review — merged #103 · รอวัดนาทีก่อน/หลัง)
+- [E01-S17: สี 2 ชั้น (palette → semantic token) + เปลี่ยนชุดสีด้วยค่าเดียว](e01-s17-semantic-color-tokens.md) (Review — merged ผ่าน #79 · รอรีวิวอิสระ + เจ้าของตรวจ (D-81))
+- [E01-S18: One shared preview site, deployed by PR number](e01-s18-single-preview-site.md) (Review — merged #84 · รอรีวิวอิสระ)
 - [E01-S19: ค่าตั้งของเครื่องจำได้บน Android](e01-s19-device-settings-native.md) (Review — merged #129 · รอทดสอบบน Android จริง DS-3, DS-4)
-- [E01-S20: แป้นตัวเลขของแอปทุกช่องที่กรอกตัวเลข](e01-s20-app-number-pad.md) (Done 2026-11-17 — NP-9 แก้ใน #207; 5 หน้าคงปุ่ม − + ตามเจ้าของ e01-s24-ac, E01-S24 ถอน)
+- [E01-S20: แป้นตัวเลขของแอปทุกช่องที่กรอกตัวเลข](e01-s20-app-number-pad.md) (Done — 2026-11-17)
+- [E01-S21: ช่องที่ให้เลือก ต้องดูออกว่าเลือกได้](e01-s21-pickers-look-pickable.md) (Done — merged #193)
+- [E01-S22: ทุกช่องวันที่ใช้ตัวเลือกวัน (date picker)](e01-s22-date-picker-everywhere.md) (Done — merged #194)
 - [E01-S23: ติดตั้งเว็บแอปบนโทรศัพท์ และเปิดได้ตอนไม่มีเน็ต (PWA)](e01-s23-pwa-install.md) (Review — merged #195 · รอเจ้าของติดตั้งจริงบน Android)
-- [E01-S25: ปุ่มเลือกทั้งแอป รอบ 2 — ส่วนประกอบที่ใช้ร่วม](e01-s25-choice-tiles.md) (Review — merged ผ่าน #246 · รอหลักฐาน CT-9..CT-14 · คำถามเปิดหลัง CT-15 ไม่บล็อก)
-- [E01-S26: ปุ่มเลือกทั้งแอป รอบ 2 — รายหน้า](e01-s26-choice-tiles-per-screen.md) (Review — merged #246 · รอถอด ChoiceChip/ToggleChip และภาพข้าง mockup)
-- [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready)
+- [E01-S25: ปุ่มเลือกทั้งแอป รอบ 2 — ส่วนประกอบที่ใช้ร่วม](e01-s25-choice-tiles.md) (Review — merged #246, #255 · รอหลักฐาน CT-9..CT-12)
+- [E01-S26: ปุ่มเลือกทั้งแอป รอบ 2 — รายหน้า](e01-s26-choice-tiles-per-screen.md) (Review — merged #246, #255 · รอถอด ChoiceChip/ToggleChip (PS26-13))
+- [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready — เจ้าของเป็นคนทดสอบ)
 - [E01-S28: ย้าย log การเงินเข้า event log ที่ sync](e01-s28-finance-sync.md) (In Progress — รอบแรกใน review · PR โค้ดเป็น critical)
-- [E01-S29: สอนใช้แอป (tutorial)](e01-s29-tutorial.md) (Draft — เจ้าของตอบ T-Q1…T-Q8 แล้ว 2026-11-29 · รอ mockup + ตกลง AC)
-- [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Ready — เจ้าของตกลง AC 2026-11-29)
+- [E01-S29: สอนใช้แอป (tutorial)](e01-s29-tutorial.md) (Ready — เจ้าของตกลง AC + mockup 2026-11-30)
+- [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Review — merged #260/#261/#262 · รอติ๊ก AC + ส่วน Code review)
 - [E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่](e01-s31-reload-badge.md) (Ready — เจ้าของตกลง AC 2026-11-29)
 
 ### E02 การเข้าใช้ & กลุ่มฟาร์ม — [epic](../epics/e02-access-farm-groups.md)
 
-- [E02-S01: Google Login + ใช้ออฟไลน์ต่อได้หลัง login](e02-s01-google-login.md)
-- [E02-S02: สร้างกลุ่มฟาร์ม + กลุ่มเดียวเข้าเลย](e02-s02-create-farm-group.md)
-- [E02 v2: Google login + กลุ่มฟาร์มบน v2 shell (rework ของ S01+S02)](e02-v2-login-groups.md)
-- [E02-S03: เชิญเจ้าของร่วม → ตอบรับ](e02-s03-invite-and-accept.md)
-- [E02-S04: เลือก/สลับกลุ่มฟาร์ม + ออกจากกลุ่ม](e02-s04-pick-switch-leave-group.md)
+- [E02-S01: Google Login + ใช้ออฟไลน์ต่อได้หลัง login](e02-s01-google-login.md) (Review — ส่วนเว็บใน #92 · Android รอ E01-S06)
+- ~~[E02-S02: สร้างกลุ่มฟาร์ม + กลุ่มเดียวเข้าเลย](e02-s02-create-farm-group.md)~~ (Superseded — แทนด้วย E02 v2 / #92)
+- [E02-S03: เชิญเจ้าของร่วม → ตอบรับ](e02-s03-invite-and-accept.md) (Ready)
+- [E02-S04: เลือก/สลับกลุ่มฟาร์ม + ออกจากกลุ่ม](e02-s04-pick-switch-leave-group.md) (Ready)
+- [E02-S05: เข้าบัญชีเดิมบนเครื่องใหม่ → ดึงกลุ่มฟาร์มเดิมจากเซิร์ฟเวอร์](e02-s05-restore-groups-on-sign-in.md) (Done — merged #99)
+- [E02 v2: Google login + กลุ่มฟาร์มบน v2 shell (rework ของ S01+S02)](e02-v2-login-groups.md) (Review — merged #92 · รอบันทึก login จริง 2 เครื่อง (E01-S27))
 
 ### E03 ข้อมูลหลัก — [epic](../epics/e03-master-data.md)
 
-- [E03-S01: บุคคลและผู้ซื้อ เป็นข้อมูลหลักที่ sync](e03-s01-people-and-buyers.md)
-- [E03-S02: สวน (ที่ดิน) พร้อมประวัติพื้นที่](e03-s02-properties-and-area-history.md)
-- [E03-S03: จุดชั่ง (= กอง) และโครงสร้างตั้งต้น](e03-s03-weighing-points-and-seed.md)
-- [E03-S04: โซนไม่บังคับ พร้อมประวัติโครงสร้าง](e03-s04-zones-with-history.md) — เลื่อนออกจากลำดับแรก (D-64)
-- [E03-S05: มอบหมายคนกรีด ↔ จุดชั่ง แบบมีช่วงเวลา](e03-s05-tapper-assignments.md)
-- [E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`](e03-s06-tapper-share-retire-zone-contracts.md)
-- [E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย](e03-s07-basket-presets-and-sale-settings.md) ❓
+- [E03-S01: บุคคลและผู้ซื้อ เป็นข้อมูลหลักที่ sync](e03-s01-people-and-buyers.md) (Review — สร้างใน #79 · รอตรวจ AC)
+- [E03-S02: สวน (ที่ดิน) พร้อมประวัติพื้นที่](e03-s02-properties-and-area-history.md) (Review — สร้างใน #79 · รอตรวจ AC)
+- [E03-S03: จุดชั่ง (= กอง) และโครงสร้างตั้งต้น](e03-s03-weighing-points-and-seed.md) (Review — สร้างใน #79/#82 · รอตรวจ AC)
+- [E03-S04: โซนไม่บังคับ พร้อมประวัติโครงสร้าง](e03-s04-zones-with-history.md) (Draft — เลื่อนออก (D-64))
+- [E03-S05: มอบหมายคนกรีด ↔ จุดชั่ง แบบมีช่วงเวลา](e03-s05-tapper-assignments.md) (Review — สร้างใน #79 · รอตรวจ AC)
+- [E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`](e03-s06-tapper-share-retire-zone-contracts.md) (Review — ส่วนแบ่งใน #79 · ยังไม่ถอด zone_contract)
+- [E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย](e03-s07-basket-presets-and-sale-settings.md) ❓ (Draft — หน้าจอมีใน #79 · AC ยังไม่ตกลง)
 - [E03-S08: ขนาดตัวอักษร S / M / L](e03-s08-text-size-setting.md) (Done — 2026-11-29 · Android จริงเป็นข้อเปิด)
 - [E03-S09: ภาพปกหน้าแรก สวนยางตามเวลาจริง](e03-s09-home-cover-scene.md) (Review — merged #143 · รอวัดบน Android จริง)
+- [E03-S10: เลือกไอคอนบนแท็บเบราว์เซอร์ (favicon)](e03-s10-favicon-picker.md) (Done — merged #144)
+- [E03-S11: ไอคอน FarmMate ตัวสวย (ต้นฉบับ trace) ทั้งแอป](e03-s11-farmmate-masters.md) (Done — #145–#149)
+- [E03 v2: v2 splash and home as drawn](e03-v2-splash-home.md) (Done — merged #80)
 
 ### E04 การชั่งขาย — [epic](../epics/e04-sale-weighing.md)
 
@@ -92,14 +101,16 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E06 บัญชีปุ๋ย (+ หนี้คนงานทุกประเภท, D-54) — [epic](../epics/e06-fertilizer.md)
 
-- [E06-S01: บันทึกการซื้อปุ๋ย](e06-s01-fertilizer-purchase.md) — ถูกแทนที่ (D-89)
-- [E06-S02: แบ่งกระสอบให้คนกรีด + ภาระ 50/50](e06-s02-allocation-and-burden.md) — ถูกแทนที่ → E16-S03 (D-89)
-- [E06-S03: บัญชีหนี้คนงาน — ยอดค้าง แผนผ่อน ประวัติ](e06-s03-tapper-ledger.md)
-- [E06-S04: หักหนี้ตอนสรุปเงิน ไม่เกินส่วนแบ่ง ยกยอด](e06-s04-deduct-at-settlement.md)
-- ~~[E06-S05: ย้ายข้อมูลหัก S29 เดิม เข้าบัญชีคนกรีด](e06-s05-migrate-s29-deductions.md)~~ ยกเลิก (D-65 — ลบโค้ดเก่าใน E06-S04)
-- [E06-S06: แผนปุ๋ย (ไม่บังคับ) → ค่าใช้จ่ายวางแผน](e06-s06-fertilizer-plan.md)
-- [E06-S07: ลบโค้ดหักเงิน S29 เดิม](e06-s07-remove-s29-code.md) (Done) — การหักเงินใหม่อยู่ที่ [E06-S04](e06-s04-deduct-at-settlement.md)
-- [E06-S08: ป้าย "เงินคืนหนี้ ยังไม่ได้รับ" บนบัญชีหนี้คนงาน](e06-s08-pending-repay-chip.md) (Done — PR #137 merged 2026-11-02; แยกจาก E05-S11 CO-25)
+- ~~[E06-S01: บันทึกการซื้อปุ๋ย](e06-s01-fertilizer-purchase.md)~~ (Cancelled — ปิดอีพิก E06)
+- ~~[E06-S02: แบ่งกระสอบให้คนกรีด + ภาระ 50/50](e06-s02-allocation-and-burden.md)~~ (Cancelled — ปิดอีพิก E06)
+- [E06-S03: บัญชีหนี้คนงาน — ยอดค้าง แผนผ่อน ประวัติ](e06-s03-tapper-ledger.md) (Done — #107/#108)
+- [E06-S04: หักหนี้ตอนสรุปเงิน ไม่เกินส่วนแบ่ง ยกยอด](e06-s04-deduct-at-settlement.md) (Done — #107)
+- ~~[E06-S05: ย้ายข้อมูลหัก S29 เดิม เข้าบัญชีคนกรีด](e06-s05-migrate-s29-deductions.md)~~ (Cancelled — D-65)
+- ~~[E06-S06: แผนปุ๋ย (ไม่บังคับ) → ค่าใช้จ่ายวางแผน](e06-s06-fertilizer-plan.md)~~ (Cancelled — ปิดอีพิก E06)
+- [E06-S07: ลบโค้ดหักเงิน S29 เดิม](e06-s07-remove-s29-code.md) (Done — #93)
+- [E06-S08: ป้าย "เงินคืนหนี้ ยังไม่ได้รับ" บนบัญชีหนี้คนงาน](e06-s08-pending-repay-chip.md) (Done — #137)
+- [E06-S09: ผ่อนหนี้คนกรีดเป็นงวด ("ผ่อนกี่งวด")](e06-s09-debt-installments.md) (Done — #157–#159)
+- [E06-S10: แผ่นหักหนี้ "ผ่อนกี่งวด" ให้ตรง mockup](e06-s10-deduct-sheet-match-mockup.md) (Done — #227)
 
 ### E07 งานในสวน — [epic](../epics/e07-field-operations.md)
 
@@ -135,18 +146,23 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E11 การเงินสวน — [epic](../epics/e11-finance.md)
 
-- [E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned](e11-s01-expenses-and-lifecycle.md)
-- [E11-S02: ผู้จ่ายจริงและเงินที่ต้องคืน](e11-s02-payer-and-reimbursement.md)
-- [E11-S03: บันทึกการคืนเงินและยอดคงเหลือ](e11-s03-repayments.md) — ลำดับแรก ต่อจาก S02 (D-62)
-- [E11-S04: เงินเดือนผู้จัดการสวน](e11-s04-manager-salary.md) ❓
-- [E11-S05: เงินช่วยเหลือพิเศษคนงาน](e11-s05-worker-special-payments.md) ❓
-- [E11-S06: การเดินทางหลายวัตถุประสงค์](e11-s06-travel-multi-purpose.md)
-- [E11-S07: รายได้และสัญญาเช่าทุเรียน](e11-s07-income-and-leases.md) ❓
-- [E11-S08: กระแสเงินสดรายเดือนและเงินสำรอง](e11-s08-cashflow-and-reserve.md)
-- [E11-S11: ใบซื้อ — จดใบสั่งของร้านก่อน บอกรายละเอียดปุ๋ยทีหลัง](e11-s11-fertilizer-order.md) — Done (PR #121, #122)
-- [E11-S12: พูดเพื่อบันทึกใบซื้อ](e11-s12-voice-entry-idea.md) — ไอเดีย ยังไม่เริ่ม
-- [E11-S16: จ่ายเงินร้าน — มัดจำ บางส่วน เต็ม แยกจากรับของ](e11-s16-shop-payments.md) — Draft (D-90)
-- [E11-S17: ถอดการแบ่งคนกรีด โซน เหตุผล ออกจากใบซื้อปุ๋ย](e11-s17-remove-split-from-order.md) — Draft (D-89) ออกพร้อม E16-S02/S03
+- [E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned](e11-s01-expenses-and-lifecycle.md) (Review — สร้างใน #79 · รอรีวิวเทียบ AC + sync เงิน #253)
+- [E11-S02: ผู้จ่ายจริงและเงินที่ต้องคืน](e11-s02-payer-and-reimbursement.md) (Review — สร้างใน #79 · รอรีวิวเทียบ AC + sync เงิน #253)
+- [E11-S03: บันทึกการคืนเงินและยอดคงเหลือ](e11-s03-repayments.md) (Review — สร้างใน #79 · รอรีวิวเทียบ AC + sync เงิน #253)
+- [E11-S04: เงินเดือนผู้จัดการสวน](e11-s04-manager-salary.md) ❓ (Draft)
+- [E11-S05: เงินช่วยเหลือพิเศษคนงาน](e11-s05-worker-special-payments.md) ❓ (Draft)
+- [E11-S06: การเดินทางหลายวัตถุประสงค์](e11-s06-travel-multi-purpose.md) (Draft)
+- [E11-S07: รายได้และสัญญาเช่าทุเรียน](e11-s07-income-and-leases.md) ❓ (Draft)
+- [E11-S08: กระแสเงินสดรายเดือนและเงินสำรอง](e11-s08-cashflow-and-reserve.md) (Draft)
+- [E11-S09: คืนเงินให้คนกรีดยางที่ไม่มีหนี้ ตอนสรุปเงิน](e11-s09-repay-at-sale-without-debt.md) (Draft — รอเจ้าของตัดสินใจ)
+- [E11-S10: บันทึกค่าใช้จ่าย แชร์กับคนกรีดยาง + flow ซื้อปุ๋ย](e11-s10-share-expense.md) (Done — #116)
+- [E11-S11: ใบซื้อ — จดใบสั่งของร้านก่อน บอกรายละเอียดปุ๋ยทีหลัง](e11-s11-fertilizer-order.md) (Done — #121, #122)
+- [E11-S12: พูดเพื่อบันทึกใบซื้อ](e11-s12-voice-entry-idea.md) (Draft — ไอเดีย ยังไม่เริ่ม)
+- [E11-S13: แก้ชื่อรายการในใบซื้อที่บันทึกแล้ว](e11-s13-rename-order-item.md) (Done — #150)
+- [E11-S14: แตะปุ๋ยที่จำไว้แต่ยังไม่เคยซื้อ แล้วได้ชื่อนั้นเลย](e11-s14-pick-saved-fertilizer.md) (Done — #151)
+- [E11-S15: ขนาดกระสอบใส่ทศนิยมได้ (2.5 กก.)](e11-s15-sack-kg-decimal.md) (Done — #153)
+- [E11-S16: จ่ายเงินร้าน — มัดจำ บางส่วน เต็ม แยกจากรับของ](e11-s16-shop-payments.md) (Draft — D-90)
+- [E11-S17: ถอดการแบ่งคนกรีด โซน เหตุผล ออกจากใบซื้อปุ๋ย](e11-s17-remove-split-from-order.md) (Done — #188)
 
 ### E12 สภาพอากาศ — [epic](../epics/e12-weather.md)
 
@@ -157,13 +173,13 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E13 หน้าแรก & การวิเคราะห์ — [epic](../epics/e13-dashboard-analytics.md)
 
-- [E13-S01: หน้าวันนี้](e13-s01-today-view.md) ❓
-- [E13-S02: Timeline ทุกเหตุการณ์](e13-s02-timeline.md)
-- [E13-S03: กราฟ กก., กก./ไร่, ราคา, รายได้](e13-s03-yield-price-charts.md) ❓
-- [E13-S04: ช่วงเปรียบเทียบ](e13-s04-comparison-periods.md) ❓
-- [E13-S05: ระยะห่างการขายและเหตุผล](e13-s05-sale-interval-reasons.md) ❓
-- [E13-S06: KPI การเงินและปุ๋ยเทียบผลผลิต](e13-s06-finance-kpis.md)
-- [E13-S07: เจาะลงถึงข้อมูลต้นทาง](e13-s07-drill-through.md)
+- [E13-S01: หน้าวันนี้](e13-s01-today-view.md) ❓ (Draft — หลัง 1.0)
+- [E13-S02: Timeline ทุกเหตุการณ์](e13-s02-timeline.md) (Draft — หลัง 1.0)
+- [E13-S03: กราฟ กก., กก./ไร่, ราคา, รายได้](e13-s03-yield-price-charts.md) ❓ (Draft — หลัง 1.0)
+- [E13-S04: ช่วงเปรียบเทียบ](e13-s04-comparison-periods.md) ❓ (Draft — หลัง 1.0)
+- [E13-S05: ระยะห่างการขายและเหตุผล](e13-s05-sale-interval-reasons.md) ❓ (Draft — หลัง 1.0)
+- [E13-S06: KPI การเงินและปุ๋ยเทียบผลผลิต](e13-s06-finance-kpis.md) (Draft — หลัง 1.0)
+- [E13-S07: เจาะลงถึงข้อมูลต้นทาง](e13-s07-drill-through.md) (Draft — หลัง 1.0)
 - [E13-S08: ตารางตามวันที่](e13-s08-by-date-table.md) (Draft — AC รอร่าง)
 - [E13-S09: สรุปตามช่วง](e13-s09-period-summary.md) (Draft — AC รอร่าง)
 - [E13-S10: ปฏิทิน](e13-s10-calendar.md) (Draft — AC รอร่าง)
@@ -180,17 +196,21 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E15 เตรียมขาย — [epic](../epics/e15-sale-preparation.md)
 
-- [E15-S01: เตรียมขาย — เช็คลิสต์ 4 ข้อ](e15-s01-sale-prep-checklist.md) — Draft, AC ร่าง (D-91)
-- [E15-S02: เริ่มขายจากที่เตรียมไว้](e15-s02-start-sale-from-prep.md) — Draft, AC ร่าง (D-91)
-- [E15-S03: ข้อความนัดคนรับซื้อ + โทร/LINE](e15-s03-buyer-message.md) ❓
-- [E15-S04: เตือนวันขาย](e15-s04-sale-day-reminder.md) ❓
+- [E15-S01: เตรียมขาย — เช็คลิสต์ 4 ข้อ](e15-s01-sale-prep-checklist.md) (Done — #212)
+- [E15-S02: เริ่มขายจากที่เตรียมไว้](e15-s02-start-sale-from-prep.md) (Done — #226)
+- [E15-S03: ข้อความนัดคนรับซื้อ + โทร/LINE](e15-s03-buyer-message.md) ❓ (Draft — เจ้าของ "ข้ามไปก่อน" 2026-11-16)
+- [E15-S04: เตือนวันขาย](e15-s04-sale-day-reminder.md) ❓ (Draft — ขึ้นกับ E08 · เจ้าของ "ข้ามไปก่อน" 2026-11-16)
+- [E15-S06: สถานะปุ่มหน้าแรก เตรียมขาย / เริ่มการขาย](e15-s06-home-tiles-state.md) (Done — #220)
+- [E15-S07: วันขายจบที่หน้าแรก (เครื่องคิดเลข · ปิดแล้วกลับหน้าแรก)](e15-s07-sale-ends-home.md) (Done — #235)
+- [E15-S08: หน้าแรก แถว "การขายที่ยังไม่ปิด" เขียน "กำลังเคลียร์เงิน" ตอนเคลียร์เงิน](e15-s08-home-clearing-label.md) (Done — #240, #242)
 
 ### E16 การดูแลสวน — [epic](../epics/e16-garden-care.md)
 
-- [E16-S01: หน้าการดูแลสวน](e16-s01-garden-care-list.md) — Draft
-- [E16-S02: บันทึกการใส่ปุ๋ย](e16-s02-record-fertilizing.md) — Draft, AC ร่าง (D-89)
-- [E16-S03: แบ่งปุ๋ยให้คนกรีด → หนี้ 1 ก้อนต่อการใส่ 1 ครั้ง](e16-s03-split-to-tappers.md) — Draft, AC ร่าง (D-89)
-- [E16-S04: ปุ๋ยคงเหลือ (สต็อกปุ๋ย) และใส่เกิน](e16-s04-fertilizer-left.md) — Draft (แทน E10-S04)
+- [E16-S01: หน้าการดูแลสวน](e16-s01-garden-care-list.md) (Done — #190)
+- [E16-S02: บันทึกการใส่ปุ๋ย](e16-s02-record-fertilizing.md) (Done — #188)
+- [E16-S03: แบ่งปุ๋ยให้คนกรีด → หนี้ 1 ก้อนต่อการใส่ 1 ครั้ง](e16-s03-split-to-tappers.md) (Done — #188)
+- [E16-S04: ปุ๋ยคงเหลือ (สต็อกปุ๋ย) และใส่เกิน](e16-s04-fertilizer-left.md) (Done — #190)
+- [E16-S05: การดูแลสวนบนหน้าแรก และลำดับความสำคัญของหน้าแรก](e16-s05-home-garden-care.md) (Done — #190)
 
 ## ประวัติ (PRD v0.4, ถูกแทนแล้ว)
 
