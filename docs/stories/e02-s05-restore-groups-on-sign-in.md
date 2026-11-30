@@ -1,7 +1,7 @@
 # Story E02-S05: เข้าบัญชีเดิมบนเครื่องใหม่ → ดึงกลุ่มฟาร์มเดิมจากเซิร์ฟเวอร์
 
-Status: Review (built; waiting for the independent code review and CI)
-Weight: 1.67
+Status: Done (merged #99 `6978553` 2026-10-14 · CI เขียว verify/e2e/preview · รีวิวอิสระ "no blockers" · ภาพ account/05–07 · คัดแยก 2026-11-30: บรรทัด Status ไม่ได้อัปเดตหลัง merge · ข้อเปิด: เจ้าของยังไม่ได้ลองบั๊กเดิมซ้ำ (E01-S27))
+Weight: 2 (เดิม 1.67 · ได้คืนจาก E02-S02 2026-11-30)
 
 > Bug found by the owner on the dev site (2026-10-11): created a farm group in one
 > browser, signed in with the same Google account in an incognito window, and the
