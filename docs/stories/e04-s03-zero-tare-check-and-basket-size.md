@@ -1,7 +1,7 @@
 # Story E04-S03: ตรวจศูนย์/tare ตามโหมด และเลือกขนาดเข่ง
 
-Status: Draft
-Weight: 0.74
+Status: Superseded (E04-V2 ส่วน 2 — ตรวจตาชั่งเปล่าตามโหมด, src/core/scale-check.ts (#81), 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
 
 ## Context
 

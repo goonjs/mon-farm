@@ -1,7 +1,7 @@
 # Story E04-S06: เข่งไม่เต็ม เข่งเชื่อม และ "จบเข่งแล้ว / เป็นเศษ"
 
-Status: Draft
-Weight: 0.74
+Status: Superseded (E04-V2 ส่วน 2b + E04-S17/S21 — เข่งไม่เต็ม/เข่งเชื่อม, src/core/bridge.ts, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
 
 ## Context
 

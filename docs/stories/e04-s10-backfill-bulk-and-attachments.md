@@ -1,7 +1,7 @@
 # Story E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร
 
-Status: Draft
-Weight: 0.74
+Status: Superseded (E04-V2 ส่วน 3 + E04-S19/S26 — บันทึกย้อนหลัง, src/core/backfill.ts, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
 
 ## Context
 

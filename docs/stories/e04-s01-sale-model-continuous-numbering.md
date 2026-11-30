@@ -1,7 +1,7 @@
 # Story E04-S01: โมเดลการขายใหม่ — จุดชั่ง + เลขเข่งต่อเนื่อง (core)
 
-Status: Draft
-Weight: 0.74
+Status: Superseded (E04-V2 — โมเดลจุดชั่ง/เลขเข่งอยู่ใน src/core/sale-points.ts, ใช้ในโฟลว์ v2 (#81), 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
 
 ## Context
 
