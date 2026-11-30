@@ -1,6 +1,6 @@
 # Story E11-S08: กระแสเงินสดรายเดือนและเงินสำรอง
 
-Status: Draft
+Status: Draft · M3 2026-11-30: เสนอ หลัง 1.0 (Weight 0) — ขึ้นกับ S07; ตรรกะมีใน plan.ts ยังไม่มีหน้าจอ — รอเจ้าของตอบ `m3-scope` (ยังไม่เปลี่ยน Weight)
 Weight: 0.53
 
 ## Context
