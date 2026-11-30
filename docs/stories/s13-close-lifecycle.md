@@ -1,6 +1,9 @@
 # Story: Pile / zone / sale close lifecycle
 
-Status: **Review** — implemented 2026-08-11. Cannot reach `Done` without a
+Status: Superseded (E04-S11, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-11. Cannot reach `Done` without a
 push to CI and an independent review, neither authorized.
 
 ## Context

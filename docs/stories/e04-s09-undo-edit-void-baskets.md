@@ -1,7 +1,7 @@
 # Story E04-S09: ย้อนกลับ / แก้ / ยกเลิก เข่ง
 
 Status: Draft
-Weight: 0.74
+Weight: 0.8
 
 ## Context
 

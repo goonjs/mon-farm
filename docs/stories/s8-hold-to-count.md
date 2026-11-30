@@ -1,6 +1,9 @@
 # Story: Hold to count
 
-Status: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
+Status: Superseded (E04-S04, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
 push to CI and an independent review (`docs/process.md` steps 7–9), neither of
 which is authorized.
 

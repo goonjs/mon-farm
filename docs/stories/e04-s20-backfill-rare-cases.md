@@ -1,7 +1,7 @@
 # Story E04-S20: กรอกย้อนหลัง — กรณีหายาก
 
 Status: Draft (แยกจาก E04-S19 ตามลีด 2026-11-16 "Rare cases go into a follow-up story" · ยังไม่มี AC ที่เจ้าของตกลง)
-Weight: 0.74
+Weight: 0.8
 
 ## Context
 

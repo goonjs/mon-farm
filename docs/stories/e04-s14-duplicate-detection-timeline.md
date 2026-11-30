@@ -1,7 +1,7 @@
 # Story E04-S14: จับการนับซ้ำ 7–10 วินาที + ไทม์ไลน์รายเครื่อง
 
 Status: Draft
-Weight: 0.74
+Weight: 0.8
 
 ## Context
 

@@ -1,7 +1,7 @@
 # Story E04-S16: โหมดบันทึกเข่งไม่เต็ม — พิมพ์ตัวเลข / หน้าปัด และเลือกฐานน้ำหนัก
 
-Status: Review
-Weight: 0.74
+Status: Review (code merged #100 `2260d53`, รีวิวอิสระแล้ว; ขาด: ภาพ edge case เกินเต็มเข่ง/ช่องว่าง)
+Weight: 0.8
 
 ## Context
 

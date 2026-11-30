@@ -1,6 +1,6 @@
 # Story E05-S09: หน้าหลังขายให้หน้าตาและเครื่องหมายตรงกัน
 
-Status: Review
+Status: Review (code merged #117 `e2e3ef2`; ขาด: รีวิวอิสระไม่ได้บันทึกในสตอรี่ · ภาพ edge case ตัวเลขยาว/สกรอลล์)
 Weight: 1
 
 ## Context

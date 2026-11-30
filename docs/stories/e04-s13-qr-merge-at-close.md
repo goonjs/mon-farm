@@ -1,7 +1,7 @@
 # Story E04-S13: รวมข้อมูลด้วย QR ตอนปิดการขาย
 
 Status: Draft
-Weight: 0.74
+Weight: 0.8
 
 ## Context
 

@@ -1,7 +1,7 @@
 # Story E04-S04: กดค้างสั้นบันทึกเข่ง + แก้บั๊กสองนิ้วแตะแล้วนับ (S32)
 
 Status: Draft
-Weight: 0.74
+Weight: 0.8
 
 ## Context
 

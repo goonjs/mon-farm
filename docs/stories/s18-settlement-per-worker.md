@@ -1,6 +1,9 @@
 # Story: Settlement — per-worker payout view
 
-Status: **Review** — implemented 2026-08-11. Cannot reach `Done` without a
+Status: Superseded (E05-S01, E05-S11, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-11. Cannot reach `Done` without a
 push to CI and an independent review, neither authorized.
 
 ## Context
