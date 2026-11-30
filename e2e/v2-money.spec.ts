@@ -588,12 +588,16 @@ test('E01-S28 r2: the old finance log is copied once into the event log, totals 
   await page.goto('/v2/expenses');
   await context.setOffline(true);
   for (const n of [1, 2, 3]) await expect(page.getByText(`น้ำมันเดิม ${n}`)).toBeVisible();
-  // ฿1,000 + ฿2,000 + ฿3,000, as before the move.
-  await expect(page.getByText(/6,000/).first()).toBeVisible();
+  // ฿1,000 + ฿2,000 + ฿3,000, as before the move. The page has no totals card since #263
+  // (answers/p2-x1 2026-11-29), so each row's own amount is checked instead of the sum.
+  for (const e of old) await expect(page.getByTestId(`expense-amount-${e.targetId}`)).toHaveText(`${e.payload.fields.amountSatang / 100_000},000.00`);
   const rows = await allRows(page);
   expect(rows.filter((r) => r.event.kind === 'finance').map((r) => r.id).sort()).toEqual(old.map((e) => e.id).sort());
-  // Reload: copied once, not again.
+  // Reload: copied once, not again. (The web build has no offline page cache: the network is back for the
+  // page load only, as in the other reloads in this file; the log itself is read offline.)
+  await context.setOffline(false);
   await page.reload();
+  await context.setOffline(true);
   for (const n of [1, 2, 3]) await expect(page.getByText(`น้ำมันเดิม ${n}`)).toBeVisible();
   expect((await allRows(page)).filter((r) => r.event.kind === 'finance')).toHaveLength(3);
   // The old log is still there, as it was.
