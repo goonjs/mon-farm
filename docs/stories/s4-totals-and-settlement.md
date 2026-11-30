@@ -1,6 +1,6 @@
 # Story: Totals, rollups and settlement
 
-Status: Superseded (E05-S01 → E04-V2 ส่วน 4 — PRD v0.4 ถูกแทนด้วย E01–E16, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Status: Superseded (E05-S01 — PRD v0.4 ถูกแทนด้วย E01–E16, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
 Weight: 0
 
 เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a

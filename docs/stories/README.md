@@ -71,16 +71,16 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E04 การชั่งขาย — [epic](../epics/e04-sale-weighing.md)
 
-- [E04-S01: โมเดลการขายใหม่ — จุดชั่ง + เลขเข่งต่อเนื่อง (core)](e04-s01-sale-model-continuous-numbering.md) — Superseded → E04-V2 (2026-11-30)
-- [E04-S02: เริ่มการขาย (สวน → คนกรีด → จุดชั่ง) และหัวการขาย](e04-s02-start-sale-and-header.md) — Superseded → E04-V2 ส่วน 2 (2026-11-30)
-- [E04-S03: ตรวจศูนย์/tare ตามโหมด และเลือกขนาดเข่ง](e04-s03-zero-tare-check-and-basket-size.md) — Superseded → E04-V2 ส่วน 2 (2026-11-30)
+- [E04-S01: โมเดลการขายใหม่ — จุดชั่ง + เลขเข่งต่อเนื่อง (core)](e04-s01-sale-model-continuous-numbering.md) — Superseded → E04-V2 (2026-11-30, ตารางท้ายไฟล์)
+- [E04-S02: เริ่มการขาย (สวน → คนกรีด → จุดชั่ง) และหัวการขาย](e04-s02-start-sale-and-header.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E04-S03: ตรวจศูนย์/tare ตามโหมด และเลือกขนาดเข่ง](e04-s03-zero-tare-check-and-basket-size.md) — Superseded → E04-V2 (2026-11-30, ตารางท้ายไฟล์)
 - [E04-S04: กดค้างสั้นบันทึกเข่ง + แก้บั๊กสองนิ้วแตะแล้วนับ (S32)](e04-s04-hold-to-record-and-multitouch-fix.md)
-- [E04-S05: หน้าชั่งโหมดผู้บันทึก (แนวตั้ง 6 ค่า)](e04-s05-recorder-mode-screen.md) — Superseded → E04-V2 ส่วน 2 (2026-11-30)
-- [E04-S06: เข่งไม่เต็ม เข่งเชื่อม และ "จบเข่งแล้ว / เป็นเศษ"](e04-s06-partial-and-bridge-baskets.md) — Superseded → E04-V2 ส่วน 2b + E04-S17/S21 (2026-11-30)
-- [E04-S07: โหมดสาธารณะ (ตัวเลขใหญ่ หมุนได้)](e04-s07-public-mode.md) — Superseded → E04-V2 ส่วน 2 (2026-11-30)
+- [E04-S05: หน้าชั่งโหมดผู้บันทึก (แนวตั้ง 6 ค่า)](e04-s05-recorder-mode-screen.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E04-S06: เข่งไม่เต็ม เข่งเชื่อม และ "จบเข่งแล้ว / เป็นเศษ"](e04-s06-partial-and-bridge-baskets.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์) ❓
+- [E04-S07: โหมดสาธารณะ (ตัวเลขใหญ่ หมุนได้)](e04-s07-public-mode.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
 - [E04-S08: เสียงไทยอ่านเลขเข่ง (และเศษ/ปิดเข่ง)](e04-s08-thai-voice-basket-number.md) ❓
 - [E04-S09: ย้อนกลับ / แก้ / ยกเลิก เข่ง](e04-s09-undo-edit-void-baskets.md) ❓
-- [E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร](e04-s10-backfill-bulk-and-attachments.md) — Superseded → E04-V2 ส่วน 3 + E04-S19/S26 (2026-11-30)
+- [E04-S10: บันทึกรวมย้อนหลังต่อจุดชั่ง และแนบรูป/เอกสาร](e04-s10-backfill-bulk-and-attachments.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์) ❓
 - [E04-S11: สถานะการขาย Draft / Completed / Cancelled + แก้หลัง Completed](e04-s11-sale-status-and-completed-edit.md) ❓
 - [E04-S12: ส่งต่อ / รับช่วง การขายระหว่างเครื่อง (ออฟไลน์)](e04-s12-handoff-and-claim.md) ❓
 - [E04-S13: รวมข้อมูลด้วย QR ตอนปิดการขาย](e04-s13-qr-merge-at-close.md)
@@ -101,11 +101,11 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E05 กระทบยอด & สรุปเงิน — [epic](../epics/e05-reconciliation-settlement.md)
 
-- [E05-S01: คำนวณสรุปเงินรายคนกรีด (core)](e05-s01-per-tapper-settlement-core.md) — Superseded → E04-V2 ส่วน 4 (2026-11-30)
-- [E05-S02: ถามการปัดเศษทุกครั้ง จำค่าล่าสุด](e05-s02-rounding-choice.md) — Superseded → E04-V2 ส่วน 4 (2026-11-30)
-- [E05-S03: กระทบยอดกับผู้ซื้อ (ตรวจครั้งเดียว)](e05-s03-buyer-reconciliation.md) — Superseded → E04-V2 ส่วน 4 (2026-11-30)
-- [E05-S04: หน้าสรุปเงิน คนกรีด + เจ้าของ](e05-s04-settlement-screen.md) — Superseded → E04-V2 ส่วน 4 + E05-S11 (2026-11-30)
-- [E05-S05: สถานะการจ่ายแยกกัน + ปิดการขาย](e05-s05-payment-statuses-and-close.md) — Superseded → E04-V2 ส่วน 4 (2026-11-30)
+- [E05-S01: คำนวณสรุปเงินรายคนกรีด (core)](e05-s01-per-tapper-settlement-core.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E05-S02: ถามการปัดเศษทุกครั้ง จำค่าล่าสุด](e05-s02-rounding-choice.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E05-S03: กระทบยอดกับผู้ซื้อ (ตรวจครั้งเดียว)](e05-s03-buyer-reconciliation.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E05-S04: หน้าสรุปเงิน คนกรีด + เจ้าของ](e05-s04-settlement-screen.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
+- [E05-S05: สถานะการจ่ายแยกกัน + ปิดการขาย](e05-s05-payment-statuses-and-close.md) (Draft — คัดแยก 2026-11-30: บาง AC ทำแล้วใน v2 ที่เหลือดูตารางท้ายไฟล์)
 - [E05-S06: รายการการขายย้อนหลัง + รายละเอียด](e05-s06-sale-history.md)
 - [E05-S07: บัญชีรับเงิน + แสดงบัญชีให้คนรับซื้อยางดูตอนสรุปเงิน](e05-s07-receiving-accounts.md)
 - [E05-S08: หน้าเทียบยอดแสดงรายละเอียดยอดขาย](e05-s08-tally-sale-detail.md) (Done — merged #96)

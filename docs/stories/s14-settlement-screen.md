@@ -1,6 +1,6 @@
 # Story: Settlement screen
 
-Status: Superseded (E05-S04 → E04-V2, E05-S11, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Status: Superseded (E05-S04, E05-S11, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
 Weight: 0
 
 เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a

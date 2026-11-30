@@ -1,7 +1,7 @@
 # Story E04-S08: เสียงไทยอ่านเลขเข่ง (และเศษ/ปิดเข่ง)
 
 Status: Draft
-Weight: 1
+Weight: 0.8
 
 ## Context
 

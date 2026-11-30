@@ -1,6 +1,6 @@
 # Story: Counter screen shell
 
-Status: Superseded (E04-S05 → E04-V2; หน้า v1 ถูกลบใน 35fc8cf, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Status: Superseded (E04-S05; หน้า v1 ถูกลบใน 35fc8cf, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
 Weight: 0
 
 เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a

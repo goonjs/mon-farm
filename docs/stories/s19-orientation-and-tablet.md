@@ -1,6 +1,6 @@
 # Story: Orientation and tablet support
 
-Status: Superseded (E04-S07 → E04-V2 (โหมดสาธารณะหมุนจอได้), 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Status: Superseded (E04-S07 (ยังเปิด — หมุนจอยังไม่ทำ), 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
 Weight: 0
 
 เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
