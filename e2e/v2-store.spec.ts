@@ -1,6 +1,8 @@
 import { expect, test, type Page } from './test';
 
 import { evidence, seedMaster } from './fixtures';
+import { E2E_USER } from './session';
+import { FIXTURE_GROUP_ID } from '../src/core/fixtures';
 import type { MasterPayload } from '../src/core/types';
 
 /**
@@ -153,8 +155,7 @@ test('without IndexedDB or localStorage the app warns in Thai that nothing is ke
   await evidence(page, 'docs/ux/screenshots/ui-v2/farm/21-storage-warning.png');
 });
 
-// The warning still shows here: the sign-in (account store) has no localStorage step and stays in memory — AC14
-// covers the event store only (open question S28-X2 on the dashboard).
+// Since E01-S32 the account has a localStorage step too, so nothing here is memory-only.
 test('without IndexedDB the events go to localStorage and are read back after a reload (S28-AC14)', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
@@ -231,4 +232,60 @@ test('a browser holding a v0.4 log opens normally and drops the old sale keys on
   expect(keys).toContain('mon-farm:farm-profile');
   expect(keys).toContain('mon-farm:speech-on');
   expect(keys.filter((k) => k.startsWith('mon-farm-v1:'))).toEqual([]);
+});
+
+/**
+ * E01-S32 (answers/s32-ac 2026-11-30): a browser with no IndexedDB keeps the account in localStorage
+ * (`mon-farm:account`), so a device that signed in stays in its group across reloads and shows no
+ * "not saved" warning. Signing in with Google itself needs a real account (owner checks it); here the
+ * device has signed in before: its account is already in localStorage. Pictures: mockup C, D, E.
+ */
+test.describe('E01-S32: sign-in kept in localStorage when IndexedDB cannot open', () => {
+  const SHOTS = 'docs/ux/screenshots/e01-s32/build';
+  const noIdbSignedIn = (page: Page) =>
+    page.addInitScript(
+      ({ user, groupId }) => {
+        Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+        if (!localStorage.getItem('mon-farm:account')) {
+          localStorage.setItem(
+            'mon-farm:account',
+            JSON.stringify({ session: user, memberships: { [groupId]: { groupId, userId: user.userId, name: 'สวนทดสอบ', role: 'owner' } }, pendingOps: {} }),
+          );
+        }
+      },
+      { user: E2E_USER, groupId: FIXTURE_GROUP_ID },
+    );
+
+  test('opens in the group with no warning, and stays signed in across a reload (LS-1, LS-2, LS-3; mockup C, D)', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await noIdbSignedIn(page);
+    await page.goto('/v2');
+    await expect(page.getByTestId('v2-home')).toBeVisible();
+    await expect(page.getByTestId('signin')).toHaveCount(0);
+    await expect(page.getByTestId('storage-warning')).toHaveCount(0);
+    await evidence(page, `${SHOTS}/c-home-no-warning.png`);
+    // The web build has no offline page cache: the net is back for the page load only, then off.
+    await page.reload();
+    await context.setOffline(true);
+    await expect(page.getByTestId('v2-home')).toBeVisible();
+    await expect(page.getByTestId('signin')).toHaveCount(0);
+    await expect(page.getByTestId('storage-warning')).toHaveCount(0);
+    // The events went to localStorage too (S28-AC14): both stores are kept, so nothing warns.
+    expect(await page.evaluate(() => localStorage.getItem('mon-farm:event-store'))).not.toBeNull();
+    await evidence(page, `${SHOTS}/d-home-after-reload-offline.png`);
+  });
+
+  test('localStorage blocked as well: memory and the warning, as before (LS-4; mockup E)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true });
+      Storage.prototype.setItem = () => {
+        throw new DOMException('blocked', 'QuotaExceededError');
+      };
+    });
+    await page.goto('/');
+    await expect(page.getByTestId('signin')).toBeVisible();
+    await expect(page.getByTestId('storage-warning')).toBeVisible();
+    await evidence(page, `${SHOTS}/e-no-storage.png`);
+  });
 });
