@@ -14,7 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { groupOrders, type OrderView } from '../../core/finance/fert-order';
-import { filterExpenses, stageTotals, type Expense, type ExpenseFilter, type Reimbursement } from '../../core/finance/ledger';
+import { filterExpenses, type Expense, type ExpenseFilter, type Reimbursement } from '../../core/finance/ledger';
 import { formatDate, formatMonth, formatSatang } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
@@ -44,6 +44,7 @@ import {
   TileGrid,
   ValueBox,
 } from '../../ui';
+import { FieldLabel } from '../../ui/form';
 import { V2_HOME } from '../routes';
 import { orderHref } from './order-routes';
 import { Day, NotRecordedPill, PayerPicker, stageCard, UnknownPill } from './pieces';
@@ -65,7 +66,6 @@ export function ExpensesScreen() {
 
   const state = fin.state;
   const rows = useMemo(() => (state ? filterExpenses(state, filter) : []), [state, filter]);
-  const totals = stageTotals(rows);
   const months = useMemo(
     () => [...new Set((state?.expenses ?? []).filter((x) => !x.deleted).map((x) => x.date.slice(0, 7)))].sort().reverse(),
     [state],
@@ -131,8 +131,6 @@ export function ExpensesScreen() {
       }
     });
 
-  const totalLabel = (k: Stage) => (k === 'actual' && filter.month ? `${msg('fin.total.actual')} ${formatMonth(filter.month)}` : msg(`fin.total.${k}`));
-
   return (
     <View style={{ flex: 1, backgroundColor: t.color.surface }}>
       <ScreenHeader
@@ -142,8 +140,12 @@ export function ExpensesScreen() {
         sync={sync}
       />
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space[16] * 2 }}>
-        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link. */}
+        {/* E01-S26 PS26-1: four E boxes 2 by 2 (heading + value ▾), two F ticks, and "ล้างตัวกรอง" as an underlined link.
+            Mockup p2: a "ตัวกรอง" label on its own line above them (owner, answers/ob-255-drift). */}
         <View style={{ gap: t.space.sm }}>
+          <View testID="filters-label">
+            <FieldLabel>{msg('fin.filter.title')}</FieldLabel>
+          </View>
           <View style={{ flexDirection: 'row', gap: t.space.sm }}>
             <ValueBox testID="filter-stage" label={msg('fin.filter.stage')} value={filter.stage ? msg(`fin.stage.${filter.stage}`) : msg('fin.filter.all')} set={!!filter.stage} onPress={() => setOpen(open === 'stage' ? null : 'stage')} />
             <ValueBox testID="filter-category" label={msg('fin.filter.category')} value={filter.categoryId ? catName(filter.categoryId) : msg('fin.filter.all')} set={!!filter.categoryId} onPress={() => setOpen(open === 'category' ? null : 'category')} />
@@ -195,21 +197,7 @@ export function ExpensesScreen() {
           </TileGrid>
         ) : null}
 
-        <Card testID="totals">
-          <TotalLine testID="total-actual" label={totalLabel('actual')} satang={totals.actual} />
-          <TotalLine testID="total-committed" label={totalLabel('committed')} satang={totals.committed} />
-          <View testID="total-planned" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-            <AppText style={{ flex: 1 }}>{totalLabel('planned')}</AppText>
-            {totals.planned.unknownCount && !totals.planned.knownSatang ? (
-              <UnknownPill />
-            ) : (
-              <>
-                <Amount satang={totals.planned.knownSatang} />
-                {totals.planned.unknownCount ? <AppText variant="caption">{`+ ${msg('fin.total.unknown', { n: totals.planned.unknownCount })}`}</AppText> : null}
-              </>
-            )}
-          </View>
-        </Card>
+        {/* No totals card here: answers/p2-x1 2026-11-29 "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)". */}
 
         {selectingPayer || selectingRepay ? <AppText variant="bodySm" testID="expenses-count">{msg('v2m.pickHint', { n: rows.length })}</AppText> : null}
 
@@ -296,16 +284,6 @@ function Amount({ satang, testID }: { satang: number; testID?: string }) {
     <Text testID={testID} style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, fontVariant: ['tabular-nums'], color: t.color.ink }}>
       {formatSatang(satang)}
     </Text>
-  );
-}
-
-function TotalLine({ label, satang, testID }: { label: string; satang: number; testID: string }) {
-  const t = useTheme();
-  return (
-    <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-      <AppText style={{ flex: 1 }}>{label}</AppText>
-      <Amount satang={satang} />
-    </View>
   );
 }
 

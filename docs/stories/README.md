@@ -35,7 +35,9 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E01-S26: ปุ่มเลือกทั้งแอป รอบ 2 — รายหน้า](e01-s26-choice-tiles-per-screen.md) (Review — merged #246 · รอถอด ChoiceChip/ToggleChip และภาพข้าง mockup)
 - [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready)
 - [E01-S28: ย้าย log การเงินเข้า event log ที่ sync](e01-s28-finance-sync.md) (In Progress — รอบแรกใน review · PR โค้ดเป็น critical)
+- [E01-S29: สอนใช้แอป (tutorial)](e01-s29-tutorial.md) (Draft — เจ้าของตอบ T-Q1…T-Q8 แล้ว 2026-11-29 · รอ mockup + ตกลง AC)
 - [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Ready — เจ้าของตกลง AC 2026-11-29)
+- [E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่](e01-s31-reload-badge.md) (Ready — เจ้าของตกลง AC 2026-11-29)
 - [E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้](e01-s32-login-localstorage.md) (Ready — เจ้าของตกลง AC 2026-11-30)
 
 ### E02 การเข้าใช้ & กลุ่มฟาร์ม — [epic](../epics/e02-access-farm-groups.md)
@@ -55,7 +57,7 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E03-S05: มอบหมายคนกรีด ↔ จุดชั่ง แบบมีช่วงเวลา](e03-s05-tapper-assignments.md)
 - [E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`](e03-s06-tapper-share-retire-zone-contracts.md)
 - [E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย](e03-s07-basket-presets-and-sale-settings.md) ❓
-- [E03-S08: ขนาดตัวอักษร S / M / L](e03-s08-text-size-setting.md) (Review — merged #142 · TS-8 เหลือ A9 / M9)
+- [E03-S08: ขนาดตัวอักษร S / M / L](e03-s08-text-size-setting.md) (Done — 2026-11-29 · Android จริงเป็นข้อเปิด)
 - [E03-S09: ภาพปกหน้าแรก สวนยางตามเวลาจริง](e03-s09-home-cover-scene.md) (Review — merged #143 · รอวัดบน Android จริง)
 
 ### E04 การชั่งขาย — [epic](../epics/e04-sale-weighing.md)

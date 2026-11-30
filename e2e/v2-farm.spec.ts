@@ -678,7 +678,7 @@ for (const [width, size] of [
       await page.goto('/v2/sale/hist-s26/history?point=a4');
       await expect(id('hist-kind')).toBeVisible();
       // 2 segments (ทุกคน + นัด), short names: B for tappers, E for baskets (review B2). At 320 px text L
-      // ทุกคน wraps in the bar, so since PR 258 the app turns both into E boxes there (PS26-9).
+      // the เข่ง box value ทั้งหมด wraps, so since PR 258 the app turns both into E boxes there (PS26-9).
       if (width === 320 && size === 'l') await expectHistoryLayout(page, 'E+E');
       else await expectHistoryLayout(page, 'B+E', 2);
       await s26FitsTiles(page, 'basket list, one tapper');

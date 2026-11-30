@@ -325,6 +325,10 @@ describe('expense list (F4, F7)', () => {
       expect(box.borderWidth).toBe(tokens.border.thick);
     }
     expect(screen.getByTestId('filter-stage')).toHaveTextContent(/วงจร.*ทั้งหมด/);
+    // Mockup p2 (owner, answers/ob-255-drift: "P2 เพิ่ทคำว่าตัวกรอง"): a "ตัวกรอง" label on its own line above the boxes.
+    expect(screen.getByTestId('filters-label')).toHaveTextContent('ตัวกรอง');
+    // answers/p2-x1 2026-11-29: "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)" — no totals card on this page.
+    for (const id of ['totals', 'total-actual', 'total-committed', 'total-planned']) expect(screen.queryByTestId(id)).toBeNull();
     for (const id of ['filter-payer-missing', 'filter-unrepaid']) expectChoiceTile(screen.getByTestId(id), 'checkbox');
     expect(screen.queryByTestId('filter-clear')).toBeNull();
     fireEvent.press(screen.getByTestId('filter-stage'));
@@ -467,7 +471,9 @@ describe('repayment (E11-S03)', () => {
   it('the owed page totals what is left per person', async () => {
     wrap(<OwedScreen />);
     await flush();
-    expect(screen.getByTestId(`owed-amount-${SOMWANG.id}`).props.children).toBe('200.00');
+    // A per-person summary line: short money, the exact amount spoken (owner rule 2026-10-31).
+    expect(screen.getByTestId(`owed-amount-${SOMWANG.id}`)).toHaveTextContent(/^฿\s200$/);
+    expect(screen.getByTestId(`owed-amount-${SOMWANG.id}`).props.accessibilityLabel).toBe('200.00 บาท');
   });
 
   it('"ลบการคืน" is a red underlined link under บันทึกการคืน, left-aligned, not a round button at the line end (owner 2026-11-07)', async () => {
