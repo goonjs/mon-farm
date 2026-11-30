@@ -1,8 +1,8 @@
 # Story E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่
 
-Status: Ready (owner agreed AC 2026-11-29, แดชบอร์ด `answers/s31-reload` 2026-11-29T22:39:43Z: "ก · ตามแนะนำทั้ง 4 ข้อ + Weight แบบที่ทีมทำ + ตกลง AC E01-S31 (แนะนำ)" · บรรทัดรุ่น S19 `answers/s19-version-line` 2026-11-29T22:45:07Z: "S19-Q2 แสดง “v.0.2.4” + “ (พร้อมให้อัพเดท v.0.2.5)” ที่เหลือตามแนะนำ")
+Status: Review (code on `feature/e01-s31-reload-badge`, 2026-11-30 · รอรีวิวอิสระ + CI) — เดิม: Ready (owner agreed AC 2026-11-29, แดชบอร์ด `answers/s31-reload` 2026-11-29T22:39:43Z: "ก · ตามแนะนำทั้ง 4 ข้อ + Weight แบบที่ทีมทำ + ตกลง AC E01-S31 (แนะนำ)" · บรรทัดรุ่น S19 `answers/s19-version-line` 2026-11-29T22:45:07Z: "S19-Q2 แสดง “v.0.2.4” + “ (พร้อมให้อัพเดท v.0.2.5)” ที่เหลือตามแนะนำ")
 Weight: 0.31 (เจ้าของรับ "Weight แบบที่ทีมทำ" ใน `answers/s31-reload` · แบ่งจาก E01-S28 ซึ่งงานนี้แยกออกมา — `answers/s28-reload-button` · E01-S28 0.63 → 0.32 · epic E01 ยังรวม 17)
-เงื่อนไขไปขั้นถัดไป: ลีดจ่ายงานให้ทีม dev เขียนเทสต์ก่อนแล้วทำโค้ด (→ In Progress) · ใคร: ทีม dev · รอ: ลีด (และ PR docs นี้ merge เข้า dev)
+เงื่อนไขไปขั้นถัดไป: ลีดเปิด PR → รีวิวอิสระ + CI เขียว → merge (→ Done หลัง deploy dev) · ใคร: ลีด แล้วผู้รีวิว · รอ: ลีด (เปิด PR)
 
 ## Context
 
@@ -82,9 +82,12 @@ _Tests below are written to fail first (TDD), then implemented to green._
 
 ## Verification
 
-- [ ] Sandbox run performed:
-- [ ] Screenshots (UI stories only) — golden path:
-- [ ] Screenshots (UI stories only) — edge cases:
+- [x] Sandbox run performed: build เว็บจริง (`expo export`) + Playwright phone-portrait ทั้งชุด 306 ผ่าน 5 ข้าม · เทสต์ E01-S31 อยู่ใน `e2e/v2-device-settings.spec.ts` (ไฟล์ที่ CI รันอยู่แล้ว ไม่ต้องแก้ config e2e)
+  · การตรวจรุ่นในเทสต์: ตอบคำขอ `/?version-check` ด้วยเลขที่เลือก (ดักที่ context เพราะคำขอผ่าน service worker)
+- [x] Screenshots (UI stories only) — ทุกภาพมาจาก Playwright script (`UPDATE_SCREENSHOTS=1`) ที่ 390×844 · `docs/ux/screenshots/e01-s31/build/`:
+  A `a-home-new-version.png` · C `c-device-newest.png` · D `d-device-newer.png` (+ `d-device-newer-dark.png`) · E `e-device-offline.png` · G `g-device-offline-newer.png` · F `f-after-reload.png`
+- [x] วางคู่ mockup ทุกจอ: `build/pair-<จอ>.png` (ซ้าย mockup ขวา build) · ต่างจาก mockup: ป้ายหัวจอ "ไม่มีเน็ต" ใน E/G (mockup) เป็นป้ายซิงก์เดิมของแอป ไม่อยู่ในงานนี้ · หัวจอหน้าแรกเป็นของแอปจริง ("หน้าแรก" + ภาพปก)
+- [x] RL-8: ไม่มีอะไรถูกตัด/ล้นจอ (`textFit`) และแตะได้ ≥ 48 (`smallTargets`) ที่ 320/390 × S/M/L และโหมดมืด (หน้าเครื่องนี้)
 
 ## Dev notes
 
@@ -98,6 +101,10 @@ _Tests below are written to fail first (TDD), then implemented to green._
   ถ้าจะแสดงเลขรุ่นใหม่ ต้องมีไฟล์เลขรุ่นที่ build สร้าง (แตะ `scripts/` หรือ config build = PR สำคัญ) — ตัดสินตอนเขียน Ready
 - `public/sw.js` เอาหน้าและไฟล์ที่ไม่ใช่ static จากเน็ตก่อนอยู่แล้ว การโหลดหน้าใหม่ตอนมีเน็ตจึงได้ build ใหม่ (E01-S23 PW-3)
 - งานนี้แยกจาก E01-S28 (S28-AC15 ชี้มาที่นี่) น้ำหนักแบ่งจาก E01-S28 ตามกฎข้อ 4 ใน `docs/process.md`
+- 2026-11-30 (ทีม dev 4) โค้ด: รู้รุ่นใหม่จาก `<meta name="app-version">` ที่ `src/app/+html.tsx` เขียนลงทุกหน้า static (ค่าจาก `app.json`) · แอปอ่าน `/?version-check` แบบ `cache: 'no-store'`
+  — ไม่แตะ `scripts/` หรือ config build · `src/core/app-version.ts` (อ่าน meta, เทียบ semver) · `src/v2/app-update.tsx` (ตัวตรวจ + แถวหน้าแรก + การ์ดรุ่นแอป + ข้อความหลังโหลด)
+  · หลังโหลดจำรุ่นเดิมใน device setting `mon-farm:reload-from` เพื่อบอก "เป็นรุ่น … แล้ว" ครั้งเดียว · แอป Android: ไม่ตรวจ ไม่มีแถว การ์ดมีแค่บรรทัดรุ่น
+  · แถวหน้าแรกใช้เลขไม่มี v ("มีรุ่นใหม่ 0.3.12 · ตอนนี้ 0.3.11") ตาม mockup A และ RL-1 — `s31-vformat` แก้เฉพาะบรรทัดในการ์ด
 
 ## Code review
 
