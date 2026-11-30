@@ -1,8 +1,8 @@
 # Story E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้
 
-Status: Review (code on `feature/e01-s32-login-localstorage`, 2026-11-30 · รอรีวิวอิสระ + CI) — เดิม: Ready (owner agreed AC 2026-11-30, แดชบอร์ด `answers/s32-ac` 2026-11-30T06:18:34Z: "ก · (แนะนำ) ตกลง AC และม็อกอัพ · Weight แบ่งครึ่งกับ S28: S28 จาก 0.32 เหลือ 0.16, S32 ได้ 0.16" · ที่มา `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)")
+Status: Review → merged (PR #280 → `dev` 7e71285 2026-11-30, รีวิวผ่าน, CI + Deploy Dev ผ่าน · AC ติ๊กครบพร้อมหลักฐาน · ยังไม่ Done: เหลือข้อ "เจ้าของทดสอบ" ใน Verification — รอลีดตัดสินว่าจะ Done เลยหรือรอเจ้าของ) — เดิม: Ready (owner agreed AC 2026-11-30, แดชบอร์ด `answers/s32-ac` 2026-11-30T06:18:34Z: "ก · (แนะนำ) ตกลง AC และม็อกอัพ · Weight แบ่งครึ่งกับ S28: S28 จาก 0.32 เหลือ 0.16, S32 ได้ 0.16" · ที่มา `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)")
 Weight: 0.16 (แบ่งครึ่งจาก E01-S28 ตาม `answers/s32-ac`: E01-S28 0.32 → 0.16 · เส้น Weight ของ S28 แก้บน branch `feature/e01-s28-r3-version-gate`)
-เงื่อนไขไปขั้นถัดไป: ลีดเปิด PR → รีวิวอิสระ + CI เขียว → merge → เจ้าของทดสอบเข้าสู่ระบบ Google บนเบราว์เซอร์โหมดส่วนตัวที่เปิด IndexedDB ไม่ได้ (→ Done) · ใคร: ลีด ผู้รีวิว แล้วเจ้าของ · รอ: ลีด (เปิด PR)
+เงื่อนไขไปขั้นถัดไป: ลีดตัดสินข้อ "เจ้าของทดสอบ" (ทำต่อ หรือให้ Done ได้เลยเพราะไม่ critical) → Done · ใคร: ลีด (และเจ้าของถ้าต้องทดสอบ) · รอ: ลีด
 
 ## Context
 
@@ -23,17 +23,25 @@ Weight: 0.16 (แบ่งครึ่งจาก E01-S28 ตาม `answers/s3
 
 ## Acceptance criteria (เจ้าของตกลง 2026-11-30)
 
-- [ ] **LS-1** เปิด IndexedDB ไม่ได้ แต่เขียน localStorage ได้: การเข้าสู่ระบบ (`saveUser`), กลุ่ม (`createGroup`, `saveMemberships`) และงานที่รอส่ง (`pendingOps`, `completeOp`)
+- [x] **LS-1** เปิด IndexedDB ไม่ได้ แต่เขียน localStorage ได้: การเข้าสู่ระบบ (`saveUser`), กลุ่ม (`createGroup`, `saveMemberships`) และงานที่รอส่ง (`pendingOps`, `completeOp`)
   เก็บใน localStorage key เดียว `mon-farm:account` (ข้อความ JSON เดียว ไม่ใช่ key `mon-farm-v1:` ที่ `cleanUpLegacy` ลบ) · ไม่เรียก `markNotDurable` (mockup C)
-- [ ] **LS-2** โหลดหน้าใหม่ (มีหรือไม่มีเน็ต): เปิดเข้าหน้าแรกของกลุ่มเดิม ไม่ขึ้นหน้าเข้าสู่ระบบ (mockup D) · ข้อมูลการขายและเงินอยู่ครบ (S28-AC14)
-- [ ] **LS-3** เมื่อทั้ง event และบัญชีอยู่ใน localStorage และไม่มีอะไรเขียนล้ม ไม่มีแถบ "ไม่ได้บันทึกถาวร" (mockup C)
-- [ ] **LS-4** ใช้ localStorage ไม่ได้ด้วย (ทดลองเขียนแล้วล้ม): เหมือนวันนี้ — เก็บในหน่วยความจำ + แถบเตือน ไม่หยุดการใช้งาน (S28-Q7 = ข, mockup E)
-- [ ] **LS-5** เขียนล้มกลางทาง (เต็ม): เข้าสู่ระบบยังใช้ได้ในแท็บนี้จนโหลดใหม่ + แถบเตือน (เหมือนกรณี IndexedDB วันนี้) ·
+  · หลักฐาน: vitest `src/store/account-local.test.ts` (saveUser, createGroup, saveMemberships, pendingOps, completeOp)
+- [x] **LS-2** โหลดหน้าใหม่ (มีหรือไม่มีเน็ต): เปิดเข้าหน้าแรกของกลุ่มเดิม ไม่ขึ้นหน้าเข้าสู่ระบบ (mockup D) · ข้อมูลการขายและเงินอยู่ครบ (S28-AC14)
+  · หลักฐาน: e2e `e2e/v2-store.spec.ts` › E01-S32 (โหลดใหม่ ออฟไลน์ → หน้าแรกกลุ่มเดิม) · `docs/ux/screenshots/e01-s32/build/d-home-after-reload-offline.png`
+- [x] **LS-3** เมื่อทั้ง event และบัญชีอยู่ใน localStorage และไม่มีอะไรเขียนล้ม ไม่มีแถบ "ไม่ได้บันทึกถาวร" (mockup C)
+  · หลักฐาน: e2e ไม่มี `storage-warning` · `c-home-no-warning.png`, `pair-c-home-no-warning.png`
+- [x] **LS-4** ใช้ localStorage ไม่ได้ด้วย (ทดลองเขียนแล้วล้ม): เหมือนวันนี้ — เก็บในหน่วยความจำ + แถบเตือน ไม่หยุดการใช้งาน (S28-Q7 = ข, mockup E)
+  · หลักฐาน: vitest `probe()` ล้ม → หน่วยความจำ + `markNotDurable` · e2e › localStorage blocked · `e-no-storage.png`
+- [x] **LS-5** เขียนล้มกลางทาง (เต็ม): เข้าสู่ระบบยังใช้ได้ในแท็บนี้จนโหลดใหม่ + แถบเตือน (เหมือนกรณี IndexedDB วันนี้) ·
   สร้างกลุ่มหรือบันทึกกลุ่มที่เก็บไม่ได้ = ไม่สำเร็จ ไม่เข้ากลุ่มที่โหลดใหม่แล้วจะลืม (สัญญาเดิมของ `AccountStore`)
-- [ ] **LS-6** อ่าน-เขียนแต่ละครั้งอ่านค่าใหม่แล้วเขียนกลับในขั้นเดียว (ไม่มี await ระหว่างกลาง) ให้แท็บที่สองไม่ทับของกันเงียบๆ ·
+  · หลักฐาน: vitest `setItem` ล้มกลางทาง → user อยู่ในแท็บ + เตือน, `createGroup` reject
+- [x] **LS-6** อ่าน-เขียนแต่ละครั้งอ่านค่าใหม่แล้วเขียนกลับในขั้นเดียว (ไม่มี await ระหว่างกลาง) ให้แท็บที่สองไม่ทับของกันเงียบๆ ·
   กลุ่มกับงาน `create_group` เขียนพร้อมกันหรือไม่เขียนเลย · กลุ่มที่มีอยู่แล้วใน `createGroup` = ไม่สำเร็จ ไม่ทับ (เหมือน `add` ของ IndexedDB)
-- [ ] **LS-7** อ่านไม่ออก (JSON เสีย) ไม่ถือว่า "ยังไม่เคยเข้าสู่ระบบ" ไม่เขียนทับ — ทำตาม `user()`/`memberships()` เดิม (ลองสองครั้งแล้วแจ้งว่าอ่านเครื่องไม่ได้ ให้ลองใหม่)
-- [ ] **LS-8** เลือกที่เก็บครั้งเดียวตอนเปิดหน้า: IndexedDB ก่อนเสมอ · ไม่ย้ายข้อมูลระหว่าง IndexedDB กับ localStorage · ไม่มี event ใหม่ ไม่เปลี่ยน schema ของ event log หรือ Firestore · ไม่มีแพ็กเกจใหม่
+  · หลักฐาน: vitest สอง store บน storage เดียวเขียนสลับกันไม่หาย
+- [x] **LS-7** อ่านไม่ออก (JSON เสีย) ไม่ถือว่า "ยังไม่เคยเข้าสู่ระบบ" ไม่เขียนทับ — ทำตาม `user()`/`memberships()` เดิม (ลองสองครั้งแล้วแจ้งว่าอ่านเครื่องไม่ได้ ให้ลองใหม่)
+  · หลักฐาน: vitest JSON เสีย → `user()` reject ไม่คืน null · mutation check ของผู้รีวิวตก 1 ข้อ
+- [x] **LS-8** เลือกที่เก็บครั้งเดียวตอนเปิดหน้า: IndexedDB ก่อนเสมอ · ไม่ย้ายข้อมูลระหว่าง IndexedDB กับ localStorage · ไม่มี event ใหม่ ไม่เปลี่ยน schema ของ event log หรือ Firestore · ไม่มีแพ็กเกจใหม่
+  · หลักฐาน: `WebAccountStore.pick()` เลือกครั้งเดียว IndexedDB ก่อน · รีวิว #280: ไม่แตะ schema event log / Firestore ไม่มีแพ็กเกจใหม่
 
 ## Offline / sync behavior
 
@@ -45,11 +53,11 @@ Weight: 0.16 (แบ่งครึ่งจาก E01-S28 ตาม `answers/s3
 
 _Tests below are written to fail first (TDD), then implemented to green._
 
-- [ ] Vitest (`account.web.test.ts`): IndexedDB เปิดไม่ได้ + localStorage ปลอม → บันทึก user แล้วสร้าง store ใหม่ (= โหลดหน้า) ยังอ่าน user, กลุ่ม, งานรอส่งได้ · ไม่เรียก `markNotDurable` (แดงบนโค้ดเดิม: วันนี้ได้ null)
-- [ ] Vitest: localStorage ทดลองเขียนล้ม → หน่วยความจำ + `markNotDurable` (LS-4) · `setItem` ล้มกลางทาง → user อยู่ต่อในแท็บ + เตือน, `createGroup` reject (LS-5)
-- [ ] Vitest: `createGroup` กลุ่มซ้ำ reject และไม่เปลี่ยนค่า · สอง store บน storage เดียว (สองแท็บ) เขียนสลับกันไม่หาย (LS-6) · JSON เสีย → `user()` reject ไม่คืน null (LS-7)
-- [ ] Playwright (web build จริง): ปิด IndexedDB ด้วย init script → เข้าสู่ระบบด้วยตัวทดสอบ → สร้างกลุ่ม → โหลดหน้าใหม่แบบ offline → อยู่หน้าแรกของกลุ่มเดิม ไม่มี `storage-warning` (LS-2, LS-3)
-- [ ] ภาพก่อน/หลังบน build จริง 390×844 วางคู่ mockup A–E + overflow check
+- [x] Vitest (`account.web.test.ts`): IndexedDB เปิดไม่ได้ + localStorage ปลอม → บันทึก user แล้วสร้าง store ใหม่ (= โหลดหน้า) ยังอ่าน user, กลุ่ม, งานรอส่งได้ · ไม่เรียก `markNotDurable` (แดงบนโค้ดเดิม: วันนี้ได้ null)
+- [x] Vitest: localStorage ทดลองเขียนล้ม → หน่วยความจำ + `markNotDurable` (LS-4) · `setItem` ล้มกลางทาง → user อยู่ต่อในแท็บ + เตือน, `createGroup` reject (LS-5)
+- [x] Vitest: `createGroup` กลุ่มซ้ำ reject และไม่เปลี่ยนค่า · สอง store บน storage เดียว (สองแท็บ) เขียนสลับกันไม่หาย (LS-6) · JSON เสีย → `user()` reject ไม่คืน null (LS-7)
+- [x] Playwright (web build จริง): ปิด IndexedDB ด้วย init script → เข้าสู่ระบบด้วยตัวทดสอบ → สร้างกลุ่ม → โหลดหน้าใหม่แบบ offline → อยู่หน้าแรกของกลุ่มเดิม ไม่มี `storage-warning` (LS-2, LS-3)
+- [x] ภาพก่อน/หลังบน build จริง 390×844 วางคู่ mockup A–E + overflow check
 
 ## คำถามเจ้าของ (ตอบแล้ว 2026-11-30: S32-W = ก · ★ = ทีมแนะนำ = ที่เลือก)
 
@@ -65,6 +73,13 @@ _Tests below are written to fail first (TDD), then implemented to green._
 - [x] Screenshots — ทุกภาพจาก Playwright script ที่ 390×844 · `docs/ux/screenshots/e01-s32/build/`: C `c-home-no-warning.png` · D `d-home-after-reload-offline.png` · E `e-no-storage.png`
   · วางคู่ mockup: `build/pair-<จอ>.png` · ต่างจาก mockup: ป้ายหัวจอ "ไม่มีเน็ต" ใน D เป็นป้ายซิงก์เดิมของแอป ไม่อยู่ในงานนี้ ·
   จอ E: แถบเตือนเหมือน mockup แต่ script อยู่บนหน้าเข้าสู่ระบบ เพราะเข้าสู่ระบบ Google จริงไม่ได้ใน script (mockup E = หลังเข้าสู่ระบบแล้ว)
+  · ตอบผู้รีวิว #280 (2026-11-30, ทีม dev 5):
+    - **ภาพ D ป้าย "ซิงก์แล้ว" ไม่ใช่ "ไม่มีเน็ต" ตาม mockup** — ไม่ใช่เพราะถ่ายเร็วไป ป้ายซิงก์ของแอปไม่มีสถานะ "ไม่มีเน็ต" เลย
+      (`src/sync/status.ts`: มีแค่ ซิงก์แล้ว / รอส่ง / ผิดพลาด / ข้อมูลขัดกัน · ออฟไลน์ไม่ใช่ความผิดพลาด D-3) · ตอนถ่ายไม่มีอะไรรอส่ง จึงเป็น "ซิงก์แล้ว" ถูกต้อง ·
+      ป้าย "ไม่มีเน็ต" ใน mockup D เป็นการวาดของ mockup เหมือน E/G ของ E01-S31 — ไม่อยู่ในงานนี้ ไม่ถ่ายใหม่
+    - **ภาพ E เป็นหน้าเข้าสู่ระบบ ไม่ใช่หน้าแรก** — เมื่อเปิด IndexedDB ไม่ได้และเขียน localStorage ไม่ได้ เครื่องไม่มีที่เก็บบัญชีเดิม
+      เปิดหน้าใหม่จึงเริ่มที่หน้าเข้าสู่ระบบเสมอ (ตรงกับ LS-4: หน่วยความจำ + แถบเตือน) · script เข้าสู่ระบบ Google จริงไม่ได้ จึงถ่ายได้แค่จุดนี้ ·
+      สิ่งที่ AC ตรวจคือแถบเตือน "ไม่ได้บันทึกถาวร" ซึ่งตรงกับ mockup E
 - [ ] เจ้าของทดสอบ (script ทำไม่ได้): เข้าสู่ระบบ Google บนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้ (เช่น โหมดส่วนตัวบางตัว) → โหลดหน้าใหม่ → ยังอยู่หน้าแรกของกลุ่ม ไม่มีแถบเตือน
 
 ## Dev notes
@@ -81,8 +96,8 @@ _Tests below are written to fail first (TDD), then implemented to green._
 
 ## Code review
 
-- Reviewer (separate agent/session):
-- Findings:
-- Resolution:
+- Reviewer (separate agent/session): session_01LA7pk9JeYeEBEjHoxGLJjq — https://github.com/goonjs/mon-farm/pull/280#pullrequestreview-6112562356 · head `53558f1` · ผ่าน · ไม่ critical
+- Findings: blocking 0 · non-blocking 4 — (1) ภาพ D ป้าย "ซิงก์แล้ว" ไม่ตรง mockup "ไม่มีเน็ต" · (2) ภาพ E เป็นหน้าเข้าสู่ระบบ · (3) IndexedDB เปิดไม่ได้ชั่วคราวครั้งหนึ่ง บัญชีไปอยู่ localStorage ว่าง ไม่ย้ายกลับ (ตาม LS-8) · (4) AC ยังไม่ติ๊ก
+- Resolution: (1)(2) อธิบายในหัวข้อ Verification · (3) เป็นไปตาม LS-8 ที่เจ้าของตกลง บันทึกไว้ · (4) ติ๊กพร้อมหลักฐาน (2026-11-30, ทีม dev 5) · merge PR #280 → `dev` 7e71285 2026-11-30T12:58:23Z · Deploy Dev ผ่าน https://github.com/goonjs/mon-farm/actions/runs/46423734750
 
 ## QA notes
