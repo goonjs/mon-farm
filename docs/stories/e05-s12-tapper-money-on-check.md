@@ -57,6 +57,14 @@ Weight: 1
 - `CheckBody` วนการ์ดคนกรีดจาก `s.perZone` อยู่แล้ว (`z.totals.netG`) · ยอดเงินใช้ `z.grossSatang` ตัวเดียวกับที่หน้า TallyScreen เก่าใช้ (`git show cb6994d^:src/v2/sale/money-screens.tsx` บรรทัด ~1068)
 - ใช้ `baht()` แบบเต็ม ไม่ใช้ `CompactMoney`
 
+## เทสต์ต่อ AC (E05 spec 2026-11-30 · เพิ่มที่อยู่เทสต์เท่านั้น ไม่เปลี่ยนสถานะ)
+
+- CK-1 — เทสต์: jest `src/__tests__/v2-sale-money.test.tsx` 'E05-S12 check: each tapper card shows that tapper's money, full baht with 2 decimals, and they sum to the total'
+- CK-2 — เทสต์: jest เดียวกัน (`check-tapper-kg-*` กับ `check-tapper-money-*` เป็นคนละบรรทัด) · Playwright `e2e/v2-sale.spec.ts` (บิลด์จริง ตรวจรูป ฿ทศนิยม 2 ของ `check-tapper-money-red/nat`) · ส่วน "ไม่ถูกตัดที่ 320/360/390 × S/M/L" ยังไม่มี — Playwright ใหม่ใน `e2e/v2-sale.spec.ts` หน้า `/v2/sale/<id>/check` 2 คนกรีดตามตัวเลขของเจ้าของ `textFit(page)` = [] + ภาพจาก script (คือข้อ e2e 390×844 ที่ Test plan ยังไม่ติ๊ก)
+- CK-3 — เทสต์: jest ข้อ CK-1 (ผลรวม = ยอดเงิน) · หมายเหตุ M: ตัวเลขในภาพของเจ้าของ (68,440.00 + 239,320.00 = 307,760.00) ยังไม่มีเป็นเคส — เพิ่มใน Playwright ข้างบน
+- CK-4 — เทสต์: jest `v2-sale-money.test.tsx` 'E05-S12 CK-4: the tapper money stays after "ตรงกันทั้งหมด" was tapped' · ตอนปิดแล้ว: 'a closed sale is read-only: the check asks nothing (review #2)' (assert `check-tapper-money-*` ในเคสปิดแล้ว — มีแล้ว)
+- CK-5 — เทสต์: ไม่มีเทสต์ใหม่ที่ต้องเขียน: `src/core/point-settle.test.ts` และ `buyer-check.test.ts` ยังผ่าน (diff ของ #233 `b2ffa36` ไม่แตะ `src/core/` — ตรวจด้วย `git show --stat`)
+
 ## Code review
 
 - Reviewer (separate agent/session):

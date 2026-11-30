@@ -1,6 +1,6 @@
 # Story E05-S10: หนี้คงค้างหลังขายให้ถูก, คำเรื่องเงินสดคืนหนี้, ติ๊กรับเงินสดคืนหนี้
 
-Status: Review
+Status: Review (code merged #120 `df68502`, รีวิวอิสระ 2 รอบแล้ว; ขาด: ภาพ edge case หักเกินส่วนแบ่ง/ไม่มีติ๊ก)
 Weight: 1
 
 ## Context
@@ -70,6 +70,15 @@ AC1 อ่านอย่างเดียว คิดจากวันที
 - การ์ด "สวนได้รับเงินสดคืนหนี้วันนี้" ขึ้นเฉพาะเมื่อมีเงินสดจริง (มีแต่ยอดมากับยอดโอน → ไม่ขึ้น หัวข้อจะได้ไม่ขัดกับเนื้อหา)
 - ติ๊กชนกันนับเฉพาะช่องที่อยู่บนหน้า: ช่องเงินสดคืนหนี้หายไปเมื่อเปลี่ยนวิธีรับเงิน ติ๊กชนกันที่ค้างอยู่จะไม่ล็อกการปิดการขาย
 - ไม่ทำ: คนเดียวมีทั้ง "หยิบจากเงินสด" และ "แยกอีกก้อน" (ข้อมูลเก่า) ยังติ๊กรวมช่องเดียว
+
+## เทสต์ต่อ AC (E05 spec 2026-11-30 · เพิ่มที่อยู่เทสต์เท่านั้น ไม่เปลี่ยนสถานะ)
+
+หมายเหตุ M: เทสต์ `v2-sale-debt-cash.test.tsx` / `v2-sale-deduct.test.tsx` ที่ Test plan อ้างถึงไม่มีแล้ว — ย้ายไปกับหน้าสรุปจ่าย/จ่ายเงินของ E05-S11 (#130) ตามนี้
+
+- AC1 — เทสต์: vitest `src/core/finance/debts.test.ts` 'gives back a later-dated debt the sale took from, less what it took', 'gives back later-dated debts oldest first …', 'two sales took from the same later debt …', 'an overpayment outside a sale does not bring a later debt back (PR 120 review)' · jest `src/__tests__/v2-closeout-earlier-day.test.tsx` 'AC1: the debt left after this sale is what the sale did not take, not 0'
+- AC2 — เทสต์: jest `v2-closeout-earlier-day.test.tsx` 'AC2: the separate cash repayment reads plainly on the cash step; confirm writes it on the sale day'
+- AC3 — เทสต์: jest `v2-closeout-earlier-day.test.tsx` 'AC3: the payment page has a tick for the cash repayment, and it can be ticked and unticked', 'AC3: no cash tick for a repayment that comes with the owner's transfer' · `src/__tests__/v2-closeout-pay.test.tsx` 'its own tick "รับเงินสดคืนหนี้แล้ว · แดง" …' · ล็อกเมื่อหักเกินส่วนแบ่ง: `src/__tests__/v2-closeout-rules.test.tsx` 'the payment page locks his tick, the cash repayment tick, the owner's tick and the close' · Playwright `e2e/v2-sale.spec.ts` 'a sale for an earlier day takes part of a later-dated debt as separate cash (E05-S10)'
+- ที่ขาดสำหรับ Done (เดิม): ภาพ edge case หักเกินส่วนแบ่ง/ไม่มีติ๊ก — ทำได้ด้วย script (Playwright seed หักเกินส่วนแบ่งแล้วถ่ายหน้าจ่ายเงิน; seed ทางโอนรวมแล้วถ่ายว่าไม่มีติ๊กเงินสดคืนหนี้)
 
 ## Code review
 

@@ -1,7 +1,8 @@
 # Story E01-S17: สี 2 ชั้น (palette → semantic token) + เปลี่ยนชุดสีด้วยค่าเดียว
 
-Status: Review (PR #79 merged (commit `58cb2ca`, tokens ใน `design/tokens.ts`); AC ตาม D-81 รอเจ้าของตรวจ · คัดแยก 2026-11-30 ขาด: รีวิวอิสระ (ส่วน Code review ว่าง) · AC ภาพ "หน้าตาไม่เปลี่ยน" ล้าสมัย เพราะ Phase B ตั้งใจเปลี่ยนหน้าตาและ shell v1 ถูกแทนด้วย v2)
+Status: Review (ก) ต้องรีวิวอิสระ: session แยกที่ไม่ได้เขียนงานนี้รีวิว token layer บน dev (`design/tokens.ts`, `scripts/tokens.test.ts`, `scripts/no-raw-colour.test.ts`, `scripts/check-contrast.mjs`) ตาม `docs/checklists/code-review-checklist.md` แล้วเขียนผลในส่วน Code review — ที่พบบน GitHub คือ #72 (ปิดไม่ merge) ไม่ระบุ session และขอแก้ · เดิม: Review (PR #79 merged (commit `58cb2ca`, tokens ใน `design/tokens.ts`); AC ตาม D-81 รอเจ้าของตรวจ · คัดแยก 2026-11-30 ขาด: รีวิวอิสระ (ส่วน Code review ว่าง) · AC ภาพ "หน้าตาไม่เปลี่ยน" ล้าสมัย เพราะ Phase B ตั้งใจเปลี่ยนหน้าตาและ shell v1 ถูกแทนด้วย v2)
 Weight: 0.63
+หมายเหตุเลขซ้ำ: E01 มีสองไฟล์ที่ใช้เลข S17 (e01-s17-ci-minutes-round-2.md) — ไม่เปลี่ยนชื่อไฟล์ (M1 2026-11-30)
 
 ## Context
 
@@ -199,6 +200,7 @@ step ไม่ได้เรียงห่างเท่ากันทุก
 
 - [x] `src/constants/theme.ts` — `Colors` อ่านค่าจาก `tokens.color` (ไม่มี hex): `text`→`ink`, `background`→`surface`, `backgroundElement`→`surfaceSunk`, `backgroundSelected`→`actionSunk`, `textSecondary`→`inkSoft`, เพิ่ม `link`→`action`; ชื่อ key และ type `ThemeColor` เดิมคงอยู่ (ไฟล์ที่ใช้ `Colors`/`ThemeColor` ไม่ต้องแก้)
 - [x] `src/components/themed-text.tsx` — `linkPrimary` ใช้ `theme.link` แทน `#3c87f7`
+  หมายเหตุ M1: `src/components/` ทั้งโฟลเดอร์ถูกลบใน #79 (เอา UI v1 ออก, D-83) — ข้อนี้และ 3 ข้อถัดไป (`animated-icon*`, `chrome.tsx`) ไม่มีไฟล์ให้ตรวจบน dev แล้ว; `scripts/no-raw-colour.test.ts` ยังกันสีดิบทั้ง `src/`
 - [x] `src/components/animated-icon.tsx` — gradient ใช้ `brand` → `brandStrong`; พื้น splash overlay ใช้ `stage` (ตรงกับ `backgroundColor: #FFFFFF` ของ splash ใน `app.json` — เลิกกระพริบสีฟ้า Expo)
 - [x] `src/components/animated-icon.module.css` — ไม่มีสีใน CSS แล้ว; gradient ย้ายไปเป็น style จาก token ใน `animated-icon.web.tsx` (ไฟล์ CSS เหลือแค่ขนาด/มุม — ไม่ลบไฟล์)
 - [x] `src/components/chrome.tsx` แถบบน (`TopBar`) ใช้ `appBar` / `appBarInk` — ให้ token ใหม่มีผู้ใช้จริงอย่างน้อยหนึ่งที่; หน้าตาไม่เปลี่ยน (ค่าเท่ากับ `surface` / `ink`)
@@ -213,6 +215,7 @@ step ไม่ได้เรียงห่างเท่ากันทุก
 
 - [x] `docs/ux/design-system.md` เพิ่มหัวข้อ "วิธีเปลี่ยนสี" ภาษาไทย ≤10 บรรทัด (ร่างใน Dev notes) และตาราง §12.2 ชี้มาที่ตารางบทบาทของ story นี้ ระบุ "สีประจำกลุ่มและเงินเข้า/ออกไม่เป็นตัวบอกความหมายอย่างเดียว"
 - [ ] หน้าตาหน้าจอที่ใช้ token อยู่แล้วไม่เปลี่ยน (screenshot ก่อน/หลังเหมือนกัน); หน้าจาก template (explore, แท็บ, ลิงก์) เปลี่ยนเป็นสีระบบ — **met for Phase A** (light pixel-identical, dark = ruleStrong only); Phase B then restyles on purpose (Verification)
+  หมายเหตุ M1: หน้าจอ v1 และหน้า template ถูกลบใน #79 (UI v2 แทน) จึงไม่มีหน้าให้เทียบก่อน/หลังแล้ว
 
 
 ## Offline / sync behavior
@@ -364,5 +367,6 @@ export const tokens = { color: colorFor(PALETTES[ACTIVE_PALETTE]), space: { /* �
 - Reviewer (separate agent/session):
 - Findings:
 - Resolution:
+- M1 2026-11-30: บน GitHub พบเพียง https://github.com/goonjs/mon-farm/pull/72#issuecomment-6096602278 ("Independent review (separate agent) — changes requested", PR #72 ปิดโดยไม่ merge) — ไม่ระบุ session ของผู้รีวิวหรือ commit ที่รีวิว; token layer เข้า dev ผ่าน #79 (`58cb2ca`) ซึ่งไม่มี review/comment รีวิวบน GitHub → ยังไม่นับเป็นรีวิวอิสระของสตอรี่นี้
 
 ## QA notes

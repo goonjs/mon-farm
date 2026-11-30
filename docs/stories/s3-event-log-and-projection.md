@@ -1,6 +1,9 @@
 # Story: Event log and projection
 
-Status: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
+Status: Superseded (E01-S02, E04-S01 → E04-V2 — PRD v0.4 ถูกแทนด้วย E01–E16, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
 push to CI and an independent review (`docs/process.md` steps 7–9), neither of
 which is authorized.
 

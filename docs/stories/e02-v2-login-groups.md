@@ -1,6 +1,6 @@
 # Story: Google login and farm group on the v2 shell (E02-S01 + E02-S02, rework)
 
-Status: Review (merged #92 `9f39656` 2026-10-11 · CI เขียว · รีวิวอิสระ 2 agent แก้แล้วใน `afb9cfc` · ขาด: 3 AC — login Google จริงบน dev และ userId เดียวกันบน 2 เครื่อง ยังไม่ได้บันทึกว่าเห็น (รอ E01-S27) · e2e auth-emulator ไม่เคยรันผ่าน)
+Status: Review ((ข) ต้องเจ้าของตรวจบนเครื่อง — M1 sweep 2026-11-30: login Google จริงบนเว็บ dev (`mon-farm-dev.web.app`) และบัญชีเดียวกันบน 2 เบราว์เซอร์ได้ `userId` เดียวกัน ยังไม่มีใครเห็น (ขั้น 1, 3, 10 ของ E01-S27 ซึ่งยัง Ready รอเจ้าของ) · หลังจากนั้นยังขาด: `e2e/auth-emulator.spec.ts` ยังไม่เคยรันผ่าน (sandbox บล็อก `apis.google.com`)) · เดิม: Review (merged #92 `9f39656` 2026-10-11 · CI เขียว · รีวิวอิสระ 2 agent แก้แล้วใน `afb9cfc` · ขาด: 3 AC — login Google จริงบน dev และ userId เดียวกันบน 2 เครื่อง ยังไม่ได้บันทึกว่าเห็น (รอ E01-S27) · e2e auth-emulator ไม่เคยรันผ่าน) · M1 ตามกฎเจ้าของ 2026-11-30 (ผ่านลีด: ทดสอบด้วย script ให้มากที่สุด): คงให้เจ้าของ: ต้องใช้บัญชี Google จริง agent ทดสอบไม่ได้ (ส่วนที่ script ทำได้ = e2e/auth-emulator.spec.ts)
 Weight: 2 (เดิม 1.65 · ได้คืนจาก E02-S02 2026-11-30 · epic E02 ยังรวม 10)
 (เดิม: owner accepted the story and said to proceed, 2026-10-11.)
 
@@ -178,6 +178,8 @@ login was never run (sandbox blocks `apis.google.com`), `e2e/auth-emulator.spec.
 never passed, and the two-devices `userId` claim has no test through the auth
 path. Try the popup by hand on `mon-farm-preview.web.app` (workflow
 `preview-site.yml`, PR number) and `mon-farm-dev.web.app`, then tick them.
+
+M1 sweep 2026-11-30: บน GitHub มีแค่สรุปของผู้เขียน https://github.com/goonjs/mon-farm/pull/92#issuecomment-6107946125 — ไม่ระบุ session ของผู้รีวิวทั้งสองและ commit ที่รีวิว · commit `a0c70b7`, `afb9cfc` (head ที่ merge) มาหลังรีวิว ไม่มีรีวิวซ้ำ · CI เขียวบน head ตามบรรทัด Status เดิม
 
 Known gaps, not fixed in this PR:
 

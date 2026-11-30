@@ -1,6 +1,9 @@
 # Story: Remove app-side seed, seed e2e via storage, add the sale list
 
-Status: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
+Status: Superseded (E03-S03 (seed), E04-V2 ส่วน 1 (รายการการขาย); หน้า v1 ถูกลบใน 35fc8cf, 2026-11-30, เจ้าของมอบให้ลีดคัดแยก 2026-11-30)
+Weight: 0
+
+เดิม: **Review** — implemented 2026-08-10. Cannot reach `Done` without a
 push to CI and an independent review, neither authorized.
 
 ## Context

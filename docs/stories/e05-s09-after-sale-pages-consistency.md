@@ -1,6 +1,6 @@
 # Story E05-S09: หน้าหลังขายให้หน้าตาและเครื่องหมายตรงกัน
 
-Status: Review
+Status: Review (code merged #117 `e2e3ef2`; ขาด: รีวิวอิสระไม่ได้บันทึกในสตอรี่ · ภาพ edge case ตัวเลขยาว/สกรอลล์)
 Weight: 1
 
 ## Context
@@ -43,6 +43,18 @@ N/A — หน้าอ่านอย่างเดียว ไม่เพ�
 - [x] Sandbox run: `npm run build:web` + Playwright `e2e/v2-sale.spec.ts` (phone-portrait) 4/4; jest 426/426; tsc and eslint clean
 - [x] Screenshots (UI) — golden path: `docs/ux/screenshots/ui-v2/sale/16-check.png`, `17-settlement.png`, `19-payment.png`; mockup `docs/ux/screenshots/after-sale-consistency-mockup.png`
 - [ ] Screenshots (UI) — edge cases: ตัวเลขยาว/สกรอลล์ ครอบด้วย unit test (ยังไม่มีภาพ)
+
+## เทสต์ต่อ AC (E05 spec 2026-11-30 · เพิ่มที่อยู่เทสต์เท่านั้น ไม่เปลี่ยนสถานะ)
+
+หมายเหตุ M: หน้า 17/19 เดิมถูกแทนด้วยสรุปจ่าย/จ่ายเงินของ E05-S11 (#130) แล้ว เทสต์จึงย้ายตาม
+
+- AC1 — เทสต์: jest `src/__tests__/v2-closeout-summary.test.tsx` 'the sale strip opens รายละเอียดการขาย with today's figures' (การ์ดเดียวกับหน้าตรวจยอด คัดมาไว้ใน `summary-sale-sheet.tsx`)
+- AC2 — เทสต์: jest `src/__tests__/v2-sale-money.test.tsx` 'check: our figures, one tap "ตรงกันทั้งหมด" records it' (`check-point-*`, `check-short-*`) · Playwright `e2e/v2-sale.spec.ts` 'E04-S25 check page: top card count = tapper cards, short line N = N rows, kg agree (offline)'
+- AC3 — เทสต์: jest `v2-sale-money.test.tsx` 'MoneyLines (E05-S09 AC3): + from the farm, − paid out' (3 เคส)
+- AC4 — เทสต์: jest `src/__tests__/v2-closeout-pay.test.tsx` 'step bar, tally strip, แดง 5,938.00 with its sub line …'
+- AC5 — เทสต์: jest `v2-sale-money.test.tsx` (`check-total` ไม่มีคำว่า "บาท" — หน่วยอยู่ในป้าย) · Playwright `e2e/v2-money.spec.ts` 'summary cards: … nothing clipped' (ตัวเลขยาวไม่ตกบรรทัด)
+- AC6 — เทสต์: jest `src/ui/scroll-cue.test.tsx` 'more below: cue on; at the end: cue off', 'short page: no cue, the action stays'
+- ที่ขาดสำหรับ Done (เดิม): ภาพ edge case ตัวเลขยาว/สกรอลล์ — ทำได้ด้วย script: Playwright seed การขาย ฿ 9,999,999.99 แล้วถ่ายหน้าตรวจยอดและสรุปจ่ายที่ 320 × L (`textFit` = [])
 
 ## Code review
 

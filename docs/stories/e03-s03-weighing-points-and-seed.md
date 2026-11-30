@@ -1,6 +1,6 @@
 # Story E03-S03: จุดชั่ง (= กอง) และโครงสร้างตั้งต้น
 
-Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79/#82 (`points-screens.tsx`, `points-wizard.tsx`) · ขาด: ตรวจ AC ทีละข้อ, AC ลบ `src/store/farm*.ts` ยังไม่ทำ, รีวิวอิสระระดับสตอรี่)
+Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ลบ `src/store/farm.ts`/`farm.native.ts`/`farm.web.ts`/`farm-memory.ts`/`farm.test.ts` (ยังอยู่บน dev f7b42ac ไม่มีผู้ใช้นอกกันเอง) — ต้องขอเจ้าของยืนยันการลบไฟล์ก่อนตาม AC; AC ลบจุดที่การขาย Draft ใช้ ยังไม่พบคำยืนยันตอนลบในหน้าจุดชั่ง (ฝั่งการขายมีแล้ว) · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79/#82 (`points-screens.tsx`, `points-wizard.tsx`) · ขาด: ตรวจ AC ทีละข้อ, AC ลบ `src/store/farm*.ts` ยังไม่ทำ, รีวิวอิสระระดับสตอรี่)
 Weight: 0.67
 
 ## Context
@@ -19,15 +19,16 @@ Weight: 0.67
 
 ## Acceptance criteria
 
-- [ ] สร้าง / แก้ชื่อ / ลบ (กู้คืนได้) จุดชั่งใต้สวนได้ (MD-3, D-65)
-- [ ] id จุดชั่งถาวร ใช้ซ้ำข้ามการขาย; ลบแล้วการขายเก่ายังอ้างถึงได้ (MD-3)
-- [ ] **ชื่อจุดซ้ำในสวนเดียวกันไม่ได้** — ข้อความไทยบอกเหตุ ไม่บันทึก; สวนต่างกันใช้ชื่อเดียวกันได้ (D-65)
-- [ ] จุดชั่งไม่มีค่า tare/น้ำหนักเข่งของตัวเอง — ใช้ค่ากลุ่ม (MD-7) และเปลี่ยนได้ตอนชั่งต่อการขาย/จุด
-- [ ] **ตัวช่วยตั้งค่าจุดชั่งแบบทั่วไป** (D-73): เลือกสวน → เลือกคนกรีด → ใส่จำนวนจุดต่อคน → ใส่ชื่อจุด (บังคับ ไม่มีชื่อแต่งขึ้น) → สร้างทีเดียว; **ห้ามมีรูปทรง/ชื่อของฟาร์มใดใน code หรือ seed**
+- [x] สร้าง / แก้ชื่อ / ลบ (กู้คืนได้) จุดชั่งใต้สวนได้ (MD-3, D-65) — ✓ `src/core/master.ts` + `master.test.ts` "creates, renames, deletes and restores a point; its id is stable"; v2-farm-places.test "renames and soft-deletes a point", "a deleted point can be restored" on dev f7b42ac; #79
+- [x] id จุดชั่งถาวร ใช้ซ้ำข้ามการขาย; ลบแล้วการขายเก่ายังอ้างถึงได้ (MD-3) — ✓ master.test "its id is stable"; v2-sale-weigh.test "a point deleted while the sale is open must be replaced…" on dev f7b42ac
+- [x] **ชื่อจุดซ้ำในสวนเดียวกันไม่ได้** — ข้อความไทยบอกเหตุ ไม่บันทึก; สวนต่างกันใช้ชื่อเดียวกันได้ (D-65) — ✓ `pointNameTaken` + master.test "a name is taken only within the same farm (D-65 Q10)"; v2-farm-places.test "refuses a name already used in that farm" on dev f7b42ac
+- [x] จุดชั่งไม่มีค่า tare/น้ำหนักเข่งของตัวเอง — ใช้ค่ากลุ่ม (MD-7) และเปลี่ยนได้ตอนชั่งต่อการขาย/จุด — ✓ `PointRecord` ไม่มีช่อง tare/น้ำหนัก (`src/core/master.ts`), คู่น้ำหนักเป็นค่ากลุ่ม `saleSettings` + v2-farm-settings.test on dev f7b42ac
+- [x] **ตัวช่วยตั้งค่าจุดชั่งแบบทั่วไป** (D-73): เลือกสวน → เลือกคนกรีด → ใส่จำนวนจุดต่อคน → ใส่ชื่อจุด (บังคับ ไม่มีชื่อแต่งขึ้น) → สร้างทีเดียว; **ห้ามมีรูปทรง/ชื่อของฟาร์มใดใน code หรือ seed** — ✓ `planStarterPoints` + master.test "one point per name the user typed…", "every name is required — nothing is made up"; v2-farm-places.test "farm → tappers → how many → names" on dev f7b42ac; #82
 - [ ] ปุ่มโครงสร้างตั้งต้น **แสดงเฉพาะเมื่อกลุ่มยังไม่มีจุดชั่งเลย และเครื่องนี้ดึงข้อมูลกลุ่มครั้งแรกเสร็จแล้ว** (กันสร้างซ้ำบนเครื่องที่ยังไม่เห็นจุดของเครื่องอื่น)
-- [ ] จุดชั่งไม่เก็บสต็อก — เป็นสถานที่ ไม่ใช่กองยางคงค้าง (SALE-5)
+  หมายเหตุ M1: เงื่อนไขรอดึงข้อมูลครั้งแรกมีแล้ว (v2-farm-places.test "first pull (E01-S09…)") แต่ #82 "repeatable farm helper" ทำให้ตัวช่วย **ยังอยู่เมื่อมีจุดแล้ว** (v2-farm-places.test "keeps the helper on the points list when points already exist", "can be used again on a farm that has points") → ข้อ "แสดงเฉพาะเมื่อยังไม่มีจุด" ล้าสมัย
+- [x] จุดชั่งไม่เก็บสต็อก — เป็นสถานที่ ไม่ใช่กองยางคงค้าง (SALE-5) — ✓ `PointRecord` (`src/core/master.ts`) มีแค่ id/สวน/ชื่อ/สถานะลบ ไม่มีสต็อก on dev f7b42ac
 - [ ] ลบจุดชั่งที่การขายที่ยังเปิดอยู่ (Draft) ใช้อยู่ → ยืนยันพร้อมบอกว่าการขายนั้นต้องเลือกจุดใหม่; ในการขายนั้น **ต้องเลือกจุดใหม่** ก่อนชั่งต่อ และตัวเลือกมีทาง **สร้างจุดใหม่ได้ทันที** (D-65)
-- [ ] ลบจุดชั่ง (หรือสวนของมัน — E03-S02) ได้เสมอ ไม่ขวางเพราะรายการหักเงินคนกรีด (D-58)
+- [x] ลบจุดชั่ง (หรือสวนของมัน — E03-S02) ได้เสมอ ไม่ขวางเพราะรายการหักเงินคนกรีด (D-58) — ✓ ไม่มี `src/core/delete-guard.ts` บน dev f7b42ac; v2-farm-places.test "renames and soft-deletes a point"
 - [ ] หน้า farm profile เดิม (S27) ถูกแทนด้วยหน้าจัดการสวน/จุดชั่ง ใต้ ☰ → "ข้อมูลฟาร์ม"; ลบ `src/store/farm*.ts` เมื่อไม่มีผู้ใช้ (ขอยืนยันก่อนลบไฟล์)
 
 ## Offline / sync
@@ -50,6 +51,9 @@ Weight: 0.67
 ## Dev notes
 
 ## Code review
+
+- ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
+- `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
 
 ## QA notes
 

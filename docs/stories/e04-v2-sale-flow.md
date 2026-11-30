@@ -1,7 +1,7 @@
 # Story E04-V2: การขายบน v2 — รายการ เริ่มการขาย นับเข่ง บันทึกย้อนหลัง ตรวจยอดถึงจ่ายเงิน
 
 Status: In Progress
-Weight: 0.76
+Weight: 0.8
 
 AC ตาม D-81 รอเจ้าของตรวจ — ทุกข้อด้านล่างมาจาก mockup
 `docs/ux/mockups/flow-sale-v1.1.0.html` (ส่วน 1–4) และ AC ของ story E04/E05
@@ -80,6 +80,13 @@ totals, settle, sale-status, compact-baht, finance/*) และ hook ของ M
 
 - [x] ทุกอย่างทำงานออฟไลน์ และอยู่ครบหลังรีโหลด
 - [x] สร้างจาก `src/ui` และ tokens เท่านั้น ไม่มีสีดิบ ไม่มี glyph ข้อความ (docs/ui-v2.md)
+
+### หมายเหตุ M — แผนที่เทสต์ของข้อที่ยังไม่ติ๊ก (E04 spec 2026-11-30)
+
+- "เปลี่ยนจุดไปจุดของคนกรีดยางคนเดิม … โหมดต่อจุดยังไม่ถาม" → เขียนเป็น AC ทดสอบได้ใน E04-S06 **BK-7…BK-9** (ภาพยืนยันช่องว่าง: `docs/ux/screenshots/v2/e04-spec/before/b08-per-point-switch.png`, `b09-per-point-same-tapper-no-ask.png`)
+- "4a QR พร้อมเพย์และปุ่มคัดลอก" → ต้องมีตัวสร้าง QR (dependency ใหม่ เหตุเดียวกับ E04-S13) ไม่อยู่ในสเปก E04 รอบนี้ — เป็นของ E05 (`docs/stories/e05-*`) ตามส่วน 4
+- "Screenshots — edge cases" (skew, จุดถูกลบ, จุดไม่มีคนกรีด) → jest ที่มีแล้ว: `src/__tests__/v2-sale-weigh.test.tsx` "not 0 → accept the skew…", "a point deleted while the sale is open…", "a point with no tapper weighs on…"; ภาพยังไม่เก็บ
+- ข้อที่ติ๊กแล้วในส่วน 2 ถูกอ้างเป็น "ทำแล้ว" ใน AC สเปกของ E04-S02, S04, S05, S06, S07 พร้อมชื่อเทสต์
 
 ## Offline / sync behavior
 
