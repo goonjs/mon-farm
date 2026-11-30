@@ -6,6 +6,7 @@ import { SpeechProvider } from '../speech';
 import { ThemeProvider } from '../theme';
 import { FaviconOnStart } from '../ui/favicon/FaviconCard';
 import { AccountGate } from '../v2/account/account-gate';
+import { JustUpdated } from '../v2/app-update';
 import { StorageWarning } from '../v2/storage-warning';
 
 /**
@@ -32,6 +33,8 @@ export default function RootLayout() {
             <AccountGate banner={<StorageWarning />}>
               <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
             </AccountGate>
+            {/* E01-S31 RL-3: after a reload onto a new version, say so once, over whatever screen opened. */}
+            <JustUpdated />
           </View>
         </SpeechProvider>
       </I18nProvider>

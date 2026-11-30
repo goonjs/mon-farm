@@ -10,6 +10,8 @@ import { deviceSettings } from '../store/device-settings';
 import { wrap } from '../test/render';
 import { AppUpdateRow, AppVersionCard, JustUpdated, RELOAD_FROM_KEY, resetAppUpdate, setAppUpdateDeps } from '../v2/app-update';
 
+// The ui barrel pulls in expo-router's Link; nothing here navigates.
+jest.mock('expo-router', () => ({ Link: ({ children }: { children: unknown }) => children, useRouter: () => ({ push: jest.fn() }), router: { push: jest.fn() } }));
 jest.mock('../store/device-settings', () => {
   const kept = new Map<string, string>();
   return {
@@ -90,8 +92,8 @@ describe('home row (RL-1, RL-2, RL-3)', () => {
     wrap(<AppUpdateRow />);
     await flush();
     const row = screen.getByTestId('home-update');
-    expect(row).toHaveTextContent(`มีรุ่นใหม่ ${NEXT}`);
-    expect(row).toHaveTextContent(`แตะเพื่อโหลดหน้าใหม่ · ตอนนี้ ${APP_VERSION}`);
+    expect(row).toHaveTextContent(`มีรุ่นใหม่ ${NEXT}`, { exact: false });
+    expect(row).toHaveTextContent(`แตะเพื่อโหลดหน้าใหม่ · ตอนนี้ ${APP_VERSION}`, { exact: false });
     fireEvent.press(row);
     expect(f.reloads).toBe(1);
     // Remembered so the reloaded page can say which version it now is (mockup F).

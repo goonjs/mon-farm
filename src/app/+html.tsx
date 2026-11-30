@@ -2,6 +2,7 @@ import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 
 import { tokens } from '../../design/tokens';
+import { APP_VERSION } from '../core/app-version';
 
 /**
  * The web HTML shell. Static-rendered at export time, so this runs in Node and
@@ -28,6 +29,8 @@ export default function Root({ children }: PropsWithChildren) {
           content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
         />
         <title>mon-farm</title>
+        {/* E01-S31: this build's version, read by tabs still running an older one (src/v2/app-update.tsx). */}
+        <meta name="app-version" content={APP_VERSION} />
 
         {/* E01-S23: installable on a phone, and the app's files kept on the device so it opens offline. */}
         <link rel="manifest" href="/manifest.webmanifest" />

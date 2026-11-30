@@ -73,8 +73,10 @@ test.describe('E01-S31 reload badge and the version line', () => {
 
   /** Answers the version check with `version` (null: the request fails, as with no net). */
   async function webHas(page: Page, version: string | null) {
-    await page.unroute('**/?version-check*').catch(() => undefined);
-    await page.route('**/?version-check*', (route) =>
+    // On the context: the request goes through the app's service worker, which page.route does not see.
+    const isCheck = (url: URL) => url.searchParams.has('version-check');
+    await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+    await page.context().route(isCheck, (route) =>
       version === null
         ? route.abort('internetdisconnected')
         : route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html><head><meta name="app-version" content="${version}"/></head><body></body></html>` }),
@@ -112,7 +114,9 @@ test.describe('E01-S31 reload badge and the version line', () => {
     await row.click();
     await reloaded;
     await expect(page.getByTestId('v2-home')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('mon-farm:reload-from'))).toBe(null);
+    // The page came back on the same build here, so it only clears the note (no message).
+    expect((await page.evaluate(() => localStorage.getItem('mon-farm:reload-from'))) ?? '').toBe('');
+    await expect(page.getByTestId('just-updated')).toHaveCount(0);
   });
 
   test('after a reload onto another version: "เป็นรุ่น <n> แล้ว", once (RL-3, mockup F)', async ({ page }) => {

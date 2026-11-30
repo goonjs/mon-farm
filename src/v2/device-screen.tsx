@@ -22,6 +22,7 @@ import { readWeighMode, writeWeighMode, type WeighMode } from '../store/weigh-mo
 import { useThemeControls, useTheme, type TextSize } from '../theme';
 import { AppText, Card, CardLabel, SegmentedControl } from '../ui';
 import { FaviconCard } from '../ui/favicon/FaviconCard';
+import { AppVersionCard } from './app-update';
 import { DevIconsLink } from './device-dev-icons';
 import { FarmScreen, Stepper } from './farm/pieces';
 import { V2_HOME } from './routes';
@@ -53,6 +54,8 @@ export function V2Device() {
 
   return (
     <FarmScreen title={msg('v2.device')} subtitle={msg('menu.device')} fallback={V2_HOME} testID="device">
+      {/* E01-S31 RL-4 / E01-S19: the app's version and the reload button, top card (S19-Q3). */}
+      <AppVersionCard />
       {section(
         msg('settings.theme'),
         <SegmentedControl<ColorScheme>
