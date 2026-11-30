@@ -1,8 +1,8 @@
 # Story: Google login and farm group on the v2 shell (E02-S01 + E02-S02, rework)
 
-Status: Review — owner accepted the story and said to proceed (2026-10-11).
-Weight: 1.65
-Built; waiting for the independent code review and CI.
+Status: Review (merged #92 `9f39656` 2026-10-11 · CI เขียว · รีวิวอิสระ 2 agent แก้แล้วใน `afb9cfc` · ขาด: 3 AC — login Google จริงบน dev และ userId เดียวกันบน 2 เครื่อง ยังไม่ได้บันทึกว่าเห็น (รอ E01-S27) · e2e auth-emulator ไม่เคยรันผ่าน)
+Weight: 2 (เดิม 1.65 · ได้คืนจาก E02-S02 2026-11-30 · epic E02 ยังรวม 10)
+(เดิม: owner accepted the story and said to proceed, 2026-10-11.)
 
 ## Context
 

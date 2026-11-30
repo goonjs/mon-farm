@@ -1,6 +1,6 @@
 # Story E01-S07: Firebase dev/prod (1 โปรเจกต์) + Hosting deploy + preview channel ต่อ PR
 
-Status: Review (built and live on dev; AC boxes not yet ticked; owner deviations D-48/D-84)
+Status: Review (merged #11 `59c995f` / #57 `adc79e8` · รีวิวอิสระในไฟล์ 2026-10-09 · คัดแยก 2026-11-30 ขาด: ติ๊ก AC ที่มีหลักฐาน · AC3 preview ทุก PR เปลี่ยนแล้วโดย E01-S17 รอบ 2 (label `preview`) และ E01-S18 (เว็บ preview เดียว) · AC4 เลื่อนตาม D-48 · owner deviations D-48/D-84)
 Weight: 0.63
 
 ## Context

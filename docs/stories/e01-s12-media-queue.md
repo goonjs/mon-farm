@@ -1,6 +1,6 @@
 # Story E01-S12: คิวรูป/วิดีโอในเครื่อง → Cloud Storage
 
-Status: In Progress
+Status: In Progress (คัดแยก 2026-11-30: มีแค่ core `src/sync/media.ts` (#58) · ติดอยู่ที่ D-48 ยังไม่มี bucket และ storage rules · คิวยังไม่เก็บถาวร)
 Weight: 0.63
 
 > **ติด D-48:** ส่วนอัปโหลดขึ้น Cloud Storage ทำจริงไม่ได้จนกว่าเจ้าของอัปเกรดแผน (bucket ยังไม่ถูกสร้าง) ทำได้เฉพาะคิวในเครื่อง/อินเทอร์เฟซ และ test ด้วย fake

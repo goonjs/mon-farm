@@ -1,6 +1,6 @@
 # Story E01-S15: สถานะข้อมูลรายฟิลด์ 6 แบบ + ป้ายใช้ซ้ำ
 
-Status: In Progress
+Status: In Progress (คัดแยก 2026-11-30: type และคำ `dataState.*` อยู่บน dev (#18, #59) · `DataStateBadge`/`DateText` รุ่น v1 ถูกลบใน `77e428f` ต้องทำป้ายบน v2 ใหม่ · ไอคอนรอ E01-S13)
 Weight: 0.63
 
 ## Context

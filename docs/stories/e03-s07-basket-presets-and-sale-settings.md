@@ -1,6 +1,6 @@
 # Story E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย
 
-Status: Draft
+Status: Draft (คัดแยก 2026-11-30: หน้าตั้งค่าวันขายมีแล้วใน #79 `src/v2/farm/sale-settings-screen.tsx` · AC ยังไม่ได้ตกลง)
 Weight: 0.67
 
 ## Context

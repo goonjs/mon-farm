@@ -1,6 +1,6 @@
 # Story: v2 splash and home as drawn
 
-Status: Review (built, code review findings fixed; not built yet: group name, cover photo, tasks)
+Status: Done (merged #80 `5207e1e` 2026-10-10 · CI เขียว · รีวิวอิสระแก้ครบ · ภาพ `docs/ux/screenshots/ui-v2/home/` · ชื่อกลุ่ม รูปปก งาน อยู่นอกขอบเขต · หน้าแรกเปลี่ยนต่อโดย E03-S09, E15-S06, E15-S07 · คัดแยก 2026-11-30)
 Weight: 0.63
 
 ## Context

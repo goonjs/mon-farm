@@ -1,6 +1,6 @@
 # Story E03-S01: บุคคลและผู้ซื้อ เป็นข้อมูลหลักที่ sync
 
-Status: Ready (เจ้าของตกลง AC 2026-10-03)
+Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: logic และหน้า v2 merge แล้วใน #79 (`src/core/master.ts`, `src/v2/farm/people-screens.tsx`, `buyers-screen.tsx`) และ #90 · ขาด: ตรวจ AC ทีละข้อกับ dev, ภาพหน้าจอ, รีวิวอิสระระดับสตอรี่)
 Weight: 0.67
 
 ## Context

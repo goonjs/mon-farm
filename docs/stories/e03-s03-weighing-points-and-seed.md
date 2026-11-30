@@ -1,6 +1,6 @@
 # Story E03-S03: จุดชั่ง (= กอง) และโครงสร้างตั้งต้น
 
-Status: Ready (เจ้าของตกลง AC 2026-10-03)
+Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79/#82 (`points-screens.tsx`, `points-wizard.tsx`) · ขาด: ตรวจ AC ทีละข้อ, AC ลบ `src/store/farm*.ts` ยังไม่ทำ, รีวิวอิสระระดับสตอรี่)
 Weight: 0.67
 
 ## Context

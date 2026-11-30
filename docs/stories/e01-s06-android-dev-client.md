@@ -1,6 +1,6 @@
 # Story E01-S06: รันบน Android จริงครั้งแรก (dev client)
 
-Status: Ready
+Status: Ready (คัดแยก 2026-11-30: workflow APK merge แล้วใน #195 แต่ยังไม่เคยรัน · ยังไม่มีหลักฐานบนเครื่องจริง · AC บางข้อเขียนตาม flow v1 (HoldStage ถูกลบแล้ว) ต้องตรวจกับ v2)
 Weight: 0.63
 
 ## Context

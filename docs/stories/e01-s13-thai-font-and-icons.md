@@ -1,6 +1,6 @@
 # Story E01-S13: ฝัง font Noto Sans Thai + ชุดไอคอนเส้น open-licence
 
-Status: Ready
+Status: In Progress (คัดแยก 2026-11-30: ไอคอน FarmMate รุ่นนำร่อง merge แล้ว #118 (`src/ui/farmmate-icons/`) · #45 Feather ปิดไม่ merge ตามที่เลือก FarmMate · ยังไม่ฝัง font Noto Sans Thai และไฟล์ OFL)
 Weight: 0.63
 
 ## Context

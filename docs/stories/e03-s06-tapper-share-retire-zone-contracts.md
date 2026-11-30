@@ -1,6 +1,6 @@
 # Story E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`
 
-Status: Ready (เจ้าของตกลง AC 2026-10-03)
+Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: ส่วนแบ่งรายคนสร้างแล้วใน #79 (`shares-screens.tsx`, `shareOn`) · ขาด: ถอด `zone_contract_*`/`Zone.contract`/`basis` (ยังอยู่ใน `src/core` 7 ไฟล์), ตรวจ AC, รีวิวอิสระ)
 Weight: 0.67
 
 ## Context

@@ -1,7 +1,7 @@
 # Story E02-S01: Google Login + ใช้ออฟไลน์ต่อได้หลัง login
 
-Status: Ready
-Weight: 1.67
+Status: Review (คัดแยก 2026-11-30: ส่วนเว็บสร้างแล้วใน #92 `9f39656` ผ่าน e02-v2-login-groups · #67 รุ่น v1 ปิดไม่ merge · ขาด: Android sign-in (รอ E01-S06) และตรวจ AC ในไฟล์นี้ทีละข้อ)
+Weight: 2 (เดิม 1.67 · ได้คืนจาก E02-S02 ที่ Superseded 2026-11-30 · epic E02 ยังรวม 10)
 
 > สร้างบน v2 shell ใน story [`e02-v2-login-groups.md`](e02-v2-login-groups.md) — พฤติกรรมตาม story นี้ไม่เปลี่ยน
 
