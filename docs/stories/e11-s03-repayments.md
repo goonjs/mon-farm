@@ -1,6 +1,6 @@
 # Story E11-S03: บันทึกการคืนเงินและยอดคงเหลือ
 
-Status: Review (สร้างใน #79 `89ad883` 2026-10-10 · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, คืนเกินจาก 2 เครื่อง (รอ #253))
+Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: คืนครั้งเดียวหลายรายการ "เปลี่ยนการตัดเองได้" ยังไม่มี — มีแค่ `allocateOldestFirst` (`src/core/finance/ledger.ts`) บน dev f7b42ac · test plan "สองเครื่องคืนเกินยอด → ติดธง" มีเทสต์ core แล้ว แต่ทดสอบ 2 เครื่องจริงรอ sync เงิน #253 · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, คืนเกินจาก 2 เครื่อง (รอ #253))
 Weight: 0.53
 
 ## Context
@@ -18,14 +18,14 @@ Weight: 0.53
 
 ## Acceptance criteria
 
-- [ ] บันทึกการคืน: จำนวน, วันที่, หมายเหตุ ต่อรายการเงินที่ต้องคืน — คืนได้หลายครั้ง (FIN-4)
-- [ ] การคืนระบุ **ใครคืนให้ใคร**: ผู้คืน (ค่าเริ่มต้น = เงินสวน) และผู้รับ (ค่าเริ่มต้น = คนที่ต้องได้คืน) เลือกเปลี่ยนได้ — ใช้กับเงินยืมของคนกรีดที่ผู้ให้ไม่ใช่เงินสวนด้วย (D-59)
+- [x] บันทึกการคืน: จำนวน, วันที่, หมายเหตุ ต่อรายการเงินที่ต้องคืน — คืนได้หลายครั้ง (FIN-4) — ✓ ledger.test "remaining and status: owed → partial → repaid, over several instalments"; v2-expenses.test "repayment (E11-S03)" on dev f7b42ac; #79
+- [x] การคืนระบุ **ใครคืนให้ใคร**: ผู้คืน (ค่าเริ่มต้น = เงินสวน) และผู้รับ (ค่าเริ่มต้น = คนที่ต้องได้คืน) เลือกเปลี่ยนได้ — ใช้กับเงินยืมของคนกรีดที่ผู้ให้ไม่ใช่เงินสวนด้วย (D-59) — ✓ ledger.test "records who repaid whom (default farm → payee, changeable)"; v2-expenses.test "who repays whom…" on dev f7b42ac
 - [ ] คืนครั้งเดียวครอบคลุมหลายรายการของคนเดียวกันได้ — ตัดรายการเก่าสุดก่อน เปลี่ยนการตัดเองได้; หนี้ที่คนกรีดยืมคนอื่น ไม่ใช่เงินที่สวนต้องคืน — บันทึกการคืนในบัญชีหนี้คนงาน (E06-S03) (D-69 แทน D-67 ข้อนี้)
-- [ ] ยอดคงเหลือ = ยอดเดิม − ผลรวมที่คืนแล้ว; สถานะ ค้าง / คืนบางส่วน / คืนครบ (FIN-1, FIN-4)
-- [ ] คืนเกินยอดคงเหลือไม่ได้ (แจ้งเตือนก่อนบันทึก)
-- [ ] การหักกลบตอนสรุปเงิน (E06-S04, D-60) บันทึกเป็นการคืนรายการหนึ่ง อ้างถึงการขายนั้น — แยกจากรายการหักหนี้
-- [ ] แก้/ลบ (กู้คืนได้) การคืนได้ ยอดคงเหลือคำนวณใหม่จาก log พร้อมประวัติ
-- [ ] ทุกตัวเลขเจาะลงถึงค่าใช้จ่าย/รายการหนี้ และการคืนต้นทางได้ (NFR-3)
+- [x] ยอดคงเหลือ = ยอดเดิม − ผลรวมที่คืนแล้ว; สถานะ ค้าง / คืนบางส่วน / คืนครบ (FIN-1, FIN-4) — ✓ ledger.test "remaining and status: owed → partial → repaid" on dev f7b42ac
+- [x] คืนเกินยอดคงเหลือไม่ได้ (แจ้งเตือนก่อนบันทึก) — ✓ ledger.test "cannot repay more than what is left"; v2-expenses.test "refuses more than is owed" on dev f7b42ac
+- [x] การหักกลบตอนสรุปเงิน (E06-S04, D-60) บันทึกเป็นการคืนรายการหนึ่ง อ้างถึงการขายนั้น — แยกจากรายการหักหนี้ — ✓ ledger.test "netting at settlement is one repayment that names the sale; deleting it un-repays"; netting-ledger.test on dev f7b42ac
+- [x] แก้/ลบ (กู้คืนได้) การคืนได้ ยอดคงเหลือคำนวณใหม่จาก log พร้อมประวัติ — ✓ ledger.test "editing a repayment recomputes the balance from the log"; v2-expenses.test ""ลบการคืน" links: one per repayment" on dev f7b42ac
+- [x] ทุกตัวเลขเจาะลงถึงค่าใช้จ่าย/รายการหนี้ และการคืนต้นทางได้ (NFR-3) — ✓ ledger.test "owed-to page: remaining per person, drillable to the expenses"; v2-expenses.test "ลบการคืน" แสดงการคืนแต่ละครั้งในหน้าค้างใคร on dev f7b42ac
 
 ## Offline / sync
 
@@ -56,5 +56,7 @@ Weight: 0.53
 ## Dev notes
 
 ## Code review
+
+- ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`, merge `4ff8f8e`) และ #55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
 
 ## QA notes

@@ -1,6 +1,6 @@
 # Story E01-S07: Firebase dev/prod (1 โปรเจกต์) + Hosting deploy + preview channel ต่อ PR
 
-Status: Review (merged #11 `59c995f` / #57 `adc79e8` · รีวิวอิสระในไฟล์ 2026-10-09 · คัดแยก 2026-11-30 ขาด: ติ๊ก AC ที่มีหลักฐาน · AC3 preview ทุก PR เปลี่ยนแล้วโดย E01-S17 รอบ 2 (label `preview`) และ E01-S18 (เว็บ preview เดียว) · AC4 เลื่อนตาม D-48 · owner deviations D-48/D-84)
+Status: Review (ข) ต้องเจ้าของตรวจ: Deploy Prod ยังไม่เคยรัน (0 run) จึงยังไม่เห็น AC2 ส่วน prod ("merge `main` เฉพาะเมื่อ deploy สำเร็จ") และ AC6 region asia-southeast3 + budget alert ต้องยืนยันในคอนโซล (เลื่อนตาม D-48) · AC3–AC5 ล้าสมัย รอลีดตัดสิน (หมายเหตุ M1) · เดิม: Review (merged #11 `59c995f` / #57 `adc79e8` · รีวิวอิสระในไฟล์ 2026-10-09 · คัดแยก 2026-11-30 ขาด: ติ๊ก AC ที่มีหลักฐาน · AC3 preview ทุก PR เปลี่ยนแล้วโดย E01-S17 รอบ 2 (label `preview`) และ E01-S18 (เว็บ preview เดียว) · AC4 เลื่อนตาม D-48 · owner deviations D-48/D-84) · M1 ตามกฎเจ้าของ 2026-11-30 (ผ่านลีด: ทดสอบด้วย script ให้มากที่สุด): คงให้เจ้าของ: Deploy Prod รันได้เฉพาะเจ้าของ (critical, AGENTS.md)
 Weight: 0.63
 
 ## Context
@@ -19,11 +19,15 @@ Firestore database `dev` + bucket ของ dev, ข้อมูลทดสอ�
 
 ## Acceptance criteria
 
-- [ ] `scripts/deploy.sh dev|prod` deploy `dist/` ไป site ที่ถูกต้อง (`dev` หรือ `prod`) ในโปรเจกต์เดียว; ไม่มี credential → fail closed เหมือนเดิม
+- [x] `scripts/deploy.sh dev|prod` deploy `dist/` ไป site ที่ถูกต้อง (`dev` หรือ `prod`) ในโปรเจกต์เดียว; ไม่มี credential → fail closed เหมือนเดิม — ✓ `scripts/deploy.sh` + `scripts/deploy.test.ts` บน dev f7b42ac (deploy dev/prod ไป target ของตัวเอง, ไม่มี `dist/`/credential/firebase error → exit ≠ 0, target แยก site ใน `.firebaserc`); `Deploy Dev` run 46387129810 สำเร็จ
 - [ ] merge เข้า `dev` → deploy dev อัตโนมัติ; Deploy Prod เรียก `prod` และ merge `main` เฉพาะเมื่อ deploy สำเร็จ
+  หมายเหตุ M1: ส่วน dev เห็นจริงแล้ว (`deploy-dev.yml` on push dev, run 46387129810) · ส่วน prod มีในโค้ด (`deploy-prod.yml`: `deploy.sh prod` ก่อนขั้น push `main`) แต่ Deploy Prod ยังไม่เคยรัน (0 run, 2026-11-30)
 - [ ] ทุก PR ได้ preview channel `pr-<N>` บน site dev, `--expires 7d`, deploy ใหม่ต่ออายุ, ลบเมื่อปิด PR, ลิงก์ comment ใน PR (D-21)
+  หมายเหตุ M1: ตั้งแต่ E01-S17 รอบ 2 (#103) preview ทำเฉพาะ PR ที่ติด label `preview` (`pr-extras.yml`) และ E01-S18 เพิ่มเว็บ preview เดียว (`mon-farm-preview`) · ส่วนที่เหลือเห็นจริง: comment ลิงก์ (#57, #195), `preview-cleanup.yml` run 46387131507 สำเร็จ
 - [ ] build dev/preview ใช้ Firestore database `dev` และ bucket ของ dev เท่านั้น (เลื่อนตาม D-48 — ยังไม่อัปเกรดแผน ยังไม่มี `dev`) — มี test ยืนยันว่า bundle dev/preview อ้างถึงเฉพาะ database `dev` (NFR-5); preview build โดย CI ของ repo เท่านั้น (ความเสี่ยงที่เจ้าของรับแล้ว (2026-10-03): rules แยก build ไม่ได้ ดู D-34)
+  หมายเหตุ M1: D-84 (2026-10-11) ให้ dev/preview/prod ใช้ database `(default)` ไปก่อน และพัก test "bundle อ้างเฉพาะ `dev`" — AC นี้ทำไม่ได้จนกว่าจะตัดสินแยก prod/dev ใหม่
 - [ ] preview รันหลัง e2e เขียวเท่านั้น และข้ามเมื่อแก้เอกสารล้วน (E01-S05)
+  หมายเหตุ M1: ตั้งแต่ #103 job `preview` ใน `pr-extras.yml` ไม่รอ e2e (`needs: build` เท่านั้น — รีวิว S17 รอบ 2 ขอให้ preview ไม่ถูกซ่อนเมื่อ e2e แดง) และรันตาม label ไม่ใช่ตามชนิดไฟล์
 - [ ] โปรเจกต์เดียวอยู่ asia-southeast3 (กรุงเทพฯ) (database `dev`, `(default)` และ bucket ทั้งสองด้วย) และมี budget alert ตัวเดียวครอบทั้ง dev/prod (D-1, D-34) — บันทึกยืนยันใน Dev notes **— เลื่อนตาม D-48: database `dev`/bucket/budget alert ทำไม่ได้จนกว่าจะอัปเกรดแผน; story ปิดไม่ได้จนกว่าจะสร้าง**
 
 ## Offline / sync behavior

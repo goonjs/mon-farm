@@ -1,6 +1,6 @@
 # Story E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`
 
-Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: ส่วนแบ่งรายคนสร้างแล้วใน #79 (`shares-screens.tsx`, `shareOn`) · ขาด: ถอด `zone_contract_*`/`Zone.contract`/`basis` (ยังอยู่ใน `src/core` 7 ไฟล์), ตรวจ AC, รีวิวอิสระ)
+Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ถอด `zone_contract_set`/`zone_contract_cleared` (ยังอยู่ใน `src/core/types.ts`, `project.ts`, `settle.ts`, `sale-status.ts`, `fixtures.ts`, `project.test.ts`, `settle.test.ts` บน dev f7b42ac) ตาม AC ลบสัญญาต่อโซน · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: ส่วนแบ่งรายคนสร้างแล้วใน #79 (`shares-screens.tsx`, `shareOn`) · ขาด: ถอด `zone_contract_*`/`Zone.contract`/`basis` (ยังอยู่ใน `src/core` 7 ไฟล์), ตรวจ AC, รีวิวอิสระ)
 Weight: 0.67
 
 ## Context
@@ -19,16 +19,17 @@ Weight: 0.67
 
 ## Acceptance criteria
 
-- [ ] ตั้งส่วนแบ่งต่อคนกรีด มีวันที่มีผล; ไม่ได้ตั้ง = 50/50 (MD-8)
+- [x] ตั้งส่วนแบ่งต่อคนกรีด มีวันที่มีผล; ไม่ได้ตั้ง = 50/50 (MD-8) — ✓ `shareOn` + master.test "50/50 by default, flagged as the default", "a share from a date applies from that day on" on dev f7b42ac; #79
 - [ ] เลือกส่วนแบ่งด้วยปุ่มสำเร็จรูป 50/50, 60/40, 70/30 หรือกำหนดเองเป็น % จำนวนเต็ม; ค่าเริ่มต้น 50/50 (MD-8)
-- [ ] กำหนดเอง: **พิมพ์ฝั่งคนกรีด** (ตัวเลขที่ตกลงกับคนกรีด) รับเฉพาะ % จำนวนเต็ม 0–100; ฝั่งเจ้าของ = 100 − ค่าที่ใส่; ค่าไม่ใช่จำนวนเต็มหรือนอกช่วง → ข้อความไทยบอกเหตุ ไม่บันทึก (D-63)
-- [ ] วันที่มีผล **ย้อนไปก่อนการขายที่ Completed ล่าสุดของคนกรีดนั้นไม่ได้** — ข้อความไทยบอกวันที่เร็วที่สุดที่ใช้ได้ (D-63)
-- [ ] ฟังก์ชัน "ส่วนแบ่งของคนกรีด X ณ วันที่ Y" คืนค่าที่มีผลวันนั้น; เปลี่ยนส่วนแบ่งไม่กระทบการขายก่อนวันที่มีผล
-- [ ] คิดจาก gross เสมอ; ไม่มีตัวเลือก `basis` ทั้งใน event, state และ UI (D-12)
+  หมายเหตุ M1: v2 มีแค่ 50/50 กับ กำหนดเอง (ไม่มี 60/40, 70/30) — `src/v2/farm/shares-screens.tsx` อ้าง "owner comment 2026-10-05" แต่ในไฟล์สตอรี่ไม่มีคำพูดเจ้าของพร้อมวันที่ → ข้อนี้อาจล้าสมัย รอหัวหน้าทีมยืนยัน
+- [x] กำหนดเอง: **พิมพ์ฝั่งคนกรีด** (ตัวเลขที่ตกลงกับคนกรีด) รับเฉพาะ % จำนวนเต็ม 0–100; ฝั่งเจ้าของ = 100 − ค่าที่ใส่; ค่าไม่ใช่จำนวนเต็มหรือนอกช่วง → ข้อความไทยบอกเหตุ ไม่บันทึก (D-63) — ✓ `parseTapperPct` + master.test "custom: the tapper side, a whole number 0–100"; v2-farm-settings.test "custom takes the tapper's whole percent, shows the owner's" on dev f7b42ac
+- [x] วันที่มีผล **ย้อนไปก่อนการขายที่ Completed ล่าสุดของคนกรีดนั้นไม่ได้** — ข้อความไทยบอกวันที่เร็วที่สุดที่ใช้ได้ (D-63) — ✓ `shareFromAllowed`/`earliestShareDay` + master.test "the start day must be after the tapper's latest closed sale"; v2-farm-settings.test "refuses a start on or before…naming the first day allowed" on dev f7b42ac
+- [x] ฟังก์ชัน "ส่วนแบ่งของคนกรีด X ณ วันที่ Y" คืนค่าที่มีผลวันนั้น; เปลี่ยนส่วนแบ่งไม่กระทบการขายก่อนวันที่มีผล — ✓ `shareOn` + master.test; point-settle.test "uses the share in force on the sale day", "a share starting after the sale day does not apply" on dev f7b42ac
+- [x] คิดจาก gross เสมอ; ไม่มีตัวเลือก `basis` ทั้งใน event, state และ UI (D-12) — ✓ `split_set` ไม่มี `basis` แล้ว (`src/core/types.ts`) on dev f7b42ac
 - [ ] ลบ `zone_contract_set` / `zone_contract_cleared` / `Zone.contract` และ test ที่เกี่ยวข้อง; `delete-guard.ts` และเทสต์ D-44 ถูกเอาออกแล้วใน E06-S07 (ลบสวน/จุดได้เสมอ — D-58)
-- [ ] หน้า setup ไม่มีการ์ด split และสัญญาต่อโซนอีก
-- [ ] หน้าคนงาน (E03-S01) แสดงส่วนแบ่งปัจจุบันและประวัติ
-- [ ] วันที่มีผลของส่วนแบ่ง **ต้องหลังวันของการขายที่ปิดแล้ว** (วันเดียวกันไม่ได้ — ต้องเคลียร์กับคนกรีดเก่ายุ่ง) เริ่มได้วันถัดไป (F17) (D-74)
+- [x] หน้า setup ไม่มีการ์ด split และสัญญาต่อโซนอีก — ✓ ไม่มีหน้า setup เดิม (`src/app/sale/[id]/setup.tsx`) บน dev f7b42ac; หน้าเริ่มการขาย v2 `src/v2/sale/start-screen.tsx` ไม่มีการ์ด split/สัญญา
+- [x] หน้าคนงาน (E03-S01) แสดงส่วนแบ่งปัจจุบันและประวัติ — ✓ `people-screens.tsx` share-summary → `/v2/share/<id>` ที่ใช้ `shareHistory` (`shares-screens.tsx`); v2-farm-people.test "…the share" on dev f7b42ac
+- [x] วันที่มีผลของส่วนแบ่ง **ต้องหลังวันของการขายที่ปิดแล้ว** (วันเดียวกันไม่ได้ — ต้องเคลียร์กับคนกรีดเก่ายุ่ง) เริ่มได้วันถัดไป (F17) (D-74) — ✓ master.test "…the same day is not allowed (D-74 F17)"; v2-farm-settings.test "refuses a start on or before" on dev f7b42ac
 
 ## Offline / sync
 
@@ -48,6 +49,9 @@ Weight: 0.67
 ## Dev notes
 
 ## Code review
+
+- ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
+- `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
 
 ## QA notes
 

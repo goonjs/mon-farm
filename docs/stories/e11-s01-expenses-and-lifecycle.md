@@ -1,6 +1,6 @@
 # Story E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned
 
-Status: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
+Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
 Weight: 0.53
 
 ## Context
@@ -19,19 +19,20 @@ Weight: 0.53
 ## Acceptance criteria
 
 - [ ] ค่าใช้จ่ายมีฟิลด์แยกกัน: รายการ, หมวด, สวน (ไม่บังคับ), จำนวนเงิน, วันที่, วงจร, หมายเหตุ, ใบเสร็จ/รูป — ไม่รวมเป็นฟิลด์เดียว (FIN-1)
-- [ ] ฟอร์ม **บังคับแค่จำนวนเงิน + วันที่**; ฟิลด์อื่นว่างได้ (D-62)
-- [ ] วงจร 3 แบบ: เกิดจริง · ผูกพันแล้ว · วางแผน; **ค่าเริ่มต้น = เกิดจริง**; เลื่อนวงจรได้โดยเก็บประวัติ (FIN-2, SYNC-9, D-62)
-- [ ] รายการ **วางแผน** ใส่จำนวนเงินเป็น **"ไม่ทราบ"** ได้ (ไม่นับเป็น 0 เงียบ ๆ); เลื่อนเป็น ผูกพันแล้ว/เกิดจริง ต้องใส่จำนวนเงิน (D-62, SYNC-12)
-- [ ] หมวดตั้งต้น: ปุ๋ย · ค่าแรง · น้ำมันตัดหญ้า · ยาฆ่าหญ้า · เดินทาง · เงินเดือนผู้จัดการ · ช่วยเหลือคนงาน · ซ่อมแซม/อุปกรณ์ · อื่น ๆ — แก้ชื่อ/เพิ่มได้ (D-62)
-- [ ] ยอด "เกิดจริง" ไม่รวมรายการ วางแผน เด็ดขาด (FIN-2)
-- [ ] ค่าใช้จ่าย "ผูกพันแล้ว" เป็นส่วนหนึ่งของการ์ด "รายการที่ต้องจ่าย" บนหน้าแรก (ร่วมกับเงินที่สวนต้องคืน — E11-S02; ตัวการ์ดอยู่ E13-S01) (D-65)
+- [x] ฟอร์ม **บังคับแค่จำนวนเงิน + วันที่**; ฟิลด์อื่นว่างได้ (D-62) — ✓ `src/core/finance/ledger.ts` + ledger.test "form needs only amount + date; stage defaults to actual"; v2-expenses.test "saves with only the amount" on dev f7b42ac; #79
+- [x] วงจร 3 แบบ: เกิดจริง · ผูกพันแล้ว · วางแผน; **ค่าเริ่มต้น = เกิดจริง**; เลื่อนวงจรได้โดยเก็บประวัติ (FIN-2, SYNC-9, D-62) — ✓ ledger.test "form needs only amount + date; stage defaults to actual", "moving stage keeps history" on dev f7b42ac
+- [x] รายการ **วางแผน** ใส่จำนวนเงินเป็น **"ไม่ทราบ"** ได้ (ไม่นับเป็น 0 เงียบ ๆ); เลื่อนเป็น ผูกพันแล้ว/เกิดจริง ต้องใส่จำนวนเงิน (D-62, SYNC-12) — ✓ ledger.test "planned may have an unknown amount; committed/actual may not", "planned→actual with unknown amount is refused"; v2-expenses.test "refuses committed without an amount; planned may be unknown" on dev f7b42ac
+- [x] หมวดตั้งต้น: ปุ๋ย · ค่าแรง · น้ำมันตัดหญ้า · ยาฆ่าหญ้า · เดินทาง · เงินเดือนผู้จัดการ · ช่วยเหลือคนงาน · ซ่อมแซม/อุปกรณ์ · อื่น ๆ — แก้ชื่อ/เพิ่มได้ (D-62) — ✓ ledger.test "default categories are the nine from D-62, renamable and extendable"; v2-expenses.test "adds a category from the form" on dev f7b42ac
+- [x] ยอด "เกิดจริง" ไม่รวมรายการ วางแผน เด็ดขาด (FIN-2) — ✓ ledger.test "totals per stage: planned never enters actual; unknown planned is counted, not zero" on dev f7b42ac
+- [x] ค่าใช้จ่าย "ผูกพันแล้ว" เป็นส่วนหนึ่งของการ์ด "รายการที่ต้องจ่าย" บนหน้าแรก (ร่วมกับเงินที่สวนต้องคืน — E11-S02; ตัวการ์ดอยู่ E13-S01) (D-65) — ✓ ledger.test ""to pay" card = remaining owed back + committed expenses"; การ์ด `mod-payables` ใน `src/v2/home-screen.tsx` on dev f7b42ac
 - [ ] แสดงผล: เกิดจริง = ทึบ, ผูกพันแล้ว = มีกรอบ, วางแผน = กรอบเส้นประ ทุกแบบมีป้ายคำ (design-system §12.9 ข้อ 9); วันที่แสดง พ.ศ. แตะสลับได้ (D-65)
-- [ ] เงินเก็บเป็นสตางค์จำนวนเต็ม; ลบแบบกู้คืนได้ (NFR-3, SYNC-10)
+- [x] เงินเก็บเป็นสตางค์จำนวนเต็ม; ลบแบบกู้คืนได้ (NFR-3, SYNC-10) — ✓ ledger.test "money must be whole satang, never a float or negative", "soft delete hides from totals and restore brings it back" on dev f7b42ac
 - [ ] ข้อมูลการเงินเห็นเฉพาะสมาชิกกลุ่ม (NFR-5)
-- [ ] ตัวกรองรายการค่าใช้จ่าย: วงจร · หมวด · สวน · เดือน; chip วางเรียงเต็มแถวก่อนขึ้นแถวใหม่ (ไม่ตกบรรทัดทั้งที่ด้านขวายังมีที่) (F4) (D-74)
-- [ ] ทางเข้า "ค่าใช้จ่ายทั้งหมด" อยู่ทั้งในเมนู ☰ และหน้าหลัก (F5) (D-74)
-- [ ] ตัวกรอง "ยังไม่บันทึกผู้จ่าย" + bulk ใส่ผู้จ่ายทีเดียวหลายรายการ (F7) (D-74)
-- [ ] ตัวกรอง "ยังไม่ชำระคืนผู้จ่าย" → กรองผู้จ่ายเพิ่มอีกชั้น → bulk บันทึกชำระคืน ใส่ยอดได้ (คืนไม่เต็มจำนวน ตัดยอดเก่าสุดก่อน — D-67, E11-S03) (F7) (D-74)
+  หมายเหตุ M1: ข้อมูลเงินยังไม่ sync (E01-S28 รอบ 1: "a money write stays local", e2e/v2-money.spec.ts) — ตรวจได้เมื่อ sync เงินรอบ 2 (#253) เสร็จ
+- [x] ตัวกรองรายการค่าใช้จ่าย: วงจร · หมวด · สวน · เดือน; chip วางเรียงเต็มแถวก่อนขึ้นแถวใหม่ (ไม่ตกบรรทัดทั้งที่ด้านขวายังมีที่) (F4) (D-74) — ✓ ledger.test "filters (F4, F7) › by stage, category, property, month"; v2-expenses.test "filters: four E boxes 2 by 2" on dev f7b42ac
+- [x] ทางเข้า "ค่าใช้จ่ายทั้งหมด" อยู่ทั้งในเมนู ☰ และหน้าหลัก (F5) (D-74) — ✓ `src/v2/home-screen.tsx` (การ์ด `expenses` บนหน้าหลัก และรายการ `expenses` ในเมนู); v2-home.test `mod-expenses` on dev f7b42ac
+- [x] ตัวกรอง "ยังไม่บันทึกผู้จ่าย" + bulk ใส่ผู้จ่ายทีเดียวหลายรายการ (F7) (D-74) — ✓ ledger.test ""no payer recorded""; v2-expenses.test "bulk-sets the payer on expenses with none" on dev f7b42ac
+- [x] ตัวกรอง "ยังไม่ชำระคืนผู้จ่าย" → กรองผู้จ่ายเพิ่มอีกชั้น → bulk บันทึกชำระคืน ใส่ยอดได้ (คืนไม่เต็มจำนวน ตัดยอดเก่าสุดก่อน — D-67, E11-S03) (F7) (D-74) — ✓ ledger.test ""not yet repaid to payer", narrowed by payer"; v2-expenses.test "one amount over two debts, oldest first" on dev f7b42ac
 
 ## Offline / sync
 
@@ -60,5 +61,7 @@ Weight: 0.53
 ## Dev notes
 
 ## Code review
+
+- ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`, merge `4ff8f8e`) และ #55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
 
 ## QA notes

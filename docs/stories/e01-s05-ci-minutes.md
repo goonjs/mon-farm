@@ -1,6 +1,6 @@
 # Story E01-S05: CI ประหยัดนาที — ข้ามเอกสารล้วน, cache, e2e ใช้ dist เดิม, ประเมิน bun
 
-Status: Review (คัดแยก 2026-11-30: โค้ด merge #30 `8ecfa6f` / #60 `7818f37` · รีวิวอิสระในไฟล์ 2026-10-02, 2026-10-09 · วัดนาทีแล้ว · ขาด: ติ๊ก AC ที่มีหลักฐาน, เจ้าของยืนยันว่า `changes` เป็น required check (D8) · AC "PR โค้ดรันทุก job" เปลี่ยนแล้วโดย E01-S17 รอบ 2)
+Status: Done (M1 sweep 2026-11-30 — AC ครบด้วยหลักฐานบน GitHub: เอกสารล้วนข้าม verify/e2e (#266 run 46383128548), ขั้นแรกแดงขั้นต่อไปไม่รัน (run 46382999717, 43976432914) · CI เขียวบน head #30 `fc3b923` / #60 `23f8dd7` และบน dev (run 46387130223) · รีวิวอิสระที่บันทึกในไฟล์ (devops-ci-engineer 2026-10-02, 2026-10-09) แก้ครบ) · เดิม: Review (คัดแยก 2026-11-30: โค้ด merge #30 `8ecfa6f` / #60 `7818f37` · รีวิวอิสระในไฟล์ 2026-10-02, 2026-10-09 · วัดนาทีแล้ว · ขาด: ติ๊ก AC ที่มีหลักฐาน, เจ้าของยืนยันว่า `changes` เป็น required check (D8) · AC "PR โค้ดรันทุก job" เปลี่ยนแล้วโดย E01-S17 รอบ 2)
 Weight: 0.63
 
 ## Context
@@ -17,8 +17,9 @@ Weight: 0.63
 
 ## Acceptance criteria
 
-- [ ] job `changes` ราคาถูก: PR ที่แก้เฉพาะเอกสาร (`docs/**`, `*.md`) ข้าม verify/e2e แต่ check ที่บังคับยังผ่าน (ไม่ขวาง merge) (NFR-6)
-- [ ] ลำดับ `changes → verify → e2e` ทีละขั้น, ขั้นแรกแดง → ขั้นต่อไปไม่รัน, ทุก job มี `timeout-minutes`
+- [x] job `changes` ราคาถูก: PR ที่แก้เฉพาะเอกสาร (`docs/**`, `*.md`) ข้าม verify/e2e แต่ check ที่บังคับยังผ่าน (ไม่ขวาง merge) (NFR-6) — ✓ `scripts/ci-changes.mjs` + test, `.github/workflows/ci.yml` บน dev f7b42ac; PR เอกสารล้วน #266 (head `f51cc51`) run 46383128548: changes=success, verify=skipped, e2e=skipped แล้ว merge 2026-11-30
+- [x] ลำดับ `changes → verify → e2e` ทีละขั้น, ขั้นแรกแดง → ขั้นต่อไปไม่รัน, ทุก job มี `timeout-minutes` — ✓ `ci.yml` บน dev f7b42ac (`needs: changes`, `needs: verify`, timeout 5/15/15); run 46382999717 (changes=failure → verify, e2e skipped); run 43976432914 push dev `bd18ff3` (verify=failure → e2e skipped)
+  หมายเหตุ M1: ตั้งแต่ E01-S17 รอบ 2 (#103) PR รันแค่ `changes → verify`; e2e รันบน push เข้า dev/main หรือเมื่อติด label `e2e` (`pr-extras.yml`)
 - [x] e2e ใช้ `dist/` ที่ verify build ไว้ (artifact) ไม่ build ซ้ำ
 - [x] cache Playwright browsers ตามเวอร์ชันใน lockfile; รอบที่ cache hit ไม่ดาวน์โหลดใหม่
 - [x] trigger ยังเป็น `push: [dev, main]` + `pull_request` (PR รันครั้งเดียว; merge เข้า dev/main ตรวจซ้ำ)
@@ -31,9 +32,10 @@ Weight: 0.63
 
 ## Test plan
 
-- [ ] PR ทดสอบที่แก้เอกสารล้วน → verify/e2e ถูกข้าม, check เขียว
+- [x] PR ทดสอบที่แก้เอกสารล้วน → verify/e2e ถูกข้าม, check เขียว — ✓ #266 run 46383128548
 - [ ] PR ที่แก้โค้ด → ครบทุก job; ทำให้ typecheck แดงโดยตั้งใจ → e2e ไม่รัน
-- [ ] รันครั้งที่ 2 → log แสดง Playwright cache hit
+  หมายเหตุ M1: PR โค้ดไม่มี e2e แล้ว (E01-S17 รอบ 2); เจตนา "แดงแล้วขั้นต่อไปไม่รัน" เห็นจริงที่ run 43976432914 (verify แดง → e2e skipped)
+- [x] รันครั้งที่ 2 → log แสดง Playwright cache hit — ✓ Dev notes "นาที CI หลังเปลี่ยน": run #211/#208/#205 "Install Playwright browsers" = skipped (cache hit)
 
 ## ต้องให้เจ้าของทำ/อนุมัติ
 
