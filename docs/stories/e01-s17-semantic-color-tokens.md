@@ -1,6 +1,6 @@
 # Story E01-S17: สี 2 ชั้น (palette → semantic token) + เปลี่ยนชุดสีด้วยค่าเดียว
 
-Status: Review (PR #79 merged; AC ตาม D-81 รอเจ้าของตรวจ)
+Status: Review (PR #79 merged (commit `58cb2ca`, tokens ใน `design/tokens.ts`); AC ตาม D-81 รอเจ้าของตรวจ · คัดแยก 2026-11-30 ขาด: รีวิวอิสระ (ส่วน Code review ว่าง) · AC ภาพ "หน้าตาไม่เปลี่ยน" ล้าสมัย เพราะ Phase B ตั้งใจเปลี่ยนหน้าตาและ shell v1 ถูกแทนด้วย v2)
 Weight: 0.63
 
 ## Context

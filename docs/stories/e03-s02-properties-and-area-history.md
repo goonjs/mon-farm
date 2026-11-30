@@ -1,6 +1,6 @@
 # Story E03-S02: สวน (ที่ดิน) พร้อมประวัติพื้นที่
 
-Status: Ready (เจ้าของตกลง AC 2026-10-03)
+Status: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79 (`PropertyRecord`/`AreaEntry`, `src/v2/farm/farms-screens.tsx`) · ขาด: ตรวจ AC ทีละข้อ, ภาพหน้าจอ, รีวิวอิสระระดับสตอรี่)
 Weight: 0.67
 
 ## Context

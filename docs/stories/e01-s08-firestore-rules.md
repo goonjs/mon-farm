@@ -1,6 +1,6 @@
 # Story E01-S08: Firestore — event แก้ไม่ได้ + security rules แยกกลุ่มฟาร์ม
 
-Status: Review (rules and tests built; independent review 2026-10-03; rules released to `(default)` 2026-10-11, D-84)
+Status: Done (rules #35 `9969c27` CI เขียว · รีวิวอิสระ 2026-10-03 · rules released to `(default)` 2026-10-11, D-84 · คัดแยก 2026-11-30: 2 AC ที่เหลือ (push ซ้ำ idempotent) สร้างใน engine ของ E01-S09 — `src/sync/engine.ts` `checkEach`, `src/sync/firestore-remote.test.ts` "re-sending an id the server holds is refused…", `src/sync/engine.test.ts` เคส integrity)
 Weight: 0.63
 
 ## Context
@@ -21,7 +21,7 @@ Weight: 0.63
 - [x] สมาชิกที่ login แล้วสร้าง event ในกลุ่มตัวเองได้; update/delete event ถูกปฏิเสธเสมอ (SYNC-4)
 - [x] ผู้ที่ไม่ใช่สมาชิก หรือไม่ login อ่าน/เขียนกลุ่มนั้นไม่ได้ (ACC-5, NFR-5)
 - [x] rule ตรวจ `actor.userId == request.auth.uid` และ document id ตรงกับ `id` ใน event
-- [ ] client ถือว่า "มีเอกสารนี้อยู่แล้ว **และ canonical JSON เท่ากัน**" = ส่งสำเร็จ (push ซ้ำ idempotent); มีอยู่แต่เนื้อหาต่าง = error ด้านความถูกต้อง ห้ามทับ (architecture §Sync engine)
+- [x] client ถือว่า "มีเอกสารนี้อยู่แล้ว **และ canonical JSON เท่ากัน**" = ส่งสำเร็จ (push ซ้ำ idempotent); มีอยู่แต่เนื้อหาต่าง = error ด้านความถูกต้อง ห้ามทับ (architecture §Sync engine)
 - [x] batch 500 event ที่ทุกตัวเรียก `isMember` ไม่ชนเพดาน 20 access call ของ rules (test บน emulator)
 - [x] rules + index อยู่ใน repo, deploy เข้า database `(default)` ซึ่งใช้เป็น dev ไปก่อน (D-84; ไม่มี database `dev`); prod จริงแยกทีหลัง
 
@@ -32,7 +32,7 @@ Weight: 0.63
 ## Test plan
 
 - [x] rules unit test บน Firestore emulator: สมาชิก / ไม่ใช่สมาชิก / ไม่ login × create / read / update / delete
-- [ ] test create ซ้ำ id เดิม → ปฏิเสธ และ client adapter แปลเป็นสำเร็จ
+- [x] test create ซ้ำ id เดิม → ปฏิเสธ และ client adapter แปลเป็นสำเร็จ
 
 ## ต้องให้เจ้าของทำ/อนุมัติ
 

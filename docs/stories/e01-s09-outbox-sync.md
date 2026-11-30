@@ -1,6 +1,6 @@
 # Story E01-S09: sync อัตโนมัติ — outbox ส่งขึ้น + ดึงลง
 
-Status: Review (built; waiting for the independent review, CI, and the owner's check on the real database)
+Status: Review (merged #95 `b306e37` / #97 `b51c338` · CI เขียว · รีวิวอิสระบน #95 2026-10-11 (แก้แล้ว รีวิวซ้ำ "ready to merge") · คัดแยก 2026-11-30 ขาด: เจ้าของทดสอบบนฐานข้อมูลจริง (= E01-S27), 3 เครื่อง, ปิดแอปกลางคันจริง)
 Weight: 0.63
 
 ## Context
