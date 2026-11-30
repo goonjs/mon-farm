@@ -1,8 +1,8 @@
 # Story E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้
 
-Status: Ready (owner agreed AC 2026-11-30, แดชบอร์ด `answers/s32-ac` 2026-11-30T06:18:34Z: "ก · (แนะนำ) ตกลง AC และม็อกอัพ · Weight แบ่งครึ่งกับ S28: S28 จาก 0.32 เหลือ 0.16, S32 ได้ 0.16" · ที่มา `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)")
+Status: Review (code on `feature/e01-s32-login-localstorage`, 2026-11-30 · รอรีวิวอิสระ + CI) — เดิม: Ready (owner agreed AC 2026-11-30, แดชบอร์ด `answers/s32-ac` 2026-11-30T06:18:34Z: "ก · (แนะนำ) ตกลง AC และม็อกอัพ · Weight แบ่งครึ่งกับ S28: S28 จาก 0.32 เหลือ 0.16, S32 ได้ 0.16" · ที่มา `answers/s28-x2` 2026-11-29T22:46:29Z: "ก · เก็บ login ด้วย · story แยก (แนะนำ)")
 Weight: 0.16 (แบ่งครึ่งจาก E01-S28 ตาม `answers/s32-ac`: E01-S28 0.32 → 0.16 · เส้น Weight ของ S28 แก้บน branch `feature/e01-s28-r3-version-gate`)
-เงื่อนไขไปขั้นถัดไป: E01-S28 รอบสาม merge เข้า dev (LocalStorageStore) → ลีดจ่ายงาน → เทสต์แดงก่อนแล้วโค้ด (→ In Progress) · ใคร: ลีด แล้วทีม dev · รอ: E01-S28 merge
+เงื่อนไขไปขั้นถัดไป: ลีดเปิด PR → รีวิวอิสระ + CI เขียว → merge → เจ้าของทดสอบเข้าสู่ระบบ Google บนเบราว์เซอร์โหมดส่วนตัวที่เปิด IndexedDB ไม่ได้ (→ Done) · ใคร: ลีด ผู้รีวิว แล้วเจ้าของ · รอ: ลีด (เปิด PR)
 
 ## Context
 
@@ -61,9 +61,11 @@ _Tests below are written to fail first (TDD), then implemented to green._
 
 ## Verification
 
-- [ ] Sandbox run performed:
-- [ ] Screenshots (UI stories only) — golden path:
-- [ ] Screenshots (UI stories only) — edge cases:
+- [x] Sandbox run performed: vitest `src/store/account-local.test.ts` (LS-1..LS-8) · build เว็บจริง + Playwright phone-portrait ทั้งชุด 298 ผ่าน 5 ข้าม · e2e ใหม่ใน `e2e/v2-store.spec.ts` (ไฟล์ที่ CI รันอยู่แล้ว)
+- [x] Screenshots — ทุกภาพจาก Playwright script ที่ 390×844 · `docs/ux/screenshots/e01-s32/build/`: C `c-home-no-warning.png` · D `d-home-after-reload-offline.png` · E `e-no-storage.png`
+  · วางคู่ mockup: `build/pair-<จอ>.png` · ต่างจาก mockup: ป้ายหัวจอ "ไม่มีเน็ต" ใน D เป็นป้ายซิงก์เดิมของแอป ไม่อยู่ในงานนี้ ·
+  จอ E: แถบเตือนเหมือน mockup แต่ script อยู่บนหน้าเข้าสู่ระบบ เพราะเข้าสู่ระบบ Google จริงไม่ได้ใน script (mockup E = หลังเข้าสู่ระบบแล้ว)
+- [ ] เจ้าของทดสอบ (script ทำไม่ได้): เข้าสู่ระบบ Google บนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้ (เช่น โหมดส่วนตัวบางตัว) → โหลดหน้าใหม่ → ยังอยู่หน้าแรกของกลุ่ม ไม่มีแถบเตือน
 
 ## Dev notes
 
@@ -73,6 +75,9 @@ _Tests below are written to fail first (TDD), then implemented to green._
   (guard `device-settings-guard.test.ts` อนุญาต localStorage ใน `store/*.web.ts` อยู่แล้ว — ตรวจแล้วบน branch S28 `fe61d08`)
 - ข้อมูลใน localStorage: `userId`, ชื่อ, identity (provider + subject), รายการกลุ่ม, งาน `create_group` — ไม่มี token (Firebase Auth เก็บของมันเอง)
 - อาจเป็น PR critical: แตะที่เก็บข้อมูล sync ของบัญชี (`pendingOps`) — ผู้รีวิวตัดสินตามรายการใน `AGENTS.md`
+- 2026-11-30 (ทีม dev 4) โค้ด: `LocalStorageAccountStore` ใน `src/store/account.web.ts` (key `mon-farm:account`, JSON เดียว `{session, memberships, pendingOps}`, อ่าน-เขียนในขั้นเดียว)
+  · `WebAccountStore.pick()`: IndexedDB → localStorage (ทดลองเขียนก่อน) → หน่วยความจำ + เตือน · เขียนล้ม: sign-in เก็บในแท็บ + เตือน, กลุ่ม = ไม่สำเร็จ · JSON เสีย = อ่านไม่ได้ (โยน error) ไม่เขียนทับ
+  · ไม่เปลี่ยน schema ของ event log หรือ Firestore · แตะที่เก็บบัญชีและงาน `create_group` ที่รอส่ง (sync) — ผู้รีวิวตัดสินว่า critical หรือไม่
 
 ## Code review
 
