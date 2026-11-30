@@ -18,6 +18,7 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { farmSection, SALE_START, saleHref, sectionHref } from './routes';
 import { useMaster, useMounted } from './farm/pieces';
 import { AppUpdateRow } from './app-update';
+import { HelpAsk } from './help-ask';
 import { HomeCover } from './home-cover';
 import { KnowRow, useSaleLineText } from './know-row';
 import { ORDER_NEW, orderHref } from './money/order-routes';
@@ -59,6 +60,7 @@ import {
   FarmMateArt,
   GearIcon,
   IconTile,
+  ListIcon,
   MenuItem,
   MenuSection,
   PersonIcon,
@@ -306,6 +308,8 @@ export function V2Home() {
             href={'/v2/expense/new' as Href}
           />
         </View>
+        {/* E01-S29 TU-8: asked once, after the first farm group on this device (mockup flow-tutorial screen 1). */}
+        <HelpAsk />
 
         <Heading hint={msg('home.importantFirst')}>{msg('v2.toKnow')}</Heading>
         <View testID="home-to-know" style={{ ...cardStyle(t), paddingHorizontal: t.space.md, paddingVertical: t.space.xs }}>
@@ -421,6 +425,10 @@ function HomeMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           [SpeakerIcon, msg('menu.factSound')],
         ])}
         {item('sync', 'neutral', () => <FarmMateArt id="system.sync" />)}
+      </MenuSection>
+      {/* E01-S29 TU-8, T-X1 ก: a section of its own at the end, apart from the group's data and this device. */}
+      <MenuSection title={msg('help.section')}>
+        {item('help', 'action', () => <FarmMateArt id="nav.help" />, [[ListIcon, msg('help.sub')]])}
       </MenuSection>
     </Drawer>
   );

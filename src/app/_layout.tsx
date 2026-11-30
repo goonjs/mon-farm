@@ -7,6 +7,7 @@ import { ThemeProvider } from '../theme';
 import { FaviconOnStart } from '../ui/favicon/FaviconCard';
 import { AccountGate } from '../v2/account/account-gate';
 import { JustUpdated } from '../v2/app-update';
+import { KeepHelpOffline } from '../v2/help-offline';
 import { StorageWarning } from '../v2/storage-warning';
 
 /**
@@ -29,6 +30,8 @@ export default function RootLayout() {
         <SpeechProvider initial>
           <View style={{ flex: 1 }}>
             <FaviconOnStart />
+            {/* E01-S29 TU-1: the วิธีใช้ pictures kept for offline on the web, before anyone opens the page. */}
+            <KeepHelpOffline />
             {/* Inside the gate: it is held back over "cannot read the device" (lead review, 2026-11-08). */}
             <AccountGate banner={<StorageWarning />}>
               <Stack screenOptions={{ headerShown: false, animation: 'none' }} />

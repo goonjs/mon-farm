@@ -6,7 +6,8 @@ import { FIXTURE_GROUP_ID, LogBuilder, readyPile, setUpSale } from '../src/core/
 import type { FinanceEvent } from '../src/core/finance/types';
 import type { BuiltinRole, MasterPayload } from '../src/core/types';
 import { evidence, seedEvents, seedFinance, seedMaster, splashEvidence, watchSplash } from './fixtures';
-import { textFit } from './text-fit';
+import { smallTargets, textFit } from './text-fit';
+import { signedIn } from './session';
 
 /**
  * The splash and the v2 home as drawn (e03-v2-splash-home): flow-v1 screens
@@ -257,5 +258,201 @@ test.describe('E15-S08 · the unclosed-sale row while clearing', () => {
     await expect(row).toContainText('เคลียร์เงินอยู่ · จ่ายให้ครบแล้วกดปิดการขาย');
     await expect(row).not.toContainText('ชั่งอยู่');
     expect(errors).toEqual([]);
+  });
+});
+
+// ── E01-S29 สอนใช้แอป (mockup docs/ux/mockups/flow-tutorial.html) ─────────────
+//
+// - TU-1: a fresh browser that never opened "วิธีใช้" goes offline, reloads, and every picture of the page
+//   still loads — the app hands the pictures to the service worker when it first opens, not when read.
+// - TU-2, TU-8: the one-time "ดูวิธีใช้ไหม" on the home, and the ☰ row; evidence beside the mockup.
+// - TU-6: nothing cut and every target ≥ 48 at 320/360 × S/M/L, light and dark.
+// - `HELP_PICTURES=1`: walks a real sale and writes the five pictures into assets/help/ (TU-11: the pictures
+//   are screenshots of the real build). Run it again whenever those sale screens change.
+
+const HELP_SHOTS = 'docs/ux/screenshots/e01-s29';
+const helpOn = (page: Page) => (id: string) => page.getByTestId(id).filter({ visible: true });
+
+const HELP_FARM: MasterPayload[] = [
+  person('red', 'แดง', ['tapper']),
+  person('mgr', 'อ.สมหวัง', ['manager']),
+  { t: 'buyer_added', buyerId: 'buyer-a', name: 'คนรับซื้อยาง ก' },
+  { t: 'property_added', propertyId: 'fa', name: 'จันทเขลม', crop: 'rubber' },
+  { t: 'point_added', pointId: 'a1', propertyId: 'fa', name: 'จุด 1' },
+  { t: 'tapper_assigned', assignmentId: 's1', pointId: 'a1', tapperId: 'red' },
+];
+
+async function helpHold(page: Page, id = 'hold') {
+  const box = (await helpOn(page)(id).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1_000);
+  await page.mouse.up();
+}
+
+/** Every visible <img> has loaded (a broken or missing picture has no natural width). */
+const picturesLoaded = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll('img')].filter((i) => i.offsetParent !== null).map((i) => i.complete && i.naturalWidth > 0));
+
+/** URLs the service worker keeps under /assets/help/. */
+const keptHelpPictures = (page: Page) =>
+  page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => r.url)))).flat().filter((u) => u.includes('/help/')).length);
+
+test.describe('E01-S29 วิธีใช้', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('TU-1: a browser that never opened วิธีใช้ has every picture offline after a reload', async ({ page, context }) => {
+    const failed: string[] = [];
+    page.on('requestfailed', (r) => failed.push(r.url()));
+    await page.goto('/v2/');
+    await expect(helpOn(page)('v2-home')).toBeVisible();
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    });
+    // Handed to the worker at start, with nobody opening the page.
+    await expect.poll(() => keptHelpPictures(page)).toBe(5);
+    await context.setOffline(true);
+    await page.reload();
+    await helpOn(page)('open-menu').click();
+    await helpOn(page)('nav-help').click();
+    await expect(helpOn(page)('help')).toBeVisible();
+    for (let i = 1; i <= 5; i++) {
+      await helpOn(page)(`help-topic-${i}`).click();
+      await expect(helpOn(page)(`help-picture-${i}`)).toBeVisible();
+      await expect.poll(() => picturesLoaded(page)).toEqual([true]);
+    }
+    expect(failed.filter((u) => u.includes('/help/'))).toEqual([]);
+  });
+
+  test('TU-2, TU-8: asked once on the home; ดู opens วิธีใช้; then never again; the ☰ row', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem('mon-farm:help-ask', 'ask');
+        sessionStorage.setItem('seeded', '1');
+      }
+    });
+    await page.goto('/v2/');
+    await expect(helpOn(page)('help-ask')).toBeVisible();
+    await evidence(page, `${HELP_SHOTS}/1-home-ask-360.png`);
+    await helpOn(page)('help-ask-view').click();
+    await expect(helpOn(page)('help')).toBeVisible();
+    await evidence(page, `${HELP_SHOTS}/3-help-360.png`);
+    await helpOn(page)('help-topic-2').click();
+    await expect(helpOn(page)('help-picture-2')).toBeVisible();
+    await expect.poll(() => picturesLoaded(page)).toEqual([true]);
+    // A tall phone, as the mockup draws screen 4, so the whole open topic shows in one picture.
+    await page.setViewportSize({ width: 360, height: 1100 });
+    await evidence(page, `${HELP_SHOTS}/4-help-open-360.png`);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await helpOn(page)('v2-back').click();
+    // Answered: the home does not ask again, even after a reload.
+    await page.reload();
+    await expect(helpOn(page)('v2-home')).toBeVisible();
+    await expect(helpOn(page)('help-ask')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('mon-farm:help-ask'))).toBe('view');
+    await helpOn(page)('open-menu').click();
+    await helpOn(page)('nav-help').scrollIntoViewIfNeeded();
+    await expect(helpOn(page)('nav-help')).toBeInViewport();
+    await evidence(page, `${HELP_SHOTS}/2-menu-360.png`);
+  });
+
+  for (const width of [320, 360]) {
+    for (const size of ['s', 'm', 'l'] as const) {
+      for (const scheme of ['light', 'dark'] as const) {
+        test(`TU-6: nothing cut, targets ≥ 48 — ${width} px, text ${size.toUpperCase()}, ${scheme}`, async ({ page }) => {
+          // Every case is checked; pictures are kept for the smallest phone at L and the common phone at M.
+          const keep = (width === 320 && size === 'l') || (width === 360 && size === 'm');
+          const shot = (name: string) => (keep ? evidence(page, `${HELP_SHOTS}/${name}-${width}-${size}-${scheme}.png`) : Promise.resolve());
+          await page.setViewportSize({ width, height: 740 });
+          await page.addInitScript((s) => {
+            localStorage.setItem('mon-farm:text-size', s);
+            localStorage.setItem('mon-farm:help-ask', 'ask');
+          }, size);
+          // The screen theme lives in memory (เครื่องนี้ → ธีมหน้าจอ): set it there, then move inside the app only.
+          await page.goto('/v2/device');
+          await helpOn(page)(`device-theme-${scheme}`).click();
+          await helpOn(page)('v2-back').click();
+          await expect(helpOn(page)('help-ask')).toBeVisible();
+          expect(await textFit(page)).toEqual([]);
+          expect((await smallTargets(page)).filter((t) => t.startsWith('help-'))).toEqual([]);
+          await shot('home-ask');
+          await helpOn(page)('open-menu').click();
+          await helpOn(page)('nav-help').scrollIntoViewIfNeeded();
+          expect(await textFit(page)).toEqual([]);
+          await shot('menu');
+          await helpOn(page)('nav-help').click();
+          for (let i = 1; i <= 5; i++) {
+            await helpOn(page)(`help-topic-${i}`).click();
+            await expect(helpOn(page)(`help-picture-${i}`)).toBeVisible();
+            expect(await textFit(page), `topic ${i}`).toEqual([]);
+            expect(await smallTargets(page)).toEqual([]);
+            // The picture fits inside the screen.
+            const pic = (await helpOn(page)(`help-picture-${i}`).boundingBox())!;
+            expect(pic.x).toBeGreaterThanOrEqual(0);
+            expect(pic.x + pic.width).toBeLessThanOrEqual(width);
+          }
+          await helpOn(page)('help-topic-2').click();
+          await helpOn(page)('help-picture-2').scrollIntoViewIfNeeded();
+          await shot('help-open');
+        });
+      }
+    }
+  }
+
+  test.describe('help pictures from the real app (HELP_PICTURES=1)', () => {
+    test.skip(process.env.HELP_PICTURES !== '1', 'writes assets/help/; run on purpose when the sale screens change');
+    // 1.5× keeps the five pictures small in the app (about 75 kB each) and still sharp on a phone.
+    test.use({ account: signedIn, viewport: { width: 360, height: 740 }, deviceScaleFactor: 1.5 });
+
+    test('walk a sale and keep five pictures', async ({ page, context }) => {
+      test.setTimeout(90_000);
+      const id = helpOn(page);
+      const out = (n: string) => `assets/help/${n}.png`;
+      await seedMaster(page, HELP_FARM);
+      await page.evaluate(() => localStorage.setItem('mon-farm:hold-ms', '500'));
+      await page.goto('/v2');
+      await context.setOffline(true);
+
+      await id('home-sale-start').click();
+      await expect(id('sale-start')).toBeVisible();
+      await id('start-buyer').click();
+      await id('start-buyer-buyer-a').click();
+      await page.screenshot({ path: out('1-start') });
+      await id('start-next').click();
+      await id('pick-farm-fa').click();
+      await id('pick-point-a1').click();
+      await id('start-weigh').click();
+
+      await expect(id('counter')).toBeVisible();
+      for (let i = 0; i < 3; i++) await helpHold(page);
+      await expect(id('current-no')).toHaveText(/เข่งถัดไป 4$/);
+      await page.screenshot({ path: out('2-counter') });
+
+      await id('tool-short').click();
+      await expect(id('short-sheet')).toBeVisible();
+      await page.screenshot({ path: out('3-short') });
+      await id('short-cancel').click();
+
+      await helpHold(page, 'tool-undo');
+      await expect(id('current-no')).toHaveText(/เข่งถัดไป 3$/);
+      await page.screenshot({ path: out('4-undo') });
+      await helpHold(page);
+
+      await id('counter-menu').click();
+      await id('menu-finish').click();
+      await id('check-price').click();
+      for (const k of '50') await id(`check-price-pad-key-${k}`).click();
+      await id('check-price-done').click();
+      await id('check-price-save').click();
+      await id('check-match').click();
+      await id('to-settlement').click();
+      await expect(id('co-summary')).toBeVisible();
+      await id('co-debt-none').click();
+      await id('co-owed-none').click();
+      await id('co-confirm').click();
+      await expect(id('payment')).toBeVisible();
+      await page.screenshot({ path: out('5-payment') });
+    });
   });
 });
