@@ -49,8 +49,8 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 - [E02-S01: Google Login + ใช้ออฟไลน์ต่อได้หลัง login](e02-s01-google-login.md) (Review — ส่วนเว็บใน #92 · Android รอ E01-S06)
 - ~~[E02-S02: สร้างกลุ่มฟาร์ม + กลุ่มเดียวเข้าเลย](e02-s02-create-farm-group.md)~~ (Superseded — แทนด้วย E02 v2 / #92)
-- [E02-S03: เชิญเจ้าของร่วม → ตอบรับ](e02-s03-invite-and-accept.md) (Ready)
-- [E02-S04: เลือก/สลับกลุ่มฟาร์ม + ออกจากกลุ่ม](e02-s04-pick-switch-leave-group.md) (Ready)
+- [E02-S03: เชิญเจ้าของร่วม → ตอบรับ](e02-s03-invite-and-accept.md) (Ready · spec 2026-11-30: เทสต์ต่อ AC + mockup `e02-spec.html` · ยังไม่สร้าง · deploy functions รอเจ้าของตอบ Q-E02-1 Blaze)
+- [E02-S04: เลือก/สลับกลุ่มฟาร์ม + ออกจากกลุ่ม](e02-s04-pick-switch-leave-group.md) (Ready · spec 2026-11-30: เทสต์ต่อ AC + mockup `e02-spec.html` · ยังไม่สร้าง · ไม่ต้องรอ S03)
 - [E02-S05: เข้าบัญชีเดิมบนเครื่องใหม่ → ดึงกลุ่มฟาร์มเดิมจากเซิร์ฟเวอร์](e02-s05-restore-groups-on-sign-in.md) (Done — merged #99)
 - [E02 v2: Google login + กลุ่มฟาร์มบน v2 shell (rework ของ S01+S02)](e02-v2-login-groups.md) (Review — merged #92 · รอบันทึก login จริง 2 เครื่อง (E01-S27))
 

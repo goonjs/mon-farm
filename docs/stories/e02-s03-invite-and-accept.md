@@ -1,7 +1,8 @@
 # Story E02-S03: เชิญเจ้าของร่วม → ตอบรับ
 
-Status: Ready
+Status: Ready (เดิม · คำตอบเจ้าของ 2026-10-03 อยู่ใน §คำถามเจ้าของ — คำ AC ไม่ได้แก้ · E02 spec 2026-11-30: เพิ่ม id + เทสต์ต่อ AC, หมายเหตุ M, mockup `docs/ux/mockups/e02-spec.html` §I · ยังไม่ได้สร้าง: ไม่มี `functions/`, ปุ่มเข้าร่วมด้วยรหัสยังกดไม่ได้ · deploy functions ติด Blaze — รอเจ้าของตอบ Q-E02-1)
 Weight: 2 (เดิม 1.67 · ได้คืนจาก E02-S02 2026-11-30)
+เงื่อนไขไปขั้นถัดไป: Ready → In Progress: ลีดจัดคิวให้ทีม dev เริ่ม TDD บน Functions emulator (ไม่ต้องรอ Blaze) · ใคร: ทีม dev · รอ: ลีด · ไป Done ได้เมื่อ functions deploy จริงแล้ว — รอเจ้าของตอบ Q-E02-1 (อัปเกรด Blaze) และอนุมัติ dependency `firebase-functions`/`firebase-admin`
 
 ## Context
 
@@ -17,15 +18,27 @@ Weight: 2 (เดิม 1.67 · ได้คืนจาก E02-S02 2026-11-30)
 
 ## Acceptance criteria
 
-- [ ] สมาชิกสร้างรหัสเชิญ 6 หลักได้ แสดงรหัส + วันหมดอายุ พร้อมคัดลอก/แชร์ (เช่น ทาง LINE) (ACC-2, D-25)
-- [ ] รหัสหมดอายุใน 7 วัน และใช้ได้ครั้งเดียว (D-25)
-- [ ] ผู้ถูกเชิญ login แล้วพิมพ์รหัส → เป็นสมาชิก `role: 'owner'` (ACC-4)
-- [ ] รหัสผิด / หมดอายุ / ใช้แล้ว / เป็นสมาชิกอยู่แล้ว / ลองผิดเกิน 5 ครั้งต่อชั่วโมง → ข้อความไทยบอกเหตุ และเข้ากลุ่มไม่ได้
-- [ ] สร้างและตรวจรหัสผ่าน Cloud Functions `createInvite` / `acceptInvite` (D-31; architecture §Backend API) — client อ่าน/เขียน `invites` ไม่ได้
-- [ ] ไม่จำกัดจำนวนเจ้าของในกลุ่ม (คาดว่า 3 คน แต่ไม่บังคับ) (ACC-4)
-- [ ] หลังตอบรับและ sync ผู้ถูกเชิญเห็นข้อมูลกลุ่มเดียวกับเจ้าของคนอื่น (SYNC-4)
-- [ ] คนที่ไม่ได้รับเชิญเข้ากลุ่มเองไม่ได้ — บังคับที่ rules (ACC-5, NFR-5)
-- [ ] ข้อความเชิญ/ตอบรับเป็นภาษาไทย
+- [ ] **INV-1** สมาชิกสร้างรหัสเชิญ 6 หลักได้ แสดงรหัส + วันหมดอายุ พร้อมคัดลอก/แชร์ (เช่น ทาง LINE) (ACC-2, D-25) — เทสต์: vitest `functions/src/invite.test.ts` (createInvite: 6 หลัก, `expiresAt` = เวลาสร้าง + 7 วัน, ไม่ชนรหัสที่ยังใช้ได้, ผู้เรียกไม่ใช่สมาชิก → ปฏิเสธ) · jest `src/v2/account/invite-screen.test.tsx` (แสดงรหัส + วันหมดอายุไทย, คัดลอก → "คัดลอกแล้ว", แชร์เรียก Share API ด้วยข้อความตาม flow §4.2) · Playwright `e2e/invite-emulator.spec.ts` + ภาพจาก script เทียบ mockup I1 — การเปิด LINE จริงจากตัวแชร์ = เจ้าของตรวจบนเครื่อง (ต้องใช้ Android จริง)
+- [ ] **INV-2** รหัสหมดอายุใน 7 วัน และใช้ได้ครั้งเดียว (D-25) — เทสต์: vitest `functions/src/invite.test.ts` บน Functions + Firestore emulator ด้วยนาฬิกาที่ฉีดได้: 7 วันลบ 1 วินาที → เข้าได้; 7 วันบวก 1 วินาที → `expired`; ใช้ครั้งที่สอง → `used`
+- [ ] **INV-3** ผู้ถูกเชิญ login แล้วพิมพ์รหัส → เป็นสมาชิก `role: 'owner'` (ACC-4) — เทสต์: vitest `functions/src/invite.test.ts` (acceptInvite สร้าง `members/{uid}` `role: 'owner'` + `memberCount + 1` + `usedBy` ใน transaction เดียว) · jest `src/v2/account/join-screen.test.tsx` (ใส่ 6 ตัวด้วยแป้นของแอป/วางรหัส → เรียก acceptInvite → เก็บ membership ในเครื่อง → เข้ากลุ่ม) · ภาพ I3, I4, I6
+- [ ] **INV-4** รหัสผิด / หมดอายุ / ใช้แล้ว / เป็นสมาชิกอยู่แล้ว / ลองผิดเกิน 5 ครั้งต่อชั่วโมง → ข้อความไทยบอกเหตุ และเข้ากลุ่มไม่ได้ — เทสต์: vitest `functions/src/invite.test.ts` (คืน `not-found` / `expired` / `used` / `already-member` / `too-many-attempts` หลังผิดครั้งที่ 5 ในชั่วโมง + เพดานรวมทั้งระบบ, ทุกกรณีไม่สร้าง member) · jest `src/v2/account/join-screen.test.tsx` (แต่ละรหัส error → ข้อความไทยตามตาราง flow §4.3 + ออฟไลน์) · ภาพ I5
+- [ ] **INV-5** สร้างและตรวจรหัสผ่าน Cloud Functions `createInvite` / `acceptInvite` (D-31; architecture §Backend API) — client อ่าน/เขียน `invites` ไม่ได้ — เทสต์: rules `firestore/rules.test.ts` "invites and inviteAttempts are closed to clients" (มีแล้ว, ผ่านบน emulator) · vitest `functions/src/invite.test.ts` (เรียกผ่าน callable เท่านั้น)
+- [ ] **INV-6** ไม่จำกัดจำนวนเจ้าของในกลุ่ม (คาดว่า 3 คน แต่ไม่บังคับ) (ACC-4) — เทสต์: vitest `functions/src/invite.test.ts` (คนที่ 4 และ 5 เข้าได้, `memberCount` 5) · jest: ไม่มีข้อความ "กลุ่มเต็ม"
+- [ ] **INV-7** หลังตอบรับและ sync ผู้ถูกเชิญเห็นข้อมูลกลุ่มเดียวกับเจ้าของคนอื่น (SYNC-4) — เทสต์: Playwright `e2e/invite-emulator.spec.ts` (แบบ `e2e/sync-emulator.spec.ts`, Auth + Firestore + Functions emulator): ผู้ใช้ A สร้างกลุ่ม + การขาย → เชิญ → ผู้ใช้ B ใส่รหัส → B เห็นการขายเดียวกัน; ภาพจาก script
+- [ ] **INV-8** คนที่ไม่ได้รับเชิญเข้ากลุ่มเองไม่ได้ — บังคับที่ rules (ACC-5, NFR-5) — เทสต์: rules `firestore/rules.test.ts` "joining and promotion" (มีแล้ว: เพิ่มตัวเองไม่ได้ · เพิ่มตัวเอง + เพิ่ม memberCount ใน batch เดียวไม่ได้ · เลื่อนตัวเองไม่ได้)
+- [ ] **INV-9** ข้อความเชิญ/ตอบรับเป็นภาษาไทย — เทสต์: jest `invite-screen.test.tsx` + `join-screen.test.tsx` ตรวจข้อความไทยจาก `src/i18n/messages.ts` · ภาพ I1–I6 จาก script
+
+### หมายเหตุ M (E02 spec 2026-11-30 — เทียบกับแอปจริงบน `dev` `e8079bc`; ไม่แก้คำ AC)
+
+- **M1 สิ่งที่มีแล้ว:** rules ปิด `invites` / `inviteAttempts` และกันคนนอกเพิ่มตัวเอง (`firestore.rules` บรรทัด 57–68, 81–82; เทสต์ใน `firestore/rules.test.ts`) · หน้าเริ่มใช้งานมีแถว "เข้าร่วมด้วยรหัสเชิญ" แต่กดไม่ได้ ("เปิดให้ใช้เร็ว ๆ นี้", `src/v2/account/group-start-screen.tsx`; ภาพ `docs/ux/screenshots/v2/e02-spec/before/01-group-start-join-disabled.png`) · การเก็บกลุ่มที่ได้จากเซิร์ฟเวอร์ลงเครื่อง (`AccountStore.saveMemberships`, E02-S05) และการดึงข้อมูลกลุ่มครั้งแรก (`src/sync/first-pull.ts`) ใช้ต่อได้หลังตอบรับ
+- **M2 สิ่งที่ยังไม่มี:** โฟลเดอร์ `functions/` (createInvite / acceptInvite), หน้าเชิญ, หน้าใส่รหัส, ทางเข้าจากเมนู ☰ — mockup `docs/ux/mockups/e02-spec.html` §ทางเข้า + §I (ภาพ `docs/ux/screenshots/v2/e02-spec/mockup/pG1.png`, `pG2.png`, `pI1.png`…`pI6.png`)
+- **M3 ทางเข้า — ทีมเลือก (ตาม `flow-farm-v1.1.0.html` หน้า 1 ที่เมนู ☰ มีการ์ด "กลุ่มฟาร์ม" บนสุด และคำตอบเจ้าของ ?2 ใน E02-S04 "ปุ่มเมนู ☰"):** v2 ไม่มีหน้า "ตั้งค่า" แยก flow §4.1 "ตั้งค่า ▸ กลุ่มฟาร์ม" จึงเป็น เมนู ☰ ▸ การ์ดกลุ่มฟาร์ม ▸ หน้า "กลุ่มฟาร์ม" (แถว เชิญเจ้าของร่วม › · เข้าร่วมกลุ่มอื่นด้วยรหัส ›) — ทั้งแถวแตะได้ ไม่มีปุ่มคำในวงกลม (AGENTS.md 2026-11-06)
+- **M4 role — v2 ต่างจาก AC:** `src/core/group.ts` มี `Role = 'owner' | 'member'` พร้อมคอมเมนต์ "`member` joins through an invite" และ rules test ใช้ `member` เป็นข้อมูลตั้งต้น · AC INV-3 + ACC-4 ชนะ: acceptInvite เขียน `role: 'owner'` เสมอ; ทีม dev แก้คอมเมนต์นั้นตอนสร้าง (ทีมเลือก ตาม ACC-4 "เป็น `owner` เสมอใน V1")
+- **M5 ใส่รหัส — ทีมเลือก (ตาม E01-S20 แป้นตัวเลขของแอป + flow §4.3):** 6 ช่อง ใส่ด้วยแป้นของแอป ไม่ใช้คีย์บอร์ดของเครื่อง; "วาง" ตัดช่องว่าง/ขีดออก; ปุ่มกดไม่ได้จนครบ 6 ตัว และบอกในปุ่ม ("ใส่รหัสให้ครบ 6 ตัว") แทนประโยคเตือน (กฎ summary-lines ข้อ 3)
+- **M6 คนใหม่ยังไม่มีกลุ่ม — ทีมเลือก (ตาม persona: คนที่ 2–3 ของครอบครัวมาทางรหัสเชิญ):** หน้าเริ่มใช้งานเรียง "มีรหัสเชิญ 6 หลัก" ก่อน "สร้างกลุ่มฟาร์มใหม่" (ภาพ I3) กันการสร้างกลุ่มที่สองโดยไม่ตั้งใจ
+- **M7 ข้อเสนอเดิมใน flow §8 — ทีมเลือก ไม่ถามเจ้าของ:** P2 (กลุ่มที่สร้างตอนออฟไลน์ยังส่งไม่ขึ้น → ข้อความ "กลุ่มนี้ยังส่งขึ้นไม่เสร็จ ต่อเน็ตรอสักครู่แล้วลองอีกครั้ง") นับเป็นข้อความไทยบอกเหตุของ INV-1 ไม่ใช่ AC ใหม่; P4 ข้อความแชร์มีที่อยู่เว็บของแอปที่เปิดอยู่ (ชื่อแอปยังไม่ตั้ง จึงใช้ "แอปสวนยาง"); Q2 (ดู/ยกเลิกรหัสเดิม) ไม่ทำใน MVP — สร้างรหัสใหม่ได้เสมอ (ตาม flow ★ และ YAGNI)
+- **M8 Blaze — ติดเรื่องเงิน (ถามเจ้าของ Q-E02-1):** Cloud Functions ต้องใช้แผน Blaze; แผนยังไม่อัปเกรด (PRD D-48, D-84) และเจ้าของตอบเรื่อง Blaze ล่าสุด "ข · ยังไม่ เน้น data" (2026-11-21/22, อ้างใน `e01-s28-finance-sync.md`) · ทีมเลือก: สร้างและเทสต์ทั้งหมดบน emulator ได้เลย ส่วน deploy และ INV-7 บนเซิร์ฟเวอร์จริงรอคำตอบ · การเพิ่ม `functions` emulator ใน `firebase.e2e.json` และ CI เป็น path critical ตามกฎ merge
+- **M9 ไม่ได้ตรวจ:** ว่า Cloud Functions รองรับ asia-southeast3 (D-48 "ยังไม่ได้ตรวจ"); การ login Google จริงสองบัญชี (ต้องใช้บัญชีจริง — เจ้าของตรวจบนเครื่อง ถ้าต้องการ)
 
 ## Offline / sync behavior
 
