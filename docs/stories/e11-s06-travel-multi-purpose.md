@@ -1,6 +1,6 @@
 # Story E11-S06: การเดินทางหลายวัตถุประสงค์
 
-Status: Draft
+Status: Draft · M3 2026-11-30: เสนอ หลัง 1.0 (Weight 0) — ทริปลงเป็นค่าใช้จ่าย "เดินทาง" ธรรมดาได้แล้ว; ฟอร์มทริปบน dev เป็นช่องพิมพ์คั่นจุลภาค ยาว 1.55 จอ ภาพ docs/ux/screenshots/v2/m3/before/e11-s06-trip-form.png — รอเจ้าของตอบ `m3-scope` (ยังไม่เปลี่ยน Weight)
 Weight: 0.53
 
 ## Context
