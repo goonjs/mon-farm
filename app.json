@@ -2,7 +2,7 @@
   "expo": {
     "name": "mon-farm",
     "slug": "mon-farm",
-    "version": "0.3.36",
+    "version": "0.3.37",
     "icon": "./assets/images/icon.png",
     "scheme": "monfarm",
     "userInterfaceStyle": "light",
