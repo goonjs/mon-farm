@@ -10,6 +10,7 @@ import { projectFinance } from '../core/finance/ledger';
 import type { ExpenseFields, FinanceEvent } from '../core/finance/types';
 import { FARM_FUNDS } from '../core/finance/types';
 import { financeStore as mockFinance } from '../store/finance';
+import { peopleStore as mockPeople } from '../store/people';
 import { todayIso } from '../core/finance/money';
 import { dayAfter } from '../core/master';
 import { dayCell, pickDate } from '../test/pick-date';
@@ -228,19 +229,69 @@ describe('v2 expense form (E11-S01, E11-S02 · D-82)', () => {
     expect(screen.getByTestId('expense-cat-more')).toBeTruthy();
   });
 
-  it('worker aid: the kind is F (pick one, switches at once), the worker is I (E01-S25 CT-6, CT-12)', async () => {
+  it('worker aid: the kind is A (pick one, switches at once), the worker is A (E01-S25 CT-6, CT-12 · E11-S05 AID-1, pC1)', async () => {
     wrap(<ExpenseScreen />);
     await flush();
     fireEvent.press(screen.getByTestId('expense-cat-more'));
     fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
     await flush();
-    for (const k of ['accident', 'general', 'food', 'other']) expectChoiceTile(screen.getByTestId(`aid-kind-${k}`), 'check');
+    // pC1: plain tiles, no tick box, so they no longer read as "tick several".
+    for (const k of ['accident', 'general', 'food', 'other']) {
+      const tile = screen.getByTestId(`aid-kind-${k}`);
+      expectChoiceTile(tile, 'fill');
+      // A tick-box or ring tile starts its content at the left (choice-shape.ts); pC1 is centred text only.
+      expect(Object.assign({}, ...[tile.props.style].flat(Infinity).filter(Boolean)).justifyContent).not.toBe('flex-start');
+    }
+    expect(screen.getByTestId('aid-kind-accident')).toHaveTextContent('อุบัติเหตุ');
+    expect(screen.getByTestId('aid-kind-general')).toHaveTextContent('ช่วยทั่วไป');
+    expect(screen.getByTestId('aid-kind-food')).toHaveTextContent('อาหาร / ของ');
     fireEvent.press(screen.getByTestId('aid-kind-food'));
     fireEvent.press(screen.getByTestId('aid-kind-other'));
     expect(screen.getByTestId('aid-kind-other').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('aid-kind-food').props.accessibilityState).toMatchObject({ selected: false });
-    expectChoiceTile(screen.getByTestId(`aid-worker-${FARM_FUNDS}`), 'mark');
     expectChoiceTile(screen.getByTestId('aid-worker-add'), 'add');
+  });
+
+  it('worker aid "ให้ใคร": workers and tappers only, never เงินสวน (AID-1)', async () => {
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    const nat = await mockPeople.create('นัด', ['worker']);
+    const boss = await mockPeople.create('อาจารย์สมหวัง', ['owner']);
+    wrap(<ExpenseScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    const section = screen.getByTestId('aid-section');
+    expect(section).toHaveTextContent(/ให้ใคร/);
+    expect(section).toHaveTextContent(/เรื่องอะไร/);
+    expect(screen.queryByTestId(`aid-worker-${FARM_FUNDS}`)).toBeNull();
+    expect(within(section).queryByText('เงินสวน')).toBeNull();
+    expect(screen.queryByTestId(`aid-worker-${boss.id}`)).toBeNull();
+    for (const p of [daeng, nat]) {
+      const tile = screen.getByTestId(`aid-worker-${p.id}`);
+      expectChoiceTile(tile, 'fill');
+      expect(Object.assign({}, ...[tile.props.style].flat(Infinity).filter(Boolean)).justifyContent).not.toBe('flex-start');
+    }
+    // AID-5: always a gift; a loan goes to the worker debt book, so no loan choice here.
+    expect(within(section).queryByText(/ยืม/)).toBeNull();
+    expect(section).toHaveTextContent(/ให้เปล่า/);
+    for (const p of [daeng, nat, boss]) await mockPeople.remove(p.id);
+  });
+
+  it('worker aid: a person added from "ให้ใคร" is a worker and is picked (AID-1)', async () => {
+    wrap(<ExpenseScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    fireEvent.press(screen.getByTestId('aid-worker-add'));
+    fireEvent.changeText(screen.getByTestId('aid-worker-name'), 'ต้อม');
+    await act(async () => fireEvent.press(screen.getByTestId('aid-worker-add-save')));
+    await flush();
+    const tom = (await mockPeople.list()).find((p) => p.name === 'ต้อม')!;
+    expect(tom.roles).toContain('worker');
+    expect(screen.getByTestId(`aid-worker-${tom.id}`).props.accessibilityState).toMatchObject({ selected: true });
+    await mockPeople.remove(tom.id);
   });
 
   it('a payer other than farm funds previews what the farm will owe back', async () => {
