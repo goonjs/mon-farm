@@ -41,6 +41,7 @@ import * as orderDetailMsgs from './order-detail-messages';
 import * as orderMsgs from './order-messages';
 import * as orderSurfaceMsgs from './order-surface-messages';
 import * as prepMsgs from './prep-messages';
+import * as salaryMsgs from './salary-messages';
 import * as helpMsgs from './help-messages';
 import * as repayMsgs from './repay-messages';
 
@@ -64,6 +65,7 @@ const th = {
   ...repayMsgs.th,
   ...helpMsgs.th,
   ...prepMsgs.th,
+  ...salaryMsgs.th,
   // ── Shared vocabulary ────────────────────────────────────────────────────
   'common.cancel': 'ยกเลิก',
   'common.confirm': 'ยืนยัน',
@@ -2187,6 +2189,7 @@ const en: Partial<Record<keyof typeof th, string>> = {
   ...numpadSaleMsgs.en,
   ...repayMsgs.en,
   ...prepMsgs.en,
+  ...salaryMsgs.en,
   ...closeoutPayMsgs.en,
   ...orderMsgs.en,
   ...orderCaptureMsgs.en,

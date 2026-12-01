@@ -553,3 +553,55 @@ describe('Save placement', () => {
     expect(btn.props.accessibilityLabel).toContain('100.00');
   });
 });
+
+/** E11-S04 SAL-2 / SAL-4 (owner agreed AC 2026-12-01 ac-epic-picks · mockup m3-e03-e11-spec pB3). */
+describe('salary month: tap the row → pay sheet (E11-S04 SAL-2)', () => {
+  async function seedRaw(targetId: string, payload: FinanceEvent['payload'], base: string | null = null) {
+    seq += 1;
+    const e: FinanceEvent = { id: `seed-${seq}`, groupId: 'group-1', deviceSeq: seq, ts: seq, actor: { userId: 'u', deviceId: 'dev-other' }, source: 'app', targetId, baseEventId: base, payload };
+    await mockFinance.append(e);
+    return e;
+  }
+  const month = todayIso().slice(0, 7);
+  const lastWritten = async (target: string) => (await mockFinance.load()).filter((e) => e.targetId === target).at(-1);
+
+  it('the row opens the sheet (who, amount, due day, paid date = today); "จ่ายแล้ว ฿ …" writes salary_paid', async () => {
+    await seedRaw('salary-s2a', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    mockRouter.push.mockClear();
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s2a:${month}`)));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    const sheet = screen.getByTestId('salary-pay-sheet');
+    expect(sheet).toHaveTextContent(/อาจารย์สมหวัง/);
+    expect(within(sheet).getByTestId('salary-pay-amount')).toHaveTextContent(/15,000/);
+    expect(within(sheet).getByTestId('salary-pay-due')).toBeTruthy();
+    expect(within(sheet).getByTestId('salary-paid-date')).toBeTruthy();
+    const pay = within(sheet).getByTestId('salary-pay');
+    expect(pay).toHaveTextContent(/จ่ายแล้ว/);
+    expect(pay).toHaveTextContent(/15,000/);
+    expect(within(sheet).queryByTestId('salary-unpay')).toBeNull();
+    await act(async () => fireEvent.press(pay));
+    await flush();
+    const e = await lastWritten(`salary-s2a:${month}`);
+    expect(e?.baseEventId).toBeNull();
+    expect(e?.payload).toEqual({ t: 'salary_paid', month, amountSatang: 1_500_000, date: todayIso() });
+    expect(screen.queryByTestId('salary-pay-sheet')).toBeNull();
+    expect((await state()).expenses.length).toBeGreaterThan(0);
+  });
+
+  it('a paid month: no pay button; "ยกเลิกจ่ายแล้ว" writes salary_unpaid on top of the paid mark (SAL-4)', async () => {
+    await seedRaw('salary-s2b', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    const paid = await seedRaw(`salary-s2b:${month}`, { t: 'salary_paid', month, amountSatang: 1_500_000, date: `${month}-01` });
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s2b:${month}`)));
+    const sheet = screen.getByTestId('salary-pay-sheet');
+    expect(within(sheet).queryByTestId('salary-pay')).toBeNull();
+    await act(async () => fireEvent.press(within(sheet).getByTestId('salary-unpay')));
+    await flush();
+    const e = await lastWritten(`salary-s2b:${month}`);
+    expect(e?.baseEventId).toBe(paid.id);
+    expect(e?.payload).toEqual({ t: 'salary_unpaid', month });
+  });
+});

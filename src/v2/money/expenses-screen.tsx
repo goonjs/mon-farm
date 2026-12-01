@@ -47,6 +47,7 @@ import {
 import { FieldLabel } from '../../ui/form';
 import { V2_HOME } from '../routes';
 import { orderHref } from './order-routes';
+import { SalaryPaySheet, salaryMonthOf } from './salary-pay-sheet';
 import { Day, NotRecordedPill, PayerPicker, stageCard, UnknownPill } from './pieces';
 
 const STAGES: readonly Stage[] = ['actual', 'committed', 'planned'];
@@ -62,6 +63,8 @@ export function ExpensesScreen() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkPayer, setBulkPayer] = useState<Payer | null>(null);
   const [failed, setFailed] = useState(false);
+  // E11-S04 SAL-2: the salary month whose pay sheet is open.
+  const [salaryId, setSalaryId] = useState<string | null>(null);
   const farms = useFarms();
 
   const state = fin.state;
@@ -114,6 +117,7 @@ export function ExpensesScreen() {
       return n;
     });
 
+  const salaryOpen = salaryId ? (state?.expenses.find((x) => x.id === salaryId) ?? null) : null;
   const chosen = rows.filter((x) => selected.has(x.id));
   const chosenSatang = chosen.reduce((s, x) => s + (x.amountSatang ?? 0), 0);
   const chosenOwed = chosen.reduce((s, x) => s + Math.max(0, reimb.get(x.id)?.remainingSatang ?? 0), 0);
@@ -218,6 +222,7 @@ export function ExpensesScreen() {
               selectable={selectingPayer || selectingRepay}
               selected={selected.has(e.x.id)}
               onToggle={() => toggle(e.x.id)}
+              onSalary={() => setSalaryId(e.x.id)}
             />
           ))
         )}
@@ -262,6 +267,7 @@ export function ExpensesScreen() {
           </CTA>
         </View>
       </BottomSheet>
+      {salaryOpen && fin.events ? <SalaryPaySheet expense={salaryOpen} events={fin.events} write={fin.write} onClose={() => setSalaryId(null)} /> : null}
     </View>
   );
 }
@@ -295,6 +301,7 @@ function Row({
   selectable,
   selected,
   onToggle,
+  onSalary,
 }: {
   x: Expense;
   category: string;
@@ -303,6 +310,8 @@ function Row({
   selectable: boolean;
   selected: boolean;
   onToggle: () => void;
+  /** A salary month (E11-S04) opens its pay sheet, not the expense form. */
+  onSalary: () => void;
 }) {
   const t = useTheme();
   const msg = useT();
@@ -317,6 +326,7 @@ function Row({
       onPress={() => {
         if (selectable) onToggle();
         else if (x.fertilizer || x.share?.totalSacks != null) router.push(orderHref(x.orderId ?? x.id));
+        else if (salaryMonthOf(x.id)) onSalary();
         else router.push({ pathname: '/v2/expense/[id]', params: { id: x.id } });
       }}
       style={{ ...stageCard(x.stage, t), flexDirection: 'row', alignItems: 'center', gap: t.space.md, ...(selected ? { borderWidth: t.border.thick, borderColor: t.color.action } : null) }}
