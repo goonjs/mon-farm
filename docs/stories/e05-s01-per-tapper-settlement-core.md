@@ -1,6 +1,6 @@
 # Story E05-S01: คำนวณสรุปเงินรายคนกรีด (core)
 
-Status: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7") · เดิม: Draft (AC ทีมเลือก: PRD SET-1/MD-8/D-12 + โค้ดจริง `src/core/point-settle.ts` · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E05 spec 2026-11-30) · เดิม: Draft (คัดแยก 2026-11-30 (เจ้าของมอบให้ลีดคัดแยก 2026-11-30; รีวิว #268): ทำแล้วใน v2: ยอดทุกระดับ, ส่วนแบ่ง ณ วันขาย, ผลรวมตรงสตางค์, Cancelled ไม่นับ, ไม่มีราคาไม่สรุป · ยังเหลือ: เข่ง void (ยังไม่มี void, E04-S09), เอา `zone_contract_set`/`perZone` ออกจาก `settle()` (ยังอยู่ใน `src/core/settle.ts`))
+Status: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน) · ต่อจากคำเดียวกัน: "Except E05 S03 go after v1. Now the button to click as unmatch will just open a modal say please recheck bla bla") · เดิม: Draft (AC ทีมเลือก: PRD SET-1/MD-8/D-12 + โค้ดจริง `src/core/point-settle.ts` · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E05 spec 2026-11-30) · เดิม: Draft (คัดแยก 2026-11-30 (เจ้าของมอบให้ลีดคัดแยก 2026-11-30; รีวิว #268): ทำแล้วใน v2: ยอดทุกระดับ, ส่วนแบ่ง ณ วันขาย, ผลรวมตรงสตางค์, Cancelled ไม่นับ, ไม่มีราคาไม่สรุป · ยังเหลือ: เข่ง void (ยังไม่มี void, E04-S09), เอา `zone_contract_set`/`perZone` ออกจาก `settle()` (ยังอยู่ใน `src/core/settle.ts`))
 Weight: 1
 เงื่อนไขไปขั้นถัดไป: Ready แล้ว 2026-12-01 → ทีม dev ทำแบบ TDD (เทสต์ก่อน แดงบนโค้ดเดิม) → ภาพ before/after + รีวิวอิสระ + CI เขียว · ใคร: ทีม dev · รอ: ทีม dev
 
