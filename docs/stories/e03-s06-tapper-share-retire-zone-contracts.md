@@ -31,6 +31,11 @@ Weight: 0.67
 - [x] หน้าคนงาน (E03-S01) แสดงส่วนแบ่งปัจจุบันและประวัติ — ✓ `people-screens.tsx` share-summary → `/v2/share/<id>` ที่ใช้ `shareHistory` (`shares-screens.tsx`); v2-farm-people.test "…the share" on dev f7b42ac
 - [x] วันที่มีผลของส่วนแบ่ง **ต้องหลังวันของการขายที่ปิดแล้ว** (วันเดียวกันไม่ได้ — ต้องเคลียร์กับคนกรีดเก่ายุ่ง) เริ่มได้วันถัดไป (F17) (D-74) — ✓ master.test "…the same day is not allowed (D-74 F17)"; v2-farm-settings.test "refuses a start on or before" on dev f7b42ac
 
+## คำตอบเจ้าของ 2026-12-01 (แดชบอร์ด `answers/…`)
+
+- `E03-q-cleanup-old-code` 2026-12-01T07:00:42.872Z: "ก · (แนะนำ) ลบได้ — แอปเบาลงและทีมไม่สับสน ส่งให้คุณกดรวมงานเองตามกฎ"
+  → เจ้าของยืนยันการถอด `zone_contract_set`/`zone_contract_cleared`/`Zone.contract`/`basis` ตาม AC · เปลี่ยนรูปแบบ event log จึงเป็น PR สำคัญ เจ้าของกดรวมเอง · บันทึกนี้ยังไม่ถอดอะไร
+
 ## Offline / sync
 
 - ตั้งส่วนแบ่งออฟไลน์ได้ Pending Sync
