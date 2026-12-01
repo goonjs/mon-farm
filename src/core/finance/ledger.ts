@@ -263,26 +263,9 @@ export function projectFinance(
   /** "YYYY-MM": salary months are made up to the month after this (E11-S04); omitted → none. The cashflow passes its own horizon. */
   asOfMonth?: string,
 ): FinanceState {
-  const expenses: Expense[] = [];
-  const all = [...events, ...ownerShareEvents(events), ...(asOfMonth ? salaryEvents(events, asOfMonth) : [])];
-  for (const [id, evs] of groupByTarget(all, ['expense_created', 'expense_changed'])) {
-    const f = foldRecord(
-      evs,
-      (c) => ({ ...(c.payload as { fields: ExpenseFields }).fields, deleted: false }) as ExpenseFields & { deleted: boolean },
-      EXPENSE_GUARDED,
-    );
-    if (!f) continue;
-    expenses.push({
-      ...f.state,
-      id,
-      history: f.history,
-      conflicts: f.conflicts,
-      waiting: f.waiting,
-      headEventId: latestHead(evs, f.createdBy.id) ?? f.createdBy.id,
-      heads: headsOf(evs, id),
-      createdOn: f.createdBy.actor.deviceId,
-    });
-  }
+  const base = [...events, ...ownerShareEvents(events)];
+  const salary = asOfMonth ? salaryEvents(events, asOfMonth, new Set(takenMonths(foldExpenses(base)))) : [];
+  const expenses = foldExpenses(salary.length ? [...base, ...salary] : base);
 
   const repayments: Repayment[] = [];
   for (const [id, evs] of groupByTarget(events, ['repayment_recorded', 'repayment_changed'])) {
@@ -399,6 +382,45 @@ function ownerShareEvents(events: readonly FinanceEvent[]): FinanceEvent[] {
   return out;
 }
 
+/** Folds expense records (created + changed events) into their current state. */
+function foldExpenses(all: readonly FinanceEvent[]): Expense[] {
+  const expenses: Expense[] = [];
+  for (const [id, evs] of groupByTarget(all, ['expense_created', 'expense_changed'])) {
+    const f = foldRecord(
+      evs,
+      (c) => ({ ...(c.payload as { fields: ExpenseFields }).fields, deleted: false }) as ExpenseFields & { deleted: boolean },
+      EXPENSE_GUARDED,
+    );
+    if (!f) continue;
+    expenses.push({
+      ...f.state,
+      id,
+      history: f.history,
+      conflicts: f.conflicts,
+      waiting: f.waiting,
+      headEventId: latestHead(evs, f.createdBy.id) ?? f.createdBy.id,
+      heads: headsOf(evs, id),
+      createdOn: f.createdBy.actor.deviceId,
+    });
+  }
+  return expenses;
+}
+
+/** Months ("YYYY-MM") that hold a salary-category expense the user entered — the salary rule skips them. */
+function takenMonths(expenses: readonly Expense[]): string[] {
+  const months = expenses.filter((x) => x.categoryId === 'cat-salary' && !x.deleted && !isDerivedExpense(x.id)).map((x) => x.date.slice(0, 7));
+  return [...new Set(months)].sort();
+}
+
+/**
+ * Months the salary rule skips because a salary expense was already entered
+ * for them (owner, E11-q-salary-past-months 2026-12-01: warn and skip that
+ * month) — for the setup page's warning.
+ */
+export function salaryMonthsTaken(events: readonly FinanceEvent[]): string[] {
+  return takenMonths(foldExpenses([...events, ...ownerShareEvents(events)]));
+}
+
 /** Records the app makes from another record — edited at their source, not in the expense form. */
 export function isDerivedExpense(id: string): boolean {
   return id.endsWith(OWNER_SHARE_SUFFIX) || /^salary-.+:\d{4}-\d{2}$/.test(id);
@@ -412,12 +434,12 @@ export function nextMonth(month: string): string {
 
 /**
  * Manager salary (E11-S04): each month from the rule's start up to the month
- * after `asOfMonth` is an expense — committed until marked paid, then actual
+ * after `asOfMonth`, except months in `taken`, is an expense — committed until marked paid, then actual
  * at the amount paid. Made from the rule on every device, never stored, so
  * syncing two devices cannot duplicate a month; "paid" is one record per
  * month, so two taps count once.
  */
-function salaryEvents(events: readonly FinanceEvent[], asOfMonth: string): FinanceEvent[] {
+function salaryEvents(events: readonly FinanceEvent[], asOfMonth: string, taken: ReadonlySet<string>): FinanceEvent[] {
   const out: FinanceEvent[] = [];
   const last = nextMonth(asOfMonth);
   for (const create of events) {
@@ -436,6 +458,8 @@ function salaryEvents(events: readonly FinanceEvent[], asOfMonth: string): Finan
       const head = marks.length ? headsOf(marks, target).at(-1) : undefined;
       const mark = marks.find((e) => e.id === head)?.payload;
       const paid = mark?.t === 'salary_paid' ? mark : null;
+      // A month with a salary expense already entered is skipped — unless the rule's month was paid, which stays (money recorded is never hidden).
+      if (taken.has(m) && !paid) continue;
       const effective = raises.filter((r) => r.fromMonth <= m).at(-1)?.amountSatang ?? rule.amountSatang;
       out.push({
         ...create,
