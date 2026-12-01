@@ -818,3 +818,39 @@ test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้�
   expect(await textFit(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-paid-sheet.png');
 });
+
+/**
+ * E11-S05 AID-1 / AID-5 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC1): the worker aid section offers
+ * workers and tappers only (never เงินสวน), plain pick-one tiles, no loan choice; it saves offline.
+ */
+test('E11-S05 AID-1: worker aid picks a worker, one kind, no เงินสวน; saves offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-nat', name: 'นัด', roles: ['worker'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['owner'], otherRoles: [] },
+  ]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('expense-new').click();
+  await typeOnPad(page, 'expense-amount', '2000');
+  await page.getByTestId('expense-amount-done').click();
+  await page.getByTestId('expense-cat-more').click();
+  await page.getByTestId('expense-catall-cat-worker-aid').click();
+  const section = page.getByTestId('aid-section');
+  await expect(section).toContainText('ให้ใคร');
+  await expect(page.getByTestId('aid-worker-p-red')).toBeVisible();
+  await expect(page.getByTestId('aid-worker-p-nat')).toBeVisible();
+  await expect(page.getByTestId('aid-worker-p-somwang')).toHaveCount(0);
+  await expect(page.getByTestId('aid-worker-farm')).toHaveCount(0);
+  await expect(section).not.toContainText('ยืม');
+  await page.getByTestId('aid-worker-p-red').click();
+  await page.getByTestId('aid-kind-accident').click();
+  await expect(page.getByTestId('aid-kind-accident')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('aid-kind-general')).toHaveAttribute('aria-selected', 'false');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png', { fullPage: true });
+  await page.getByTestId('expense-save').click();
+  await expect(page.getByText('ช่วยเหลือคนงาน').first()).toBeVisible();
+});
