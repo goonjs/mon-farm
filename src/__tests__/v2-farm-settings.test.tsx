@@ -160,6 +160,14 @@ describe('ตั้งค่าวันขาย (farm mockup 3)', () => {
     expect(screen.getByTestId('dup-value').props.children).toBe('10');
   });
 
+  it('says น้ำหนักยางสุทธิ beside น้ำหนักเข่ง, and no line calls anything ค่าตั้งต้น (D-74 F1)', async () => {
+    wrap(<SaleSettingsScreen />);
+    await flush();
+    expect(screen.getByText('น้ำหนักยางสุทธิ + น้ำหนักเข่ง')).toBeTruthy();
+    expect(screen.getByTestId('numbering-per-tapper')).toBeTruthy();
+    expect(screen.queryByText(/ค่าตั้งต้น/)).toBeNull();
+  });
+
   it('adds a net + basket pair in whole kg, showing what the scale should read', async () => {
     wrap(<SaleSettingsScreen />);
     await flush();
