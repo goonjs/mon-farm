@@ -14,6 +14,17 @@ import { PrepBuyerView, PrepView } from './prepare-screen';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() }, useLocalSearchParams: () => ({}) }));
 
+// The calendar opens on "today's" month and these tests pick November 2026 days, so the clock is pinned
+// to 17 Nov 2026 (the day the tests were written for). Only Date is faked: timers stay real for the async presses.
+// Without this every run after November 2026 fails (CI #289, 2026-12-01).
+beforeEach(() => {
+  jest.useFakeTimers({
+    now: new Date(2026, 10, 17, 9, 0),
+    doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+  });
+});
+afterEach(() => jest.useRealTimers());
+
 let n = 0;
 function ev(targetId: string, payload: FinancePayload, ts?: number): FinanceEvent {
   n += 1;
