@@ -20,7 +20,7 @@ PRD: SYNC, NFR-2/3/5/6 · architecture.md หัวข้อ "2026-10-02 Directi
 - คิวรูป/วิดีโอ → Cloud Storage
 - CI: รันเฉพาะ push main + PR, เอกสารล้วนข้าม, verify → e2e → preview, cache browser
 - Firebase Hosting preview channel ต่อ PR (site dev, database `dev`); หมดอายุ 7 วัน + ลบเมื่อปิด PR (ADR 0001)
-- รันบน Android จริงครั้งแรก (dev client)
+- รันบน Android จริงครั้งแรก (dev client) — **หลัง V1** (เจ้าของ 2026-11-30 `answers/E01-q-phone-install`: V1 ใช้เว็บที่ติดตั้งบนหน้าจอ, E01-S23; Weight ของ E01-S06 ย้ายไป E01-S23)
 - ฝัง font Noto Sans Thai (OFL) ผ่าน expo-font + วัดขนาดแอป
 - ชุดไอคอนเส้น open-licence (แนะนำ @expo/vector-icons) — ตรวจ dependency ก่อน
 - preview A/B: card มีเงา+เส้น vs แบน+เส้น กลางแดด
