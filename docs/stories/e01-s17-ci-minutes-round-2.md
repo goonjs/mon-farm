@@ -42,6 +42,11 @@ Weight: 0.63
 - [x] **เจ้าของ:** สร้าง label `e2e` และ `preview` ใน GitHub (ไม่งั้นติดไม่ได้) — ตรวจ 2026-11-27 `gh label list`: `e2e` "Run e2e on this PR", `preview` "Deploy a preview for this PR"
 - [ ] บันทึกนาที CI ก่อน/หลังจาก run จริง (median 3 รอบ) ใน Dev notes — ทำได้หลัง merge
 
+## คำตอบเจ้าของ 2026-12-01 (แดชบอร์ด `answers/…`)
+
+- `E01-q-full-check-every-change` 2026-12-01T04:57:28.290Z: "ก · (แนะนำ) ตรวจเต็มทุกครั้งก่อนรวมงาน เพราะตอนนี้ไม่เสียเงินแล้ว"
+  → ตรวจเต็ม (รวม e2e) ทุกครั้งก่อนรวมงาน เพราะตอนนี้ไม่เสียเงินแล้ว — การเปลี่ยนสิ่งที่ CI ตรวจเป็นงาน critical (AGENTS.md) ต้องทำใน PR แยกที่เจ้าของสั่ง merge เอง
+
 ## Offline / sync behavior
 
 - N/A — CI เท่านั้น ไม่แตะข้อมูล
