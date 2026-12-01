@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), ca
 
 // The calendar opens on "today's" month and these tests pick November 2026 days, so the clock is pinned
 // to 17 Nov 2026 (the day the tests were written for). Only Date is faked: timers stay real for the async presses.
-// Without this every run after November 2026 fails (CI #289, 2026-12-01).
+// Without this every run after November 2026 fails (CI of PR 289, 2026-12-01).
 beforeEach(() => {
   jest.useFakeTimers({
     now: new Date(2026, 10, 17, 9, 0),
