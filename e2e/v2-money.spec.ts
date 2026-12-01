@@ -780,3 +780,41 @@ for (const [width, size] of [[320, 'l'], [390, 'm']] as const) {
     }
   });
 }
+
+/**
+ * E11-S04 SAL-2 / SAL-4 (owner agreed AC 2026-12-01 ac-epic-picks · mockup m3-e03-e11-spec pB3): a salary month's
+ * row opens its pay sheet; "จ่ายแล้ว ฿ …" marks it paid; the paid month's sheet offers "ยกเลิกจ่ายแล้ว". Offline.
+ */
+test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้ว; the paid month offers ยกเลิกจ่ายแล้ว (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const month = new Date().toISOString().slice(0, 7);
+  const rule: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000051a1',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'salary-e2e',
+    baseEventId: null,
+    payload: { t: 'salary_set', rule: { recipient: { id: 'p-somwang', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } },
+  };
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), [rule]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  const row = page.getByTestId(`expense-salary-e2e:${month}`);
+  await expect(row).toBeVisible();
+  await row.click();
+  const sheet = page.getByTestId('salary-pay-sheet');
+  await expect(sheet).toContainText('อาจารย์สมหวัง');
+  await expect(page.getByTestId('salary-pay')).toContainText('จ่ายแล้ว ฿ 15,000');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-pay-sheet.png');
+  await page.getByTestId('salary-pay').click();
+  await expect(sheet).toHaveCount(0);
+  await row.click();
+  await expect(page.getByTestId('salary-unpay')).toBeVisible();
+  await expect(page.getByTestId('salary-pay')).toHaveCount(0);
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-paid-sheet.png');
+});
