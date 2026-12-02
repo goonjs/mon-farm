@@ -896,8 +896,14 @@ test('E11-S05 AID-1: worker aid picks a worker, one kind, no เงินสว�
   await expect(page.getByTestId('aid-worker-p-somwang')).toHaveCount(0);
   await expect(page.getByTestId('aid-worker-farm')).toHaveCount(0);
   await expect(section).not.toContainText('ยืม');
-  await page.getByTestId('aid-worker-p-red').click();
+  // No recipient yet: บันทึก stays off (owner E11-q-aid-recipient-required ก, 2026-12-02).
   await page.getByTestId('aid-kind-accident').click();
+  await expect(page.getByTestId('expense-save')).toBeDisabled();
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-no-recipient.png');
+  await page.getByTestId('aid-worker-p-red').click();
+  await expect(page.getByTestId('expense-save')).toBeEnabled();
   await expect(page.getByTestId('aid-kind-accident')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('aid-kind-general')).toHaveAttribute('aria-selected', 'false');
   expect(await textFit(page)).toEqual([]);
