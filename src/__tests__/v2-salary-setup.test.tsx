@@ -243,3 +243,85 @@ describe('the way in (lead 10)', () => {
     expect(screen.getByTestId('expense-save')).toBeTruthy();
   });
 });
+
+/**
+ * E11-S04 PR 292 (owner E11-q-salary-entry-recipient ก, 2026-12-02): a typed salary expense asks "จ่ายให้ใคร",
+ * managers only, in the existing worker field. Not required (lead 10): one with no name skips that month for everyone.
+ */
+describe('a typed salary names who it was for (PR 292)', () => {
+  async function withRule(recipient: { id: string; name: string }) {
+    await mockFinance.append({
+      id: 'sal-seed-r',
+      groupId: 'group-1',
+      deviceSeq: 1,
+      ts: 1,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: 'salary-r',
+      baseEventId: null,
+      payload: { t: 'salary_set', rule: { recipient, payer: { id: FARM_FUNDS, name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: THIS_MONTH, dueDay: 1 } },
+    });
+  }
+  async function newSalaryExpense() {
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-amount'));
+    for (const k of '15000') fireEvent.press(screen.getByTestId(`expense-amount-pad-key-${k}`));
+    fireEvent.press(screen.getByTestId(screen.queryByTestId('expense-amount-done') ? 'expense-amount-done' : 'expense-amount-pad-key-done'));
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+  }
+
+  it('asks จ่ายให้ใคร with managers only; the pick is saved in worker and skips only that manager\'s month', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const kamon = await mockPeople.create('กมล', ['manager']);
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await newSalaryExpense();
+    const section = screen.getByTestId('salary-entry-section');
+    expect(section).toHaveTextContent(/จ่ายให้ใคร/);
+    expect(screen.getByTestId(`salary-entry-worker-${somwang.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`salary-entry-worker-${kamon.id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`salary-entry-worker-${daeng.id}`)).toBeNull();
+    expect(screen.queryByTestId(`salary-entry-worker-${FARM_FUNDS}`)).toBeNull();
+    await press(`salary-entry-worker-${kamon.id}`);
+    await press('expense-save');
+    const st = projectFinance(await mockFinance.load(), undefined, THIS_MONTH);
+    expect(st.expenses.find((x) => !x.id.startsWith('salary-'))).toMatchObject({ categoryId: 'cat-salary', worker: { id: kamon.id, name: 'กมล' } });
+    // Typed for กมล: สมหวัง's rule still makes this month's row.
+    expect(st.expenses.some((x) => x.id === `salary-r:${THIS_MONTH}`)).toBe(true);
+  });
+
+  it('not required: saved with nobody picked, it has no worker', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await newSalaryExpense();
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await press('expense-save');
+    const typed = projectFinance(await mockFinance.load(), undefined, THIS_MONTH).expenses.find((x) => !x.id.startsWith('salary-'));
+    expect(typed).toMatchObject({ categoryId: 'cat-salary' });
+    expect(typed?.worker ?? null).toBeNull();
+  });
+
+  it('a worker picked for aid is not carried over as the salary recipient', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-worker-aid');
+    await press(`aid-worker-${daeng.id}`);
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(screen.queryByTestId(`salary-entry-worker-${daeng.id}`)).toBeNull();
+    fireEvent.press(screen.getByTestId('expense-amount'));
+    for (const k of '100') fireEvent.press(screen.getByTestId(`expense-amount-pad-key-${k}`));
+    fireEvent.press(screen.getByTestId(screen.queryByTestId('expense-amount-done') ? 'expense-amount-done' : 'expense-amount-pad-key-done'));
+    await press('expense-save');
+    const typed = projectFinance(await mockFinance.load(), undefined, THIS_MONTH).expenses.find((x) => !x.id.startsWith('salary-'));
+    expect(typed?.worker ?? null).toBeNull();
+  });
+});
