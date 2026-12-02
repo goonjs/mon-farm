@@ -129,6 +129,7 @@ Offline/sync checklist (`docs/checklists/offline-sync-checklist.md`) สำห�
 - [x] Screenshots — sale options: `20-option-price`, `21-sale-info`, `22-delete-sale` (2026-10-11)
 - [x] Screenshots — netting sheet (หักกลบ): `23-netting` (e2e `settlement: netting…`)
 - [ ] Screenshots — edge cases: skew (7a–7c, 8b, 8c), deleted point (12b), no-tapper point (8a) are covered by jest (`v2-sale-weigh.test.tsx`) but have no screenshots yet
+- [ ] OS-2 ม็อกอัพ (2026-12-02, dev team 13, ยังไม่มีโค้ด รอเจ้าของดู): `docs/ux/mockups/e04-os2-open-sales.html` H0–H3 (หน้าแรก 0 · 1 · 2 รายการ และรวมกับ E15-S06 HT-6) · A1–A2 (หน้าถามก่อนเริ่มการขาย) · `check:mockup` ok · PNG + หน้าจริงก่อนทำ (dev 27e3194, 390×844: ค้าง 2 รายการ หน้าแรกแสดงแถวเดียว กดเริ่มการขายเปิดอันใหม่สุดเลย) ใน `docs/ux/screenshots/e04-os2/` · การจัดหน้าและคำเป็นทีมเลือก
 
 ## Dev notes
 
