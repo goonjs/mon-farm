@@ -38,10 +38,12 @@ import {
   todayIso,
   type MasterState,
 } from '../../core/master';
+import { openSalesAtPoint } from '../../core/sale-list';
 import { useT } from '../../i18n';
 import { assignFromAllowed, earliestAssignDay } from '../../core/point-closed';
 import { AssignTooEarlyError, DuplicatePointNameError } from '../../store/master-store';
 import { peopleStore } from '../../store/people';
+import { store } from '../../store/store';
 import { useFirstPullGate } from '../../sync/use-first-pull';
 import { useTheme } from '../../theme';
 import {
@@ -298,6 +300,19 @@ function PointDetail({ pointId, openPlan }: { pointId: string; openPlan: boolean
   const [sheet, setSheet] = useState<Sheet>(openPlan ? { kind: 'plan', replacing: null } : { kind: 'none' });
   const [today] = useState(() => todayIso(Date.now()));
   const write = useWrite();
+  // E03-S03 (D-65): open sales weighing at this point now — deleting it sends them to pick a new point.
+  const [openSales, setOpenSales] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const ids = await store.listSales();
+      const sales = await Promise.all(ids.map(async (id) => ({ id, events: await store.load(id) })));
+      if (live) setOpenSales(openSalesAtPoint(sales, pointId).length);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [pointId, sheet.kind]);
 
   const point = state?.points.find((p) => p.id === pointId);
   const farm = state?.properties.find((f) => f.id === point?.propertyId);
@@ -376,6 +391,7 @@ function PointDetail({ pointId, openPlan }: { pointId: string; openPlan: boolean
           <ConfirmSheet
             open={sheet.kind === 'delete'}
             title={msg('pointForm.deleteTitle', { name: point.name })}
+            warning={openSales > 0 ? { title: msg('pointForm.openSaleWarn', { n: openSales }), lines: [msg('pointForm.openSaleWarnLine')] } : null}
             lines={msg('pointForm.deleteBody').split(' · ')}
             confirmLabel={msg('pointForm.deleteYes')}
             onConfirm={() => void remove()}

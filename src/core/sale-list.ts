@@ -68,3 +68,17 @@ export function currentPoint(events: readonly SaleEvent[]): string | null {
   }
   return point;
 }
+
+/**
+ * Open sales weighing at `pointId` now (E03-S03, D-65): not deleted, cancelled or closed, and that point is the one
+ * they were last weighing at. Deleting the point sends each of them to pick a new point before weighing on.
+ */
+export function openSalesAtPoint(sales: readonly { id: string; events: readonly SaleEvent[] }[], pointId: string): string[] {
+  return sales
+    .filter(({ id, events }) => {
+      const state = projectSale(events, id);
+      if (state.deleted || state.saleStatus === 'cancelled' || statusCountsAsClosed(state)) return false;
+      return currentPoint(events) === pointId;
+    })
+    .map(({ id }) => id);
+}
