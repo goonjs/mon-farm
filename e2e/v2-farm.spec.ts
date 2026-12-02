@@ -877,3 +877,48 @@ test('E03-S03: the point delete sheet warns about an open sale weighing there, o
   await expect(id('delete-confirm-yes')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * E03-S06: a closed point sale holds back the tapper's share (owner answer
+ * E03-q-share-backdate-gap, 2026-12-02: "กฎส่วนแบ่งนับการขายแบบจุดชั่งที่ปิดแล้วด้วย
+ * (หน้าส่วนแบ่งบอกวันที่เลือกได้เหมือนหน้าคนกรีด)"). Offline, 390×844, beside
+ * farm mockup 17: the start day defaults to today, the closed sale's day, so
+ * the page names the first day allowed at once; the day after saves and is
+ * still there after a reload. SHOT_DIR=<folder> saves the pictures.
+ */
+test.describe('E03-S06 share after a closed point sale', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the share page names the first day allowed after a closed point sale, offline', async ({ page, context }) => {
+    const today = todayIso(Date.now());
+    await seedMaster(page, [
+      { t: 'person_added', personId: 'red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+      { t: 'property_added', propertyId: 'fa', name: 'สวนจันทเขลม', crop: 'rubber' },
+      { t: 'point_added', pointId: 'a3', propertyId: 'fa', name: 'จุด 3' },
+      { t: 'tapper_assigned', assignmentId: 'as3', pointId: 'a3', tapperId: 'red' },
+    ]);
+    const sale = new LogBuilder('e2e-closed-share', 'dev-seed')
+      .sys({ t: 'sale_started', farmName: 'สวนจันทเขลม', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day: today })
+      .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+      .acceptAt('a3', 1)
+      .sys({ t: 'sale_status_set', status: 'completed' });
+    await seedEvents(page, sale.build().map((e) => ({ ...e, ts: Date.now() })));
+
+    const id = on(page);
+    await page.goto('/v2/share/red');
+    await context.setOffline(true);
+    await expect(id('share-now')).toBeVisible();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/share-closed-today.png` });
+    await expect(id('share-from-error')).toContainText('ต้องหลังวันการขายที่ปิดแล้ว');
+    expect(await textFit(page), 'share refused: nothing cut or sticking out').toEqual([]);
+    expect(await smallTargets(page), 'share refused: targets ≥ 48').toEqual([]);
+
+    await pickDate(page, 'share-from', dayAfter(today));
+    await expect(id('share-from-error')).toHaveCount(0);
+    await id('share-save').click();
+    await expect(id('share-history')).not.toContainText('ยังไม่เคยเปลี่ยน');
+    await page.reload();
+    await expect(id('share-history')).not.toContainText('ยังไม่เคยเปลี่ยน');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/share-after-save.png` });
+  });
+});

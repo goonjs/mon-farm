@@ -10,7 +10,7 @@
  * share (`shareFromAllowed`).
  */
 
-import { dayAfter, todayIso } from './master';
+import { dayAfter, tapperOn, todayIso, type MasterState } from './master';
 import { statusCountsAsClosed } from './sale-status';
 import { liveBaskets } from './totals';
 import type { SaleEvent, SaleState } from './types';
@@ -31,6 +31,23 @@ export function lastClosedSaleDayAtPoint(sales: readonly SaleLog[], pointId: str
     if (state.deleted || !statusCountsAsClosed(state) || state.startedTs === null) continue;
     if (!liveBaskets(events).some((b) => b.pointId === pointId)) continue;
     const day = state.day ?? todayIso(state.startedTs);
+    if (!latest || day > latest) latest = day;
+  }
+  return latest;
+}
+
+/**
+ * The day of the latest Completed (or older closed) sale in which `tapperId`
+ * owned a weighed point on the sale day, or null (E03-S06; owner answer
+ * E03-q-share-backdate-gap, 2026-12-02: "กฎส่วนแบ่งนับการขายแบบจุดชั่งที่ปิดแล้วด้วย").
+ * A share may not start on or before it.
+ */
+export function lastClosedSaleDayForTapper(sales: readonly SaleLog[], master: MasterState, tapperId: string): string | null {
+  let latest: string | null = null;
+  for (const { events, state } of sales) {
+    if (state.deleted || !statusCountsAsClosed(state) || state.startedTs === null) continue;
+    const day = state.day ?? todayIso(state.startedTs);
+    if (!liveBaskets(events).some((b) => b.pointId && tapperOn(master, b.pointId, day) === tapperId)) continue;
     if (!latest || day > latest) latest = day;
   }
   return latest;

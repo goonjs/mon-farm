@@ -36,7 +36,7 @@ import {
   zoneNameTaken,
   validateProperty,
 } from '../core/master';
-import { assignFromAllowed, lastClosedSaleDayAtPoint } from '../core/point-closed';
+import { assignFromAllowed, lastClosedSaleDayAtPoint, lastClosedSaleDayForTapper } from '../core/point-closed';
 import { projectSale } from '../core/project';
 import { statusCountsAsClosed } from '../core/sale-status';
 import type { BuiltinRole, Crop, Gps, MasterPayload, NumberingMode, PersonId, SaleEvent, ScaleType, ZeroCheckMode } from '../core/types';
@@ -312,22 +312,29 @@ export class MasterStore implements PeopleStore {
   }
 
   /**
-   * The Bangkok day of the latest closed sale this tapper took part in, or
-   * null. Sales do not reference weighing points until E04-S01, so "took part"
-   * is read from the link sales carry today: a zone contract naming them.
+   * The day of the latest closed sale this tapper took part in, or null: a
+   * closed point sale in which they owned a weighed point on the sale day
+   * (E03-S06; owner answer E03-q-share-backdate-gap, 2026-12-02), or an older
+   * pile sale whose zone contract names them (removed with zone contracts).
    */
   async lastClosedSaleDay(tapperId: string): Promise<string | null> {
+    const master = await this.state();
+    const sales = [];
     let latest: string | null = null;
     for (const id of await this.events.listSales()) {
-      const sale = projectSale(await this.events.load(id), id);
+      const events = await this.events.load(id);
+      const sale = projectSale(events, id);
+      sales.push({ events, state: sale });
       // Completed or closed counts; a Cancelled sale never does (E04-S11).
       if (sale.deleted || !statusCountsAsClosed(sale) || sale.startedTs === null) continue;
       if (!sale.zones.some((z) => z.contract?.personId === tapperId)) continue;
       const day = sale.day ?? todayIso(sale.startedTs);
       if (!latest || day > latest) latest = day;
     }
-    return latest;
+    const atPoints = lastClosedSaleDayForTapper(sales, master, tapperId);
+    return atPoints && (!latest || atPoints > latest) ? atPoints : latest;
   }
+
 
   /** The tapper's whole-number % of gross from `from` on (E03-S06, MD-8). */
   async setShare(tapperId: string, tapperPct: number, from: string): Promise<void> {

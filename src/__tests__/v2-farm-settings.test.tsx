@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { formatThaiDate, saleSettings, todayIso } from '../core/master';
+import { dayAfter, formatThaiDate, saleSettings, todayIso } from '../core/master';
 import { formatDate } from '../core/finance/money';
 import { readCountMode, readHoldMs } from '../store/hold-preference';
 import { SaleSettingsScreen } from '../v2/farm/sale-settings-screen';
@@ -11,6 +11,7 @@ import { V2Device } from '../v2/device-screen';
 import { readWeighMode } from '../store/weigh-mode-preference';
 import type { MasterStore } from '../store/master-store';
 import { wrap } from '../test/render';
+import { pickDate } from '../test/pick-date';
 
 jest.mock('../store/people', () => {
   const { MemoryPeopleStore } = jest.requireActual('../store/people-memory');
@@ -130,9 +131,22 @@ describe('ส่วนแบ่ง (farm mockup 17)', () => {
     wrap(<ShareScreen />);
     await flush();
     await press('share-save');
-    expect(screen.getByTestId('share-too-early')).toBeTruthy();
-    expect(within(screen.getByTestId('share-too-early')).getByText(new RegExp(formatThaiDate(Date.parse(`${TODAY}T12:00:00+07:00`), 'be')))).toBeTruthy();
+    expect(screen.getByTestId('share-from-error')).toBeTruthy();
+    expect(within(screen.getByTestId('share-from-error')).getByText(new RegExp(formatThaiDate(Date.parse(`${TODAY}T12:00:00+07:00`), 'be')))).toBeTruthy();
     expect((await master().state()).shares).toEqual([]);
+  });
+
+  it('shows the closed sale and the first day allowed as soon as the day is too early, before saving (E03-S06, owner 2026-12-02)', async () => {
+    // Owner answer E03-q-share-backdate-gap: "หน้าส่วนแบ่งบอกวันที่เลือกได้เหมือนหน้าคนกรีด".
+    const daeng = await master().create('แดง', ['tapper']);
+    jest.spyOn(master(), 'lastClosedSaleDay').mockResolvedValue(TODAY);
+    mockParams.current = { id: daeng.id };
+    wrap(<ShareScreen />);
+    await flush();
+    // The start day defaults to today, the closed sale's own day: told at once, no save needed.
+    expect(within(screen.getByTestId('share-from-error')).getByText(/^ต้องหลังวันการขายที่ปิดแล้ว \(.+\) · เลือกได้ตั้งแต่ .+$/)).toBeTruthy();
+    pickDate('share-from', dayAfter(TODAY));
+    expect(screen.queryByTestId('share-from-error')).toBeNull();
   });
 });
 
