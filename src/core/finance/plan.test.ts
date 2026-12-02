@@ -81,6 +81,32 @@ describe('E11-S04 manager salary', () => {
     expect(st.expenses.find((x) => x.id === 'salary-1:2026-10')?.amountSatang).toBe(1_800_000);
   });
 
+  it('dueEom: each month falls due on its own last day — 31, 28, 29 in a leap year, 30 (owner E11-q-salary-due-eom ก)', () => {
+    const s = ev('salary-e', { t: 'salary_set', rule: { recipient: SOMWANG, payer: OWNER, amountSatang: 1_500_000, startMonth: '2027-01', dueDay: 28, dueEom: true } });
+    const dates = new Map(projectFinance([s], undefined, '2028-03').expenses.map((x) => [x.id.slice('salary-e:'.length), x.date]));
+    expect(dates.get('2027-01')).toBe('2027-01-31');
+    expect(dates.get('2027-02')).toBe('2027-02-28');
+    expect(dates.get('2027-04')).toBe('2027-04-30');
+    expect(dates.get('2027-12')).toBe('2027-12-31');
+    expect(dates.get('2028-02')).toBe('2028-02-29');
+  });
+
+  it('a rule with no dueEom keeps its day of the month (rules saved before dueEom)', () => {
+    for (const dueDay of [1, 15, 28]) {
+      const s = ev(`salary-d${dueDay}`, { t: 'salary_set', rule: { recipient: SOMWANG, payer: OWNER, amountSatang: 100, startMonth: '2027-02', dueDay } });
+      const dates = projectFinance([s], undefined, '2027-03').expenses.map((x) => x.date);
+      expect(dates).toEqual([`2027-02-${String(dueDay).padStart(2, '0')}`, `2027-03-${String(dueDay).padStart(2, '0')}`, `2027-04-${String(dueDay).padStart(2, '0')}`]);
+    }
+  });
+
+  it('dueEom: a paid month keeps the day it was paid', () => {
+    const s = ev('salary-e', { t: 'salary_set', rule: { recipient: SOMWANG, payer: OWNER, amountSatang: 1_500_000, startMonth: '2027-02', dueDay: 28, dueEom: true } });
+    const paid = ev('salary-e:2027-02', { t: 'salary_paid', month: '2027-02', amountSatang: 1_500_000, date: '2027-03-02' });
+    const st = projectFinance([s, paid], undefined, '2027-02');
+    expect(st.expenses.find((x) => x.id === 'salary-e:2027-02')).toMatchObject({ date: '2027-03-02', stage: 'actual' });
+    expect(st.expenses.find((x) => x.id === 'salary-e:2027-03')).toMatchObject({ date: '2027-03-31', stage: 'committed' });
+  });
+
   it('without an as-of month no salary months are made', () => {
     expect(projectFinance([salary()]).expenses).toEqual([]);
   });
