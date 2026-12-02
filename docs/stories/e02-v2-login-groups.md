@@ -88,6 +88,30 @@ Group (E02-S02):
       `pendingOps`, one transaction per create) and survive reload.
 - [x] Rules: the creator can write the group and their own membership only.
 
+### Owner answer 2026-12-02 — sign-in lost while sync is pending
+
+- เจ้าของตอบ `answers/E02-q-signed-out-sync-stuck` saved_at 2026-12-02T12:32:23.905Z คำต่อคำ: "ก · (แนะนำ) แก้ใน V1: เมื่อส่งไม่ได้เพราะหลุด แสดงแถบ "ส่งข้อมูลไม่ได้ — เข้าสู่ระบบอีกครั้ง" บนหน้าแรก แตะแล้วเข้าสู่ระบบได้เลย"
+
+Today (dev `97e5fd7`): `isTransient` in `src/sync/remote.ts:33` counts
+`unauthenticated` as transient, so the engine retries quietly with backoff and the
+header shows "รอส่ง n" (`src/sync/engine.ts:10-14`). Nobody is told. Sync work is
+**critical** (the owner merges). A **mockup of the banner** is needed before code.
+The AC below are a draft, waiting for the owner's AC check (`E02-q-signed-out-ac`).
+They are not agreed yet, so no code starts.
+
+- [ ] **SO-1** (draft) Sending fails because the Google sign-in is gone (server says
+      `unauthenticated` and the app has no signed-in user) → the home page shows a
+      banner "ส่งข้อมูลไม่ได้ — เข้าสู่ระบบอีกครั้ง". No internet is not this case: it
+      stays "รอส่ง n" with no banner.
+- [ ] **SO-2** (draft) Tapping the banner starts the Google sign-in straight away
+      (no extra page). Success with the same account → sending resumes by itself,
+      the banner goes, nothing local is lost or sent twice.
+- [ ] **SO-3** (draft) Signing in with a different Google account that is not in
+      this farm group → the existing group check flow, and the unsent events stay
+      on the phone, unsent (team pick).
+- [ ] **SO-4** (draft) The app keeps working and saving while the banner shows
+      (offline-first); the banner does not cover content or get clipped at 320 px.
+
 ## Design question (decided: option A — owner, 2026-10-11)
 
 PR #67 made `groupId` required on `EventBase` and stamped it in
