@@ -1,8 +1,8 @@
 # Story E02-S03: เชิญเจ้าของร่วม → ตอบรับ
 
-Status: Ready (เดิม · คำตอบเจ้าของ 2026-10-03 อยู่ใน §คำถามเจ้าของ — คำ AC ไม่ได้แก้ · E02 spec 2026-11-30: เพิ่ม id + เทสต์ต่อ AC, หมายเหตุ M, mockup `docs/ux/mockups/e02-spec.html` §I · ยังไม่ได้สร้าง: ไม่มี `functions/`, ปุ่มเข้าร่วมด้วยรหัสยังกดไม่ได้ · deploy functions ติด Blaze — รอเจ้าของตอบ Q-E02-1)
+Status: Ready (เดิม · คำตอบเจ้าของ 2026-10-03 อยู่ใน §คำถามเจ้าของ — คำ AC ไม่ได้แก้ · E02 spec 2026-11-30: เพิ่ม id + เทสต์ต่อ AC, หมายเหตุ M, mockup `docs/ux/mockups/e02-spec.html` §I · ยังไม่ได้สร้าง: ไม่มี `functions/`, ปุ่มเข้าร่วมด้วยรหัสยังกดไม่ได้ · deploy functions ติด Blaze — เจ้าของตอบแล้ว: อยู่กับ Firebase และเปิด Blaze (`answers/Q-E02-1b` saved_at 2026-12-01T04:16:13.312Z คำต่อคำ: "ก · (แนะนำ) อยู่กับ Firebase ใน V1 เปิด Blaze พร้อมแจ้งเตือนงบ เพื่อเปิดระบบเชิญและรูป — ไม่ต้องรื้อของที่ใช้ได้แล้ว V1 ไม่เลื่อน ย้ายทีหลังยังทำได้") · ยังรอเปิด Blaze จริงพร้อมแจ้งเตือนงบ · เดิม: รอเจ้าของตอบ Q-E02-1)
 Weight: 2 (เดิม 1.67 · ได้คืนจาก E02-S02 2026-11-30)
-เงื่อนไขไปขั้นถัดไป: Ready → In Progress: ลีดจัดคิวให้ทีม dev เริ่ม TDD บน Functions emulator (ไม่ต้องรอ Blaze) · ใคร: ทีม dev · รอ: ลีด · ไป Done ได้เมื่อ functions deploy จริงแล้ว — รอเจ้าของตอบ Q-E02-1 (อัปเกรด Blaze) และอนุมัติ dependency `firebase-functions`/`firebase-admin`
+เงื่อนไขไปขั้นถัดไป: Ready → In Progress: ลีดจัดคิวให้ทีม dev เริ่ม TDD บน Functions emulator (ไม่ต้องรอ Blaze) · ใคร: ทีม dev · รอ: ลีด · ไป Done ได้เมื่อ functions deploy จริงแล้ว — รอเปิด Blaze จริง (เจ้าของตอบ Q-E02-1b = ก แล้ว 2026-12-01) และอนุมัติ dependency `firebase-functions`/`firebase-admin` · เดิม: รอเจ้าของตอบ Q-E02-1 (อัปเกรด Blaze)
 
 ## Context
 
