@@ -91,6 +91,22 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
     expect((await master.state()).buyers[0].deleted).toBe(false);
   });
 
+  // Review N1 (E03-S01, 2026-12-02): the store guards a buyer name like a person's, not only the form.
+  it('a buyer needs a name: blank add and blank rename are refused, nothing is written', async () => {
+    await expect(master.addBuyer('   ')).rejects.toBeInstanceOf(InvalidInputError);
+    const b = await master.addBuyer('ล้ง ก');
+    await expect(master.renameBuyer(b.id, '')).rejects.toBeInstanceOf(InvalidInputError);
+    expect(await events.load(MASTER_SCOPE)).toHaveLength(1);
+    expect((await master.state()).buyers).toMatchObject([{ id: b.id, name: 'ล้ง ก' }]);
+  });
+
+  it('renaming a buyer to the same name, or a buyer never added, writes nothing', async () => {
+    const b = await master.addBuyer('ล้ง ก');
+    await master.renameBuyer(b.id, '  ล้ง ก ');
+    await master.renameBuyer('no-such-buyer', 'ล้ง ข');
+    expect(await events.load(MASTER_SCOPE)).toHaveLength(1);
+  });
+
   it('master data is not a sale', async () => {
     await master.create('แดง', ['tapper']);
     expect(await events.listSales()).toEqual([]);
