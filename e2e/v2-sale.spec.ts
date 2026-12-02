@@ -550,6 +550,8 @@ test('start → point → empty scale → count → short → switch and fill �
   await id('tick-red').click();
   await expect(id('tick-red')).toHaveAttribute('aria-checked', 'true');
   await id('tick-owner').click();
+  // The tick shows once its write has landed: reload only after that, or the reload can cut the write (flaky in CI).
+  await expect(id('tick-owner')).toHaveAttribute('aria-checked', 'true');
   await context.setOffline(false);
   await page.reload();
   await context.setOffline(true);
