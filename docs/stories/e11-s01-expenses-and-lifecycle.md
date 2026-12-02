@@ -1,7 +1,7 @@
 # Story E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned
 
 Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
-Weight: 0.53
+Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · ลีด 10 2026-12-02)
 
 ## Context
 
@@ -64,6 +64,9 @@ Weight: 0.53
 ## Verification
 
 ## Dev notes
+
+- 2026-12-02, dev team 9 (`feature/e11-s01-stage-card-test`): the stage part of AC "แสดงผล" is now tested in `src/__tests__/v2-expense-stage.test.tsx` (expense list rows: เกิดจริง = filled, no edge · ผูกพันแล้ว = solid outline on white · วางแผน = dashed outline · each with its word · the three never look alike). The code was already right, so the tests pass on dev; two mutations of `stageCard` (swap dashed to committed, drop the actual fill) each fail them.
+- The AC line stays unticked: its date half ("วันที่แสดง พ.ศ. แตะสลับได้", D-65; app-wide era switch in device settings, D-74 F14) is not met in the list. `Day` in `src/v2/money/pieces.tsx` calls `formatDate(iso)` without the era, so expense dates stay พ.ศ. when the switch is set to ค.ศ. Raised to the lead; not fixed here.
 
 ## Code review
 
