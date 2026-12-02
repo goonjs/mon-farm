@@ -70,9 +70,11 @@ const press = async (id: string) => {
 };
 
 const THIS_MONTH = todayIso().slice(0, 7);
+/** `n` months before this one; a negative `n` is months ahead. */
 function monthsBack(n: number) {
   let [y, m] = THIS_MONTH.split('-').map(Number);
   for (let i = 0; i < n; i++) [y, m] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  for (let i = 0; i > n; i--) [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
   return `${y}-${String(m).padStart(2, '0')}`;
 }
 async function rules(): Promise<{ targetId: string; rule: SalaryRule }[]> {
@@ -168,6 +170,15 @@ describe('เงินเดือนผู้จัดการ — set once (S
     expect((await rules())[0].rule.startMonth).toBe(monthsBack(2));
   });
 
+  it('the month tiles run next month, this month, then eleven months back', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-month-row');
+    const ids = screen.getAllByTestId(/^salary-month-\d{4}-\d{2}$/).map((n) => n.props.testID.slice('salary-month-'.length));
+    expect(ids).toEqual([monthsBack(-1), ...Array.from({ length: 12 }, (_, i) => monthsBack(i))]);
+  });
+
   it('the saved rule makes this month a committed salary row', async () => {
     await mockPeople.create('อาจารย์สมหวัง', ['manager']);
     wrap(<SalaryScreen />);
@@ -212,6 +223,27 @@ describe('a one-off salary instead (lead 10, review of PR 310)', () => {
 });
 
 describe('the way in (lead 10)', () => {
+  it('editing an existing expense onto เงินเดือนผู้จัดการ stays on the form (only a new one goes to the salary page)', async () => {
+    await mockFinance.append({
+      id: 'x-seed-1',
+      groupId: 'group-1',
+      deviceSeq: 1,
+      ts: 1,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: 'x-fuel',
+      baseEventId: null,
+      payload: { t: 'expense_created', fields: { amountSatang: 64_000, date: todayIso(), stage: 'actual', categoryId: 'cat-fuel', propertyId: null, item: '', note: '', payer: { id: FARM_FUNDS, name: 'เงินสวน' } } },
+    });
+    mockParams.current = { id: 'x-fuel' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(mockRouter.replace).not.toHaveBeenCalledWith('/v2/salary');
+    expect(screen.getByTestId('expense-cat-cat-salary').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it('a new expense on เงินเดือนผู้จัดการ with no rule yet goes to the salary page', async () => {
     mockParams.current = { id: 'new' };
     wrap(<ExpenseFormScreen />);
@@ -241,5 +273,87 @@ describe('the way in (lead 10)', () => {
     await press('expense-catall-cat-salary');
     expect(mockRouter.replace).not.toHaveBeenCalledWith('/v2/salary');
     expect(screen.getByTestId('expense-save')).toBeTruthy();
+  });
+});
+
+/**
+ * E11-S04 PR 292 (owner E11-q-salary-entry-recipient ก, 2026-12-02): a typed salary expense asks "จ่ายให้ใคร",
+ * managers only, in the existing worker field. Not required (lead 10): one with no name skips that month for everyone.
+ */
+describe('a typed salary names who it was for (PR 292)', () => {
+  async function withRule(recipient: { id: string; name: string }) {
+    await mockFinance.append({
+      id: 'sal-seed-r',
+      groupId: 'group-1',
+      deviceSeq: 1,
+      ts: 1,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: 'salary-r',
+      baseEventId: null,
+      payload: { t: 'salary_set', rule: { recipient, payer: { id: FARM_FUNDS, name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: THIS_MONTH, dueDay: 1 } },
+    });
+  }
+  async function newSalaryExpense() {
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-amount'));
+    for (const k of '15000') fireEvent.press(screen.getByTestId(`expense-amount-pad-key-${k}`));
+    fireEvent.press(screen.getByTestId(screen.queryByTestId('expense-amount-done') ? 'expense-amount-done' : 'expense-amount-pad-key-done'));
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+  }
+
+  it('asks จ่ายให้ใคร with managers only; the pick is saved in worker and skips only that manager\'s month', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const kamon = await mockPeople.create('กมล', ['manager']);
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await newSalaryExpense();
+    const section = screen.getByTestId('salary-entry-section');
+    expect(section).toHaveTextContent(/จ่ายให้ใคร/);
+    expect(screen.getByTestId(`salary-entry-worker-${somwang.id}`)).toBeTruthy();
+    expect(screen.getByTestId(`salary-entry-worker-${kamon.id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`salary-entry-worker-${daeng.id}`)).toBeNull();
+    expect(screen.queryByTestId(`salary-entry-worker-${FARM_FUNDS}`)).toBeNull();
+    await press(`salary-entry-worker-${kamon.id}`);
+    await press('expense-save');
+    const st = projectFinance(await mockFinance.load(), undefined, THIS_MONTH);
+    expect(st.expenses.find((x) => !x.id.startsWith('salary-'))).toMatchObject({ categoryId: 'cat-salary', worker: { id: kamon.id, name: 'กมล' } });
+    // Typed for กมล: สมหวัง's rule still makes this month's row.
+    expect(st.expenses.some((x) => x.id === `salary-r:${THIS_MONTH}`)).toBe(true);
+  });
+
+  it('not required: saved with nobody picked, it has no worker', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await newSalaryExpense();
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await press('expense-save');
+    const typed = projectFinance(await mockFinance.load(), undefined, THIS_MONTH).expenses.find((x) => !x.id.startsWith('salary-'));
+    expect(typed).toMatchObject({ categoryId: 'cat-salary' });
+    expect(typed?.worker ?? null).toBeNull();
+  });
+
+  it('a worker picked for aid is not carried over as the salary recipient', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    await withRule({ id: somwang.id, name: 'อาจารย์สมหวัง' });
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-worker-aid');
+    await press(`aid-worker-${daeng.id}`);
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(screen.queryByTestId(`salary-entry-worker-${daeng.id}`)).toBeNull();
+    fireEvent.press(screen.getByTestId('expense-amount'));
+    for (const k of '100') fireEvent.press(screen.getByTestId(`expense-amount-pad-key-${k}`));
+    fireEvent.press(screen.getByTestId(screen.queryByTestId('expense-amount-done') ? 'expense-amount-done' : 'expense-amount-pad-key-done'));
+    await press('expense-save');
+    const typed = projectFinance(await mockFinance.load(), undefined, THIS_MONTH).expenses.find((x) => !x.id.startsWith('salary-'));
+    expect(typed?.worker ?? null).toBeNull();
   });
 });

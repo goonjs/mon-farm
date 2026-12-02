@@ -142,6 +142,8 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
 
   const unknown = stage === 'planned' && unknownWanted;
   const isAid = categoryId === 'cat-worker-aid';
+  // PR 292 (owner E11-q-salary-entry-recipient ก): a typed salary names its manager, in the same worker field.
+  const isSalary = categoryId === SALARY;
   const isTrip = categoryId === 'cat-travel';
   const tripLines = TRIP_KINDS.map((k) => ({ kind: k, satang: parseBahtToSatang(lines[k]) ?? 0 })).filter((l) => l.satang > 0);
   const tripFarms = farms.split(',').map((f) => f.trim()).filter(Boolean).map((name) => ({ id: `farm:${name}`, name }));
@@ -195,7 +197,13 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
       note: note.trim(),
       payer,
       // Leaving aid/travel clears what belonged to it — null, since a stored key cannot be removed.
-      ...(isAid && worker ? { worker, aidKind } : existing?.worker ? { worker: null, aidKind: null } : {}),
+      ...(isAid && worker
+        ? { worker, aidKind }
+        : isSalary && worker
+          ? { worker, ...(existing?.aidKind ? { aidKind: null } : {}) }
+          : existing?.worker
+            ? { worker: null, aidKind: null }
+            : {}),
       ...(trip ? { trip } : existing?.trip ? { trip: null } : {}),
       ...(share ? { share } : existing?.share ? { share: null } : {}),
     };
@@ -252,6 +260,8 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
       return;
     }
     if (id !== categoryId) setShareDraft((d) => ({ ...d, pct: String(state.categories.find((c) => c.id === id)?.workerPct ?? d.pct) }));
+    // Aid takes workers, salary takes managers: a person picked for one is never kept for the other.
+    if (id !== categoryId) setWorker(null);
     setCategoryId(categoryId === id ? null : id);
   };
 
@@ -406,6 +416,12 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
                   {AID_KINDS.map((k) => <ChoiceTile key={k} kind="fill" testID={`aid-kind-${k}`} label={msg(`aid.kind.${k}`)} selected={aidKind === k} onPress={() => setAidKind(k)} />)}
                 </TileGrid>
                 <AppText variant="caption">{msg('aid.note')}</AppText>
+              </Card>
+            ) : null}
+            {isSalary ? (
+              <Card testID="salary-entry-section">
+                <SectionLabel>{msg('salary.recipient')}</SectionLabel>
+                <PayerPicker testID="salary-entry-worker" role="manager" onlyRoles={['manager']} value={worker} onChange={setWorker} />
               </Card>
             ) : null}
 

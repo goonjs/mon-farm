@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { projectDebts } from './debts';
-import { isDerivedExpense, owedByPerson, payableSatang, projectFinance, stageTotals } from './ledger';
+import { isDerivedExpense, owedByPerson, payableSatang, projectFinance, salaryMonthsTaken, stageTotals } from './ledger';
 import {
   aidByWorker,
   aidOfWorker,
@@ -113,6 +113,52 @@ describe('E11-S04 manager salary', () => {
 
   it('upcoming salary is part of "to pay"', () => {
     expect(payableSatang(projectFinance([salary()], undefined, '2026-09'))).toBe(3_000_000);
+  });
+
+  // Owner, answers/E11-q-salary-past-months 2026-12-01: "ถ้าเดือนนั้นมีรายการหมวดเงินเดือนอยู่แล้ว แอปเตือนและข้ามเดือนนั้น"
+  it('a month that already has a salary-category expense is skipped, and named for the warning', () => {
+    const typed = expense('typed-oct', { categoryId: 'cat-salary', amountSatang: 1_500_000, date: '2026-10-05' });
+    const st = projectFinance([salary(), typed], undefined, '2026-10');
+    expect(st.expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => x.id)).toEqual(['salary-1:2026-09', 'salary-1:2026-11']);
+    expect(payableSatang(st)).toBe(3_000_000);
+    expect(salaryMonthsTaken([salary(), typed], SOMWANG.id)).toEqual(['2026-10']);
+  });
+
+  it('a deleted or other-category expense does not skip a month', () => {
+    const del = expense('del-oct', { categoryId: 'cat-salary', date: '2026-10-05' });
+    const gone = ev('del-oct', { t: 'expense_changed', patch: { deleted: true } }, del.id);
+    const fuel = expense('fuel-sep', { categoryId: 'cat-fuel', date: '2026-09-05' });
+    const ids = projectFinance([salary(), del, gone, fuel], undefined, '2026-10').expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => x.id);
+    expect(ids).toEqual(['salary-1:2026-09', 'salary-1:2026-10', 'salary-1:2026-11']);
+    expect(salaryMonthsTaken([salary(), del, gone, fuel], SOMWANG.id)).toEqual([]);
+  });
+
+  // Owner, answers/E11-q-salary-entry-recipient 2026-12-02 09:24: "ก · (แนะนำ) หมวดเงินเดือนถาม "จ่ายให้ใคร" (เลือกผู้จัดการ) ใช้ช่องคนที่มีอยู่แล้ว · รายการเก่าที่ไม่มีชื่อ ข้ามเดือนนั้นของทุกคนเหมือนเดิม"
+  it('two managers: a salary typed for the first skips only the first one\'s month', () => {
+    const KAMON: Payer = { id: 'p-kamon', name: 'กมล' };
+    const second = ev('salary-2', { t: 'salary_set', rule: { recipient: KAMON, payer: OWNER, amountSatang: 900_000, startMonth: '2026-09', dueDay: 28 } });
+    const typed = expense('typed-oct', { categoryId: 'cat-salary', amountSatang: 1_500_000, date: '2026-10-05', worker: SOMWANG });
+    const st = projectFinance([salary(), second, typed], undefined, '2026-10');
+    expect(st.expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => x.id)).toEqual(['salary-1:2026-09', 'salary-1:2026-11']);
+    expect(st.expenses.filter((x) => x.id.startsWith('salary-2:')).map((x) => x.id)).toEqual(['salary-2:2026-09', 'salary-2:2026-10', 'salary-2:2026-11']);
+    expect(salaryMonthsTaken([salary(), second, typed], SOMWANG.id)).toEqual(['2026-10']);
+    expect(salaryMonthsTaken([salary(), second, typed], KAMON.id)).toEqual([]);
+  });
+
+  it('an older salary expense with no recipient still skips that month for everyone', () => {
+    const KAMON: Payer = { id: 'p-kamon', name: 'กมล' };
+    const second = ev('salary-2', { t: 'salary_set', rule: { recipient: KAMON, payer: OWNER, amountSatang: 900_000, startMonth: '2026-09', dueDay: 28 } });
+    const typed = expense('typed-oct', { categoryId: 'cat-salary', amountSatang: 1_500_000, date: '2026-10-05' });
+    const st = projectFinance([salary(), second, typed], undefined, '2026-10');
+    expect(st.expenses.some((x) => x.id === 'salary-1:2026-10' || x.id === 'salary-2:2026-10')).toBe(false);
+    expect(salaryMonthsTaken([salary(), second, typed], KAMON.id)).toEqual(['2026-10']);
+  });
+
+  it('a month already marked paid by the rule stays, even if a salary expense is typed later', () => {
+    const paid = ev('salary-1:2026-10', { t: 'salary_paid', month: '2026-10', amountSatang: 1_500_000, date: '2026-10-28' });
+    const typed = expense('typed-oct', { categoryId: 'cat-salary', date: '2026-10-29' });
+    const ids = projectFinance([salary(), paid, typed], undefined, '2026-10').expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => x.id);
+    expect(ids).toContain('salary-1:2026-10');
   });
 });
 
