@@ -168,6 +168,8 @@ preloaded session, and the real Google login is tried by hand on
 
 ## Verification
 
+- Mockup SO-1..4 (2026-12-02, dev team 14): `docs/ux/mockups/e02-so-signed-out-banner.html` — A red tappable row under the header on home (whole row + ›) · B no internet: no banner · C tap → Google account page · D same account: sends, banner gone · E other account: existing group check · F 320 px, two lines, not clipped · `check:mockup` ok · PNGs A–F and the dev home before shot (2260d14, 390 px) in `docs/ux/screenshots/e02-so/` · team picks (place, colour, key icon, sub-line "แตะเพื่อเข้าสู่ระบบ Google") for the owner to check · next: owner sees the mockup, then code (sync = critical, owner merges)
+
 Local run, 2026-10-11: `tokens:check`, `contrast`, `typecheck`, `lint` clean;
 Vitest 745, jest-expo 316, rules tests on the Firestore emulator 60 (incl. the
 `create_group` batch), `build:web`, Playwright (phone-portrait) 17 passed incl.
