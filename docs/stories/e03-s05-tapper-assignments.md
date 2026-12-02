@@ -80,6 +80,7 @@ Weight: 0.67
 
 ## Verification
 
+- 2026-12-02 (dev team 13, `docs/e03-s05-payee-mockup`) — ม็อกอัพส่วนที่ 2 (ยังไม่มีโค้ด รอเจ้าของดู): `docs/ux/mockups/e03-s05-payee.html` 16c–16i (ตรวจยอดตอนจุดไม่มีคนกรีด · เลือกคนรับ คนในระบบ / เจ้าของสวน · กลับตรวจยอด · ขัดกัน · เปลี่ยนหลังปิด → ต้องตรวจใหม่) · `check:mockup` ok ทั้ง 7 ภาพ · PNG ใน `docs/ux/screenshots/e03-s05/payee/` พร้อมหน้าจริงก่อนทำ `before-check-dev.png` (dev 6152b87, 390×844) · ไม่ได้วาดกรณี `E03-q-payee-then-backdate` (ยังรอคำตอบ)
 - 2026-12-02 (dev team 12, `feature/e03-s05-no-backdate-closed`) — ส่วนที่ 1 ของคำตอบ `E03-q-backdate-closed-sale`: วันเริ่มของคนกรีดใหม่ต้องหลังวันขายที่ปิดแล้วล่าสุดที่ชั่งที่จุดนั้น · วันสุดท้ายของคนลาออกต้องไม่ก่อนวันนั้น · ไม่ระบุวันเริ่มไม่ได้ถ้าจุดมีการขายที่ปิดแล้ว · บันทึกไม่ได้ พร้อมบอกวันที่
   - `lastClosedSaleDayAtPoint` (`src/core/point-closed.ts`) + point-closed.test (Completed/ปิดแล้วนับ · ยังไม่ปิด/ยกเลิก/ลบไม่นับ · เข่งที่ถูกยกเลิกไม่นับ · วันที่เลือกตอนเริ่มขาย หรือวันกรุงเทพฯ ของการเริ่ม)
   - `MasterStore.assignTapper` / `endTapper` โยน `AssignTooEarlyError` — master-store.test "a tapper change may not reach back over a closed sale…", "a blank start is refused…" (แดงก่อนแก้)
