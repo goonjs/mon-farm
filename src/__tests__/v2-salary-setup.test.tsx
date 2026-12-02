@@ -357,3 +357,85 @@ describe('a typed salary names who it was for (PR 292)', () => {
     expect(typed?.worker ?? null).toBeNull();
   });
 });
+
+/**
+ * Owner answers/E11-q-salary-past-months 2026-12-01: "ก · (แนะนำ) เริ่มเดือนที่ยังไม่ได้ลงเท่านั้น ถ้าเดือนนั้นมีรายการหมวดเงินเดือนอยู่แล้ว แอปเตือนและข้ามเดือนนั้น"
+ * The words are lead 10's pick: one month, or a count with the first and last month. บันทึก stays on.
+ */
+describe('the setup page warns which months are skipped', () => {
+  let n = 0;
+  async function typed(month: string, worker: { id: string; name: string } | null) {
+    n += 1;
+    await mockFinance.append({
+      id: `typed-seed-${n}`,
+      groupId: 'group-1',
+      deviceSeq: n,
+      ts: n,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: `typed-${n}`,
+      baseEventId: null,
+      payload: { t: 'expense_created', fields: { amountSatang: 1_500_000, date: `${month}-05`, stage: 'actual', categoryId: 'cat-salary', propertyId: null, item: '', note: '', payer: { id: FARM_FUNDS, name: 'เงินสวน' }, ...(worker ? { worker } : {}) } },
+    });
+  }
+  const shortMonth = (m: string) => {
+    const names = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    return names[Number(m.slice(5, 7)) - 1];
+  };
+  const be = (m: string) => Number(m.slice(0, 4)) + 543;
+
+  it('one month typed for this manager: "ข้าม <month> · ลงเงินเดือนไว้แล้ว", and บันทึก still works', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await typed(THIS_MONTH, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม ${shortMonth(THIS_MONTH)} ${be(THIS_MONTH)} · ลงเงินเดือนไว้แล้ว`);
+    expect(screen.getByTestId('salary-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('typed for another manager, or before the start month: no warning', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const kamon = await mockPeople.create('กมล', ['manager']);
+    await typed(monthsBack(1), { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(THIS_MONTH, { id: kamon.id, name: 'กมล' });
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-recipient-row');
+    await press(`salary-recipient-${somwang.id}`);
+    await press('salary-recipient-done');
+    expect(screen.queryByTestId('salary-skip')).toBeNull();
+  });
+
+  it('one with no name skips that month for everyone', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await typed(THIS_MONTH, null);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(/^ข้าม .* · ลงเงินเดือนไว้แล้ว$/);
+  });
+
+  // Fixed months so both branches run in any month (review of PR 313): one year written once, two years written twice.
+  it('two months or more in one year: a count, the first month and the last with its year, even with a gap', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const y = THIS_MONTH.slice(0, 4);
+    await typed(`${y}-01`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(`${y}-03`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    if (THIS_MONTH !== `${y}-01`) {
+      await press('salary-month-row');
+      await press(`salary-month-${y}-01`);
+    }
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (ม.ค. – มี.ค. ${Number(y) + 543})`);
+  });
+
+  it('two months or more across years: both ends carry their year', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const y = Number(THIS_MONTH.slice(0, 4));
+    await typed(`${y}-12`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(`${y + 1}-01`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (ธ.ค. ${y + 543} – ม.ค. ${y + 544})`);
+  });
+});
