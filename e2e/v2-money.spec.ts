@@ -907,6 +907,11 @@ test('E11-S05 AID-1: worker aid picks a worker, one kind, no เงินสว�
   await page.mouse.wheel(0, 2000);
   await page.waitForTimeout(300);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png');
+  // And the top of the form, the amount box whole under the header (lead 10, nothing cut off).
+  await page.mouse.wheel(0, -4000);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('expense-amount')).toBeInViewport({ ratio: 1 });
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form-top.png');
   await page.getByTestId('expense-save').click();
   await expect(page.getByText('ช่วยเหลือคนงาน').first()).toBeVisible();
 });
