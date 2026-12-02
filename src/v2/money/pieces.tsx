@@ -164,6 +164,7 @@ export function PayerPicker({
   allowNone,
   role,
   workersOnly,
+  onlyRoles,
   testID = 'payer',
 }: {
   value: Payer | null;
@@ -174,12 +175,17 @@ export function PayerPicker({
   role?: BuiltinRole;
   /** Who gets worker aid: workers and tappers only, never farm funds (E11-S05 AID-1). */
   workersOnly?: boolean;
+  /** People with one of these roles only, never farm funds (E11-S04 SAL-1: managers). */
+  onlyRoles?: readonly BuiltinRole[];
   testID?: string;
 }) {
   const t = useTheme();
   const msg = useT();
   const [people, setPeople] = useState<Payer[]>([]);
-  const kind = workersOnly ? 'fill' : 'mark';
+  const filterRoles = onlyRoles ?? (workersOnly ? WORKER_ROLES : null);
+  const rolesKey = filterRoles?.join(',') ?? '';
+  const peopleOnly = filterRoles !== null;
+  const kind = peopleOnly ? 'fill' : 'mark';
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<BuiltinRole | null>(null);
@@ -187,12 +193,12 @@ export function PayerPicker({
 
   useEffect(() => {
     peopleStore.list().then(
-      (list) => setPeople(list.filter((p) => !workersOnly || p.roles.some((r) => WORKER_ROLES.includes(r))).map((p) => ({ id: p.id, name: p.name }))),
+      (list) => setPeople(list.filter((p) => !rolesKey || p.roles.some((r) => rolesKey.split(',').includes(r))).map((p) => ({ id: p.id, name: p.name }))),
       () => setPeople([]),
     );
-  }, [workersOnly]);
+  }, [rolesKey]);
 
-  const all: Payer[] = workersOnly ? [...people] : [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
+  const all: Payer[] = peopleOnly ? [...people] : [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
   for (const p of extra) if (p.id !== FARM_FUNDS && !all.some((q) => q.id === p.id)) all.push(p);
   if (value && !all.some((q) => q.id === value.id)) all.push(value);
 
@@ -212,7 +218,7 @@ export function PayerPicker({
     <View style={{ gap: t.space.sm }}>
       {/* Style I (E01-S25 CT-6): pick one, tapping another switches at once; "+ คนอื่น" is a dashed add tile. */}
       {/* pC1: short worker names sit three to a row. */}
-      <TileGrid columns={workersOnly ? 3 : 2}>
+      <TileGrid columns={peopleOnly ? 3 : 2}>
         {all.map((p) => (
           <ChoiceTile key={p.id} kind={kind} testID={`${testID}-${p.id}`} label={p.name} selected={value?.id === p.id} onPress={() => onChange(p)} />
         ))}

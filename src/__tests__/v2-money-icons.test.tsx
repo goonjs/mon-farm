@@ -114,6 +114,9 @@ describe('บันทึกค่าใช้จ่าย', () => {
     ['cat-salary', 'people.manager'],
     ['cat-worker-aid', 'people.workerInfo'],
   ])('%s, once picked, shows its tile with %s', async (cat, id) => {
+    // With no salary rule yet, เงินเดือนผู้จัดการ opens the salary page (E11-S04 SAL-1); once set, it is a category here.
+    // The rule starts far ahead, so it adds no salary row to the other tests in this file.
+    if (cat === 'cat-salary') await append('salary-icons', { t: 'salary_set', rule: { recipient: { id: 'p-sw', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: '2099-01', dueDay: 1 } });
     wrap(<ExpenseFormScreen />);
     await flush();
     fireEvent.press(screen.getByTestId('expense-cat-more'));
