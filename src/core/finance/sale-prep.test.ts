@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newFertDebts, prepLeft, SALE_PREP_TARGET, salePrep, type PrepDebtInput } from './sale-prep';
+import { homePrep, newFertDebts, prepLeft, SALE_PREP_TARGET, salePrep, type PrepDebtInput } from './sale-prep';
 import type { FinanceEvent, FinancePayload } from './types';
 
 /**
@@ -106,5 +106,26 @@ describe('newFertDebts — new fertilizer debt per tapper since the last sale (P
   });
   it('a lump on the sale day itself was there before the sale', () => {
     expect(newFertDebts([d('red', 'แดง', 100, '2026-11-10')], '2026-11-10')).toEqual([]);
+  });
+});
+
+// E15-S06 HT-1 bug (owner answer E15-q-prep-back-after-sale-deleted 2026-12-02: "…ตอนนี้เตรียมเขียนกรอกแค่ 1-2 ช่องก็จะขึ้นติ๊กถูกและสีเขียวเหมือนเตรียมครบแล้ว").
+describe('homePrep — the prep the home tile reads (E15-S06 HT-1)', () => {
+  const full = [
+    set({ buyerId: 'b1', buyerName: 'ก' }, { ts: 10 }),
+    set({ date: '2026-11-20' }, { ts: 11 }),
+    set({ priceSatangPerKg: 4_850 }, { ts: 12 }),
+  ];
+
+  it('after a sale used the old prep, a new prep starts empty: only the date → 2 left, not done', () => {
+    const events = [...full, set({ date: '2026-12-05' }, { ts: 30 })];
+    const p = homePrep(events, 20);
+    expect(p).toMatchObject({ buyerId: null, date: '2026-12-05', priceSatangPerKg: null });
+    expect(prepLeft(p, 0)).toBe(2);
+  });
+
+  it('with nothing written since the sale, it is still the prep that sale used (HT-1: P2 stays through today\'s sale)', () => {
+    expect(homePrep(full, 20)).toMatchObject({ buyerId: 'b1', date: '2026-11-20', priceSatangPerKg: 4_850 });
+    expect(homePrep(full, null)).toMatchObject({ buyerId: 'b1' });
   });
 });

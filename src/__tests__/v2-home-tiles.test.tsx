@@ -169,4 +169,16 @@ describe('V2Home — เตรียมขาย and เริ่มการข
     fireEvent.press(row);
     expect(mockRouter.push).toHaveBeenLastCalledWith('/v2/sale/s-old/payment');
   });
+
+  // HT-1 bug, owner answer E15-q-prep-back-after-sale-deleted 2026-12-02: "…ตอนนี้เตรียมเขียนกรอกแค่ 1-2 ช่องก็จะขึ้นติ๊กถูกและสีเขียวเหมือนเตรียมครบแล้ว".
+  it('a new prep after the sales: only the date filled is yellow with 2 left, not the old prep\'s green tick (HT-1)', async () => {
+    // A sale that used the full prep above (it starts after pp-2 was written), then a new prep with only the date.
+    await seedSale('s-used-prep', 700_000);
+    now = NEXT_DAY_NOW;
+    await mockFinance.append({ ...finEvent('pp-new', 'sale-prep', { t: 'sale_prep_set', patch: { date: '2026-11-20' } } as FinanceEvent['payload']), ts: NEXT_DAY_NOW });
+    wrap(<V2Home />);
+    await flush();
+    expect(badge('home-prepare')?.props.accessibilityLabel).toBe('เหลือ 2 ข้อ');
+    expect(badge('home-prepare')).toHaveTextContent('2');
+  });
 });
