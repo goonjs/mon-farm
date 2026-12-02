@@ -1,6 +1,6 @@
 # Story E11-S05: เงินช่วยเหลือพิเศษคนงาน
 
-Status: In Progress (AID-1..AID-5 built: #298, #299 merged, #300 in review · open: owner question `E11-q-aid-recipient-required`) · Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ให้เปล่าเสมอ เงินยืมใช้บัญชีหนี้คนงาน E06-S03 ที่มีแล้ว · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
+Status: In Progress (AID-1..AID-5 built: #298, #299, #300 merged · open: owner question `E11-q-aid-recipient-required`) · Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ให้เปล่าเสมอ เงินยืมใช้บัญชีหนี้คนงาน E06-S03 ที่มีแล้ว · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
 Weight: 1.41 (0.53 เดิม + 0.88 จาก E11-S06/S07/S08/S09/S12 ตาม `answers/m3-scope` 2026-12-01 "ย้าย Weight ไป S04 S05 S16")
 
 ## Context
@@ -60,8 +60,8 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S05 · `docs/ux/screenshots
 - Known drift from pC1: a picked tile is navy fill (the app's shared Style A, E01-S25), where the mockup draws a light tint; pC1 also leaves out the category tiles, which stay on the real form.
 - Tests: jest `v2-expenses.test.tsx` (3 aid cases, red on dev first) · Playwright `v2-money.spec.ts` "E11-S05 AID-1" offline, screenshot `docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png`.
 - PR 2 (#299, `feature/e11-s05-aid-worker-page`, merged 2026-12-02): AID-4 page `/v2/aid` (pC2): เดือนนี้ / ปีนี้ / ทั้งหมด, one row per worker, Σ on its own line, tap a worker for their items, an item opens its expense; the way in is a row on the expense list filtered to ช่วยเหลือคนงาน. `aidRange` / `aidOfWorker` in `plan.ts`; rows and Σ count only aid already given (stage actual): planned or committed aid is not paid yet (review B1; a bug fix per FIN-6 and SYNC-12, lead 10). AID-2 and AID-3 needed no code: worker aid makes no worker debt and has no share, and a person who paid first is owed it back (tests in `plan.test.ts`).
-- PR 3 (#300, `feature/e11-s05-aid-header`): the form names the category under its title (pC1) and AID-3 is also tested in `ledger.test.ts`, as the test plan names it.
-- This PR (`docs/e11-s05-close-out`): ticks AID-2/3/4 and adds the N3 test (a worker's items show that worker's picture by role).
+- PR 3 (#300, `feature/e11-s05-aid-header`, merged 2026-12-02): the form names the category under its title (pC1) and AID-3 is also tested in `ledger.test.ts`, as the test plan names it.
+- This PR (`docs/e11-s05-close-out`): ticks AID-2/3/4 and adds the N3 test (a worker's items show that worker's picture by role) and the PR 300 review N2 test (another category shows no subtitle).
 - Open: aid saved with no recipient is left out of the per-worker page; the owner decides (`E11-q-aid-recipient-required`: ก required · ข "ไม่ระบุคน" row). The first AC line (record the fields) stays open until then.
 
 ## Code review
