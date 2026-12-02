@@ -87,8 +87,9 @@ Weight: 0.67
 
 ## Code review
 
-- ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
-- `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
+- 2026-12-02: รีวิวอิสระ 2 รอบโดยผู้รีวิว 2 (session_01LA7pk6wz3D6FDc6svEdFFN) บน dev 27e3194 — รีวิวสตอรี่ (AC ครบ · ขาดเอกสาร DoD) และรีวิวโค้ด (ไม่มีข้อติด · N1 เป็นข้อจำกัดใน Dev notes) · บันทึกบน GitHub: https://github.com/goonjs/mon-farm/pull/345#pullrequestreview-6158197645
+- เดิม: ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
+- เดิม: `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
 
 ## QA notes
 
@@ -98,7 +99,7 @@ Weight: 0.67
   - [x] ใช้ได้ไม่มีเน็ต — e2e `v2-farm.spec.ts` "add and edit everything offline, still there after a reload"
   - [x] เขียนตอนออฟไลน์เก็บไว้ครบ — e2e เดียวกัน (reload แล้วยังอยู่) · vitest `src/sync/master-sync.test.ts` (outbox ของเครื่อง A ก่อน sync)
   - [x] sync เมื่อเน็ตกลับ — `master-sync.test.ts` 2 เครื่อง · e2e `sync-emulator.spec.ts` "sends the new group, then what was recorded offline once the network returns" · `sync-restore.spec.ts` เครื่องที่ 2 เห็นข้อมูลกลุ่ม
-  - [x] sync ล้มหรือขัดกันมีทางลองใหม่ — กลไกเดิมของ E01 (sync pill) · ป้าย "ขัดกัน" ต่อแถวหลัง V1 ตามคำเจ้าของ
+  - [x] sync ล้มหรือขัดกันมีทางลองใหม่ — sync ล้ม: vitest `src/sync/engine.test.ts` "refused for real (not a member): error with retry, outbox kept, no automatic retry" และ "does not keep re-sending the rejected event on every run; retry() tries it again" (กลไก E01 ใช้กับทุก event รวมข้อมูลหลัก) · ขัดกัน: ไม่มีใน V1 — ป้าย "ขัดกัน" ต่อแถวหลัง V1 ตามคำเจ้าของ (ไม่ครอบคลุม)
   - [x] ข้อมูลขัดกันแก้ตามกลยุทธ์ — V1 ตามหัวข้อ Offline / sync (คนละฟิลด์รวมกัน · ฟิลด์เดียวกันอันหลังตามลำดับ fold ชนะ) · ข้อมูลหลักไม่ใช่เงิน (`docs/architecture.md` กฎ "ไม่มี LWW กับเงิน" ไม่ถูกแตะ)
   - [x] sync ไม่ครบยังลองใหม่ได้ — log ต่อท้ายอย่างเดียว ส่งซ้ำได้ (`firestore/rules.test.ts` "cannot re-create an event id that already exists")
   - [x] เห็นสถานะ sync — `sync-pill` บนหัวแอป (e2e v2-farm)
