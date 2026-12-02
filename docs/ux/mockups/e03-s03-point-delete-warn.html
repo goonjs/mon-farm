@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E03-S03 · ลบจุดชั่งที่การขายเปิดอยู่ใช้</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Every colour is a --color-* role from ../tokens.css (generated from design/tokens.ts); no literal colour here. */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; background: var(--color-surface-sunk); color: var(--color-ink); font-family: 'Noto Sans Thai', system-ui, sans-serif; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+.lead { font-size: 14px; color: var(--color-ink-soft); margin: 0 0 20px; max-width: 820px; }
+.flow { display: flex; flex-wrap: wrap; gap: 24px; }
+figure { margin: 0; width: 390px; max-width: 100%; }
+figcaption { font-size: 13px; color: var(--color-ink-soft); margin-top: 8px; }
+figcaption b { color: var(--color-ink); }
+.phone { width: 390px; height: 844px; max-width: 100%; position: relative; overflow: hidden; border-radius: 28px; border: 1px solid var(--color-rule-strong); background: var(--color-surface); }
+.appbar { height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--color-rule); }
+.appbar b { font-size: 20px; }
+.appbar small { display: block; font-size: 13px; color: var(--color-ink-soft); font-weight: 400; }
+.body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--color-surface-raised); border: 1px solid var(--color-rule); border-radius: 16px; padding: 12px 16px; font-size: 16px; }
+.card small { display: block; color: var(--color-ink-soft); font-size: 14px; }
+.scrim { position: absolute; inset: 0; background: var(--color-scrim); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-surface-raised); border-radius: 20px 20px 0 0; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.grab { width: 40px; height: 4px; border-radius: 2px; background: var(--color-rule-strong); align-self: center; }
+.sheet h4 { margin: 4px 0 0; font-size: 20px; }
+.warn { display: flex; gap: 8px; background: var(--color-reject-sunk); border-radius: 12px; padding: 12px; color: var(--color-reject); font-size: 16px; }
+.warn .dia { width: 10px; height: 10px; margin-top: 7px; flex: none; background: var(--color-reject); transform: rotate(45deg); }
+.warn b { display: block; }
+.lines { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lines .last { font-size: 16px; font-weight: 700; }
+.btns { display: flex; gap: 8px; }
+.btn { flex: 1; min-height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+.btn.sec { border: 1.5px solid var(--color-ink); color: var(--color-ink); }
+.btn.del { border: 1.5px solid var(--color-reject); color: var(--color-reject); }
+.new { outline: 2px dashed var(--color-action); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<h1>E03-S03 · ลบจุดชั่งที่การขายที่ยังเปิดอยู่ใช้</h1>
+<p class="lead">แผ่นยืนยันลบจุดชั่งเดิม (หน้าจุดชั่ง → ลบจุดชั่ง) เพิ่มกล่องเตือนสีแดงด้านบน <b>เฉพาะ</b>เมื่อมีการขายที่ยังเปิดอยู่กำลังชั่งที่จุดนี้ ใช้กล่องเตือนแบบเดียวกับตอนลบสวน · ไม่ขวางการลบ · กรอบเส้นประ = ส่วนที่เพิ่ม (ไม่มีในแอป)</p>
+<div class="flow">
+  <figure>
+    <div class="phone" id="pD1" aria-label="ลบจุดชั่ง ไม่มีการขายเปิดอยู่">
+      <div class="appbar"><b>จุด 3<small>สวนจันทเขลม</small></b></div>
+      <div class="body"><div class="card">จุด 3<small>สวนจันทเขลม</small></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h4>ลบ "จุด 3" ไหม</h4>
+        <div class="lines"><span>ไม่ขึ้นตอนเริ่มการขายอีก</span><span>การขายเก่ายังอ้างถึงได้</span><span class="last">กู้คืนได้</span></div>
+        <div class="btns"><span class="btn sec">ยกเลิก</span><span class="btn del">ลบจุดชั่ง</span></div>
+      </div>
+    </div>
+    <figcaption><b>pD1 · ไม่มีการขายเปิดอยู่ที่จุดนี้</b> — แผ่นเดิม ไม่เปลี่ยน</figcaption>
+  </figure>
+  <figure>
+    <div class="phone" id="pD2" aria-label="ลบจุดชั่ง มีการขายเปิดอยู่">
+      <div class="appbar"><b>จุด 3<small>สวนจันทเขลม</small></b></div>
+      <div class="body"><div class="card">จุด 3<small>สวนจันทเขลม</small></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h4>ลบ "จุด 3" ไหม</h4>
+        <div class="warn new"><span class="dia"></span><span><b>การขายที่ยังเปิดอยู่ 1 รายการกำลังชั่งที่จุดนี้</b>การขายนั้นต้องเลือกจุดใหม่ก่อนชั่งต่อ</span></div>
+        <div class="lines"><span>ไม่ขึ้นตอนเริ่มการขายอีก</span><span>การขายเก่ายังอ้างถึงได้</span><span class="last">กู้คืนได้</span></div>
+        <div class="btns"><span class="btn sec">ยกเลิก</span><span class="btn del">ลบจุดชั่ง</span></div>
+      </div>
+    </div>
+    <figcaption><b>pD2 · มีการขายเปิดอยู่ชั่งที่จุดนี้</b> — กล่องเตือนเพิ่ม 1 กล่อง · ลบได้เหมือนเดิม · ในการขายนั้นแอปให้เลือกจุดใหม่ (มีแล้ว)</figcaption>
+  </figure>
+</div>
+</body>
+</html>

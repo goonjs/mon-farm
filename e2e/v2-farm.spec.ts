@@ -769,3 +769,46 @@ for (const [width, size] of [
     });
   });
 }
+
+/**
+ * E03-S03 (D-65, owner Q22): deleting a point an open sale is weighing at — the sheet says that sale must pick a new
+ * point; another point's sheet is unchanged. Real build, 390×844, offline. Mockup:
+ * docs/ux/mockups/e03-s03-point-delete-warn.html pD1/pD2. SHOT_NAME=before takes the same picture of the old build.
+ */
+test('E03-S03: the point delete sheet warns about an open sale weighing there, offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const id = on(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const b = new LogBuilder('e2e-open-at-p3');
+  b.sys({ t: 'sale_started', farmName: '', buyer: 'ล้ง', manager: '', workerLead: '', where: 'farm' });
+  b.acceptAt('p3', 1);
+  await seedEvents(page, b.build().map((e) => ({ ...e, groupId: FIXTURE_GROUP_ID, ts: Date.now() })));
+  await seedMaster(page, [
+    { t: 'property_added', propertyId: 'fa', name: 'สวนจันทเขลม', crop: 'rubber' },
+    { t: 'point_added', pointId: 'p3', propertyId: 'fa', name: 'จุด 3' },
+    { t: 'point_added', pointId: 'p4', propertyId: 'fa', name: 'จุด 4' },
+  ]);
+  await context.setOffline(true);
+  const name = process.env.SHOT_NAME ?? 'after';
+
+  await page.goto('/v2/point/p4');
+  await id('point-delete').click();
+  await expect(id('delete-confirm-yes')).toBeVisible();
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, `docs/ux/screenshots/v2/e03-s03-point-delete-warn/${name}-no-open-sale.png`);
+  await expect(id('delete-warning')).toHaveCount(0);
+
+  await page.goto('/v2/point/p3');
+  await id('point-delete').click();
+  await expect(id('delete-confirm-yes')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, `docs/ux/screenshots/v2/e03-s03-point-delete-warn/${name}-open-sale.png`);
+  await expect(id('delete-warning')).toContainText('การขายที่ยังเปิดอยู่ 1 รายการกำลังชั่งที่จุดนี้');
+  await expect(id('delete-warning')).toContainText('การขายนั้นต้องเลือกจุดใหม่ก่อนชั่งต่อ');
+  // A warning, not a block.
+  await id('delete-confirm-yes').click();
+  await expect(id('delete-confirm-yes')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -1251,6 +1251,31 @@ describe('v2 counter edge cases (pages 8a, 12b)', () => {
     await master().restore(farm.a[2]);
   });
 
+  // E03-S03 AC (D-65): the deleted-point sheet can make a new point at once; the sale goes on there (review of PR 333 B1).
+  it('a deleted point can be replaced by a new one made right there; the sale goes on at it (E03-S03)', async () => {
+    await started();
+    await readyAt(farm.a[2]);
+    const c = await counterAt(farm.a[2]);
+    await hold();
+    c.unmount();
+    await master().remove(farm.a[2]);
+    await counterAt(farm.a[2]);
+    expect(screen.getByTestId('point-gone')).toBeTruthy();
+    await press('gone-new');
+    expect(screen.getByTestId('new-point-sheet')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('new-point-name'), 'จุดริมคลองใหม่');
+    await press('new-point-save');
+    const made = (await master().state()).points.find((p) => p.name === 'จุดริมคลองใหม่');
+    expect(made).toBeTruthy();
+    // Same farm, same tapper as the deleted point; the sale is sent on to it.
+    expect(made?.propertyId).toBe(farm.farmA);
+    expect((await master().state()).assignments.filter((x) => x.pointId === made?.id).map((x) => x.tapperId)).toEqual([farm.red]);
+    expect(router.replace).toHaveBeenLastCalledWith(expect.stringContaining(`point=${made?.id}`));
+    // The farm is shared by the tests below: put it back as it was.
+    await master().remove(made!.id);
+    await master().restore(farm.a[2]);
+  });
+
   it('back to a point already weighed goes straight to its counter; the count goes on (owner 2026-10-10)', async () => {
     await started();
     await readyAt(farm.a[0]);
