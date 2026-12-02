@@ -222,6 +222,13 @@ describe('E11-S05 per-worker page (AID-2, AID-3, AID-4 · pC2)', () => {
     expect(aidOfWorker(st, NAT.id, '2026-09-01', '2026-09-30').map((x) => x.id)).toEqual(['moved']);
   });
 
+  it("AID-4: a row moved out of the category keeps its worker but leaves that worker's items (review round 2, N2)", () => {
+    const keep = expense('keep', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 1000, date: '2026-09-02' });
+    const st = projectFinance([keep, ev('keep', { t: 'expense_changed', patch: { categoryId: 'cat-other' } }, keep.id)]);
+    expect(aidOfWorker(st, RED.id, '2026-09-01', '2026-09-30')).toEqual([]);
+    expect(aidByWorker(st, '2026-09-01', '2026-09-30')).toEqual([]);
+  });
+
   it('AID-2: worker aid never becomes a debt the sale settles, and has no share', () => {
     const before = projectDebts([]);
     const events = [expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-09-02' })];
