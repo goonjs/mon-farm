@@ -306,6 +306,8 @@ describe('v2 expense form (E11-S01, E11-S02 · D-82)', () => {
     expectChoiceTile(screen.getByTestId('expense-payer-add'), 'add');
     fireEvent.press(screen.getByTestId('expense-payer-add'));
     fireEvent.changeText(screen.getByTestId('expense-payer-name'), 'นัด');
+    // A new name also says who they are, one tap (E03-S01, owner E03-q-payer-people-list-2 = ข).
+    fireEvent.press(screen.getByTestId('expense-payer-role-worker'));
     await act(async () => fireEvent.press(screen.getByTestId('expense-payer-add-save')));
     await flush();
     expect(screen.getByTestId('owed-preview')).toBeTruthy();
@@ -405,6 +407,7 @@ describe('expense list (F4, F7)', () => {
     fireEvent.press(screen.getByTestId('expense-bulk-2'));
     fireEvent.press(screen.getByTestId('bulk-payer-add'));
     fireEvent.changeText(screen.getByTestId('bulk-payer-name'), 'เจ้าของสวน');
+    fireEvent.press(screen.getByTestId('bulk-payer-role-owner'));
     await act(async () => fireEvent.press(screen.getByTestId('bulk-payer-add-save')));
     await flush();
     expect(screen.getByTestId('bulk-owed')).toHaveTextContent(/3,500\.00/);

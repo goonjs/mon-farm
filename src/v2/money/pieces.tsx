@@ -19,6 +19,7 @@ import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
 import { formatDate } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
+import { BUILTIN_ROLES } from '../../core/master';
 import type { BuiltinRole } from '../../core/types';
 import { useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
@@ -145,13 +146,22 @@ const WORKER_ROLES: readonly BuiltinRole[] = ['worker', 'tapper'];
  * Farm funds first, then people, then payers seen in the ledger; "+ คนอื่น"
  * adds a person to the shared people list and picks them. `allowNone`
  * offers "ใส่ทีหลัง" (F7).
+ *
+ * A typed name also asks "เป็นใคร": one tap on a role tile, the same roles as
+ * the people form (no ผู้จ่าย), and บันทึก stays off until one is picked
+ * (owner `E03-q-payer-people-list-2` 2026-12-01 = ข; mockup e03-s01-new-name-role
+ * pN1–pN3). A caller that already knows the role (`role`, e.g. คนงาน for aid)
+ * is not asked.
  */
+/** The roles a new name can be given here: the people form's own (it hides ผู้จ่าย too). */
+const PICK_ROLES = BUILTIN_ROLES.filter((r) => r !== 'payer');
+
 export function PayerPicker({
   value,
   onChange,
   extra = [],
   allowNone,
-  role = 'payer',
+  role,
   workersOnly,
   testID = 'payer',
 }: {
@@ -159,7 +169,7 @@ export function PayerPicker({
   onChange: (p: Payer | null) => void;
   extra?: readonly Payer[];
   allowNone?: boolean;
-  /** The role a person added here gets in the people list (E03-S01 needs one). */
+  /** The role a person added here gets, when the caller knows it; otherwise the user picks one. */
   role?: BuiltinRole;
   /** Who gets worker aid: workers and tappers only, never farm funds (E11-S05 AID-1). */
   workersOnly?: boolean;
@@ -171,6 +181,8 @@ export function PayerPicker({
   const kind = workersOnly ? 'fill' : 'mark';
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
+  const [picked, setPicked] = useState<BuiltinRole | null>(null);
+  const newRole = role ?? picked;
 
   useEffect(() => {
     peopleStore.list().then(
@@ -185,11 +197,12 @@ export function PayerPicker({
 
   const add = async () => {
     const n = name.trim();
-    if (!n) return;
-    const person = await peopleStore.create(n, [role]);
+    if (!n || !newRole) return;
+    const person = await peopleStore.create(n, [newRole]);
     const p = { id: person.id, name: person.name };
     setPeople((list) => [...list, p]);
     setName('');
+    setPicked(null);
     setAdding(false);
     onChange(p);
   };
@@ -208,7 +221,19 @@ export function PayerPicker({
       {adding ? (
         <View style={{ gap: t.space.sm }}>
           <TextField testID={`${testID}-name`} label={msg('fin.form.personPlaceholder')} value={name} onChangeText={setName} />
-          <Button testID={`${testID}-add-save`} onPress={() => void add()}>
+          {role ? null : (
+            <>
+              <View testID={`${testID}-role-label`}>
+                <SectionLabel>{msg('fin.form.personRole')}</SectionLabel>
+              </View>
+              <TileGrid columns={2}>
+                {PICK_ROLES.map((r) => (
+                  <ChoiceTile key={r} kind="mark" testID={`${testID}-role-${r}`} label={msg(`role.${r}`)} selected={picked === r} onPress={() => setPicked(r)} />
+                ))}
+              </TileGrid>
+            </>
+          )}
+          <Button testID={`${testID}-add-save`} disabled={!name.trim() || !newRole} onPress={() => void add()}>
             {msg('common.save')}
           </Button>
         </View>

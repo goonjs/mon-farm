@@ -36,7 +36,7 @@ Weight: 0.67
 - [x] รายชื่อคนมีตัวกรอง: ทุกคน · คนกรีด · ผู้จัดการ · ผู้ซื้อ · เจ้าของ; เลือกคนกรีด → แสดงเฉพาะคนกรีด (F12) (D-74) — ✓ `filterPeople` + master.test; v2-farm-people.test "filters by role", "the buyers filter lists buyers" on dev f7b42ac
 - [x] (เจ้าของสั่ง 2026-10-11) บทบาท **ผู้ช่วยสวน** — ไม่ใช่เจ้าของ แต่ใช้แอปได้เหมือนเจ้าของ (บทบาทคนเป็นป้ายในข้อมูลหลัก ไม่มีสิทธิ์แยกตามบทบาท จึงไม่ต้องเปลี่ยนการเข้าถึง); เพิ่มคนจากตัวกรองบทบาทใด → ฟอร์มเริ่มที่บทบาทนั้น; รายชื่อเรียง เจ้าของสวน · ผู้จัดการ · ผู้ช่วยสวน · คนกรีดยาง · อื่นๆ — ✓ `sortPeopleByRole`, BUILTIN_ROLES `assistant`; v2-farm-people.test "starts a new person on the role of the filter", "groups the list owner, manager, assistant…" on dev f7b42ac; #90
 - [x] สิ่งที่ลบแล้ว: ป้าย **"ลบแล้ว"** ใหญ่ชัด; ปุ่มกู้คืนเล็กลงเป็นปุ่มลิงก์ (F13) (D-74) — ✓ v2-farm-people.test "deleted people sit behind a small link, labelled ลบแล้ว, and restore from there" on dev f7b42ac
-- [ ] ตอนพิมพ์ชื่อคนใหม่ ให้แตะเลือกด้วยว่าเป็นใคร (เจ้าของสวน ผู้จัดการ คนงาน …) — แตะเพิ่ม 1 ครั้ง (เจ้าของตอบ `E03-q-payer-people-list-2` = ข 2026-12-01)
+- [x] ตอนพิมพ์ชื่อคนใหม่ ให้แตะเลือกด้วยว่าเป็นใคร (เจ้าของสวน ผู้จัดการ คนงาน …) — แตะเพิ่ม 1 ครั้ง (เจ้าของตอบ `E03-q-payer-people-list-2` = ข 2026-12-01) — ✓ ทีม dev 8 2026-12-01 (`feature/e03-s01-new-name-role`): "+ คนอื่น" ใน `PayerPicker` (`src/v2/money/pieces.tsx`, ใช้ทุกหน้าที่เลือกผู้จ่าย) ถาม "เป็นใคร" ใต้ชื่อ เป็นกระเบื้อง 2 คอลัมน์ บทบาทชุดเดียวกับหน้าเพิ่มคน (ไม่มี ผู้จ่าย — ทีมเลือก) เลือก 1 อย่าง · บันทึกกดไม่ได้จนกว่าจะเลือก · ตัวเลือกที่รู้บทบาทอยู่แล้ว (เงินช่วยคนงาน → คนงาน) ไม่ถาม · ไม่เปลี่ยน schema (`roles` มีอยู่แล้วใน event คน) · mockup `docs/ux/mockups/e03-s01-new-name-role.html` pN1–pN3 · ภาพ `docs/ux/screenshots/v2/e03-s01-new-name-role/` · jest `src/v2/money/payer-picker.test.tsx`
 
 ## คำตอบเจ้าของ 2026-12-01 (แดชบอร์ด `answers/…`)
 
@@ -62,6 +62,10 @@ Weight: 0.67
 
 ## Verification
 
+- [x] (AC ชื่อใหม่ + เป็นใคร, 2026-12-01 ทีม dev 8) jest `payer-picker.test.tsx` 3/3 (2 ข้อแดงบนโค้ดเดิม) · jest ทั้งชุด 1402/1402 · vitest 1764/1764 · tsc / eslint สะอาด ·
+  `npx expo export --platform web` + Playwright phone-portrait (Chromium ของเครื่อง): `e2e/v2-money.spec.ts` 38 ผ่าน (รวม CT-13 กระเบื้องพอดี 320/360/390 × S/M/L) + script ถ่ายภาพก่อน/หลัง ·
+  ภาพเทียบ mockup ↔ build: pN1 ↔ `after-typed.png`, pN2 ↔ `after-role.png`, pN3 ↔ `after-saved.png` (build มีการ์ด "สวนต้องคืน" ใต้กระเบื้อง ซึ่งมีอยู่แล้วเดิม)
+  · เทสต์เดิมที่กด "+ คนอื่น" (jest v2-expenses 2 ข้อ, e2e v2-money 2 จุด) เพิ่มการแตะบทบาท 1 ครั้งก่อนบันทึก — ไม่ได้ตัดการตรวจใด
 ## Dev notes
 
 ## Code review

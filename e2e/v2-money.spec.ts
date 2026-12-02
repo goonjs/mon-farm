@@ -49,6 +49,8 @@ async function addExpense(page: Page, o: { amount?: string; date: string; stage?
     if (o.newPayer) {
       await page.getByTestId('expense-payer-add').click();
       await page.getByTestId('expense-payer-name').fill(o.newPayer);
+      // A new name also says who they are, one tap (E03-S01).
+      await page.getByTestId('expense-payer-role-worker').click();
       await page.getByTestId('expense-payer-add-save').click();
     } else {
       await page.getByTestId(`expense-payer-${o.payer}`).click();
@@ -105,6 +107,7 @@ test('v2 expenses, owed and repay — offline, end to end', async ({ page, conte
   await expect(page.getByTestId('bulk-payer-save')).toBeVisible();
   await page.getByTestId('bulk-payer-add').click();
   await page.getByTestId('bulk-payer-name').fill('เจ้าของสวน');
+  await page.getByTestId('bulk-payer-role-owner').click();
   await page.getByTestId('bulk-payer-add-save').click();
   await expect(page.getByTestId('bulk-owed')).toContainText('800.00');
   await evidence(page, `${SHOTS}/19b-bulk-payer.png`, { fullPage: true });
