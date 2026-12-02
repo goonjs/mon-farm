@@ -853,7 +853,11 @@ test('E11-S05 AID-1: worker aid picks a worker, one kind, no เงินสว�
   await expect(page.getByTestId('aid-kind-general')).toHaveAttribute('aria-selected', 'false');
   expect(await textFit(page)).toEqual([]);
   expect(await tileSpill(page)).toEqual([]);
-  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png', { fullPage: true });
+  // A phone screen, scrolled to the end so no row sits under the pinned บันทึก (lead 10, review of #298).
+  await page.getByTestId('expense-details').scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png');
   await page.getByTestId('expense-save').click();
   await expect(page.getByText('ช่วยเหลือคนงาน').first()).toBeVisible();
 });
