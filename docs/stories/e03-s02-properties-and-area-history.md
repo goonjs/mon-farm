@@ -49,7 +49,7 @@ Weight: 0.67
 ## Test plan
 
 - [x] Vitest: พื้นที่ ณ วันที่ — ก่อน / ตรงวัน / หลังการเปลี่ยน; ไม่มีรายการ = ไม่ทราบ; สองรายการวันเดียวกัน → รายการบันทึกล่าสุด; GPS ว่าง = Unknown — `src/core/master.test.ts` "area on a date: before / on / after a change; none yet = unknown", "two entries on the same effective date…" (:245), "creates a property; area, planted year and GPS are optional and read as unknown"
-- [x] Vitest: ลบสวน → จุดชั่งของสวนไม่อยู่ในรายการให้เลือก; กู้คืน → กลับมา; การขายเก่ายังแสดงจุด/ยอดเดิม — `src/core/master.test.ts` "deleting a farm hides its points; restoring the farm brings them back (D-65 Q9)" (:311): จุดยังอยู่ในข้อมูล (`deleted: false, hidden: true`) การขายเก่าจึงอ้างถึงได้ · ไม่มีเทสต์แยกที่ตรวจยอดของการขายเก่าหลังลบสวน
+- [x] Vitest: ลบสวน → จุดชั่งของสวนไม่อยู่ในรายการให้เลือก; กู้คืน → กลับมา; การขายเก่ายังแสดงจุด/ยอดเดิม — `src/core/master.test.ts` "deleting a farm hides its points; restoring the farm brings them back (D-65 Q9)" (:311) · jest `src/__tests__/v2-sale-money.test.tsx` "a closed sale after its farm is deleted … still shows the point name and the same totals" (เพิ่ม 2026-12-02 ตามรีวิว PR 318 B1: ลบสวนแล้ว การขายที่ปิดแล้วยังแสดงชื่อจุด "จุด 1" น้ำหนัก 50 กก. และยอด 2,425.00 · กรองจุดที่ซ่อนออกจากการหาชื่อจุดใน `money-screens.tsx` แล้วแดง จากนั้นเอาออก)
 - [x] Vitest: ลบสวนที่คนกรีดของสวนมีรายการหัก → ลบได้ (D-58; แทนเทสต์ D-44) — `src/store/master-store.test.ts` "a farm whose tapper has deductions can still be deleted" (เพิ่ม 2026-12-02: ผ่านบน dev · ใส่ guard แบบ D-44 ใน `MasterStore.remove` ชั่วคราวแล้วแดง จากนั้นเอาออก) · หนี้และรายการหักของคนกรีดยังอยู่ครบหลังลบ
 - [x] jest-expo: ฟอร์มสวน (ประเภท, พื้นที่ + วันที่ ว่างได้, ปีที่ปลูก ว่างได้, GPS ว่างได้, ~~แนบสัญญาสำหรับทุเรียน~~) — ส่วน V1 เท่านั้น: `src/__tests__/v2-farm-places.test.tsx` "needs only a name and a crop; blank area, year and GPS stay unknown", "a typed area takes effect today…", "edits name and crop in place" · แนบสัญญาไปหลัง V1 (คำเจ้าของใน AC)
 - [x] Playwright: สร้างสวนออฟไลน์ → reload → ยังอยู่ — `e2e/v2-farm.spec.ts:56` "/ → splash → home → farm settings: add and edit everything offline, still there after a reload"
@@ -63,7 +63,7 @@ Weight: 0.67
 ## Code review
 
 - ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
-- **รีวิวอิสระระดับสตอรี่ 2026-12-02:** ผู้รีวิว `session_01LA7pk6wz3D6FDc6svEdFFN` (ผู้รีวิว 2) บน dev ที่ commit `3779aab` · ผลตามที่ลีด 11 ส่งต่อ: "all 8 V1 AC pass, nothing blocks Done" (ไฟล์นี้มีข้อที่ติ๊ก 9 ข้อ · ถามลีดแล้วว่านับต่างกันตรงไหน)
+- **รีวิวอิสระระดับสตอรี่ 2026-12-02:** ผู้รีวิว `session_01LA7pk6wz3D6FDc6svEdFFN` (ผู้รีวิว 2) บน dev ที่ commit `3779aab` · ผลตามที่ลีด 11 ส่งต่อ: AC ส่วน V1 ผ่านครบ 9 ข้อ (11 ข้อ ลบ 2 ข้อไฟล์สัญญาที่ย้ายไปหลัง V1; ผู้รีวิวยืนยันบน PR 318) · ไม่มีอะไรขวาง Done
 - PR ปิดสตอรี่ (เทสต์ D-58 และเอกสารนี้): รอรีวิวอิสระ
 - `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
 
