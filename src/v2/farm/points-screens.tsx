@@ -39,7 +39,8 @@ import {
   type MasterState,
 } from '../../core/master';
 import { useT } from '../../i18n';
-import { DuplicatePointNameError } from '../../store/master-store';
+import { assignFromAllowed, earliestAssignDay } from '../../core/point-closed';
+import { AssignTooEarlyError, DuplicatePointNameError } from '../../store/master-store';
 import { peopleStore } from '../../store/people';
 import { useFirstPullGate } from '../../sync/use-first-pull';
 import { useTheme } from '../../theme';
@@ -465,6 +466,11 @@ function PointDetail({ pointId, openPlan }: { pointId: string; openPlan: boolean
  * "แก้แผน" cancels the old plan in the same save — after the new one is
  * written, so a failed write never leaves the point with neither; a retry
  * then only cancels the old one.
+ *
+ * No change may reach back over a closed sale that weighed at this point
+ * (E03-S05; owner answer E03-q-backdate-closed-sale, 2026-12-01): the start
+ * must be after that sale's day, a leaver's last day not before it, and a
+ * blank start (all of the past) is not offered.
  */
 function PlanForm({ state, pointId, pointName, replacing, onClose, onSaved }: { state: MasterState; pointId: string; pointName: string; replacing: string | null; onClose: () => void; onSaved: () => void }) {
   const t = useTheme();
@@ -477,29 +483,53 @@ function PlanForm({ state, pointId, pointName, replacing, onClose, onSaved }: { 
   const [to, setTo] = useState('');
   const [tried, setTried] = useState(false);
   const [wrote, setWrote] = useState(false);
+  const [lastClosed, setLastClosed] = useState<string | null>(null);
   const write = useWrite();
+
+  useEffect(() => {
+    let live = true;
+    peopleStore.lastClosedSaleDayAtPoint(pointId).then(
+      (d) => live && setLastClosed(d),
+      () => live && setLastClosed(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [pointId]);
 
   const tappers = filterPeople(state.people, 'tapper');
   const fromDay = from.trim() ? parseThaiDay(from) : null;
   const toDay = parseThaiDay(to);
-  const blankOk = blankStartAllowed(state, pointId) && !replacing;
+  const blankOk = blankStartAllowed(state, pointId) && !replacing && !lastClosed;
   const fromBad = from.trim() ? !fromDay : !blankOk;
+  // Shown as soon as the day is picked: it is a known-bad day, not an empty field.
+  const fromEarly = !!fromDay && !assignFromAllowed(fromDay, lastClosed);
+  const toEarly = !!toDay && !assignFromAllowed(dayAfter(toDay), lastClosed);
   const leaveProblem = leaveDayProblem(state, pointId, toDay, today);
-  const valid = mode === 'new' ? !!tapperId && !fromBad : !leaveProblem;
+  const valid = mode === 'new' ? !!tapperId && !fromBad && !fromEarly : !leaveProblem && !toEarly;
   const outgoing = fromDay ? activeTapperOn(state, pointId, fromDay) : null;
   const incoming = state.people.find((p) => p.id === tapperId);
 
   const save = async () => {
     setTried(true);
     if (!valid) return;
+    let early: string | null = null;
     const saved = await write.run(async () => {
       if (!wrote) {
-        if (mode === 'new' && tapperId) await peopleStore.assignTapper(pointId, tapperId, fromDay);
-        if (mode === 'leave' && toDay) await peopleStore.endTapper(pointId, dayAfter(toDay));
+        try {
+          if (mode === 'new' && tapperId) await peopleStore.assignTapper(pointId, tapperId, fromDay);
+          if (mode === 'leave' && toDay) await peopleStore.endTapper(pointId, dayAfter(toDay));
+        } catch (err) {
+          // Saved before the closed sale had loaded: show it, as if it had.
+          if (!(err instanceof AssignTooEarlyError)) throw err;
+          early = err.lastClosedSaleDay;
+          return;
+        }
         setWrote(true);
       }
       if (replacing) await peopleStore.remove(replacing);
     });
+    if (early) return setLastClosed(early);
     if (saved) onSaved();
   };
 
@@ -530,9 +560,15 @@ function PlanForm({ state, pointId, pointName, replacing, onClose, onSaved }: { 
               onChange={(iso) => setFrom(iso ? thaiDayInput(iso) : '')}
               emptyText={blankOk ? msg('assign.noStart') : undefined}
               emptyLabel={blankOk ? msg('assign.noStart') : undefined}
-              error={tried && fromBad ? msg(from.trim() ? 'assign.badDate' : 'assign.needFrom') : undefined}
+              error={
+                fromEarly && lastClosed
+                  ? msg('assign.afterClosedSale', { closed: day(lastClosed), earliest: day(earliestAssignDay(lastClosed)!) })
+                  : tried && fromBad
+                    ? msg(from.trim() ? 'assign.badDate' : 'assign.needFrom')
+                    : undefined
+              }
             />
-            {outgoing && fromDay && outgoing.id !== tapperId ? (
+            {outgoing && fromDay && !fromEarly && outgoing.id !== tapperId ? (
               <View testID="plan-preview" style={{ backgroundColor: t.color.surfaceSunk, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xxs }}>
                 <FactRow icon={(c) => <PersonIcon color={c} size={12} />}>{`${outgoing.name} ${msg('v2f.until', { date: day(dayBefore(fromDay)) })}`}</FactRow>
                 {incoming ? <FactRow icon={(c) => <PersonIcon color={c} size={12} />}>{`${incoming.name} ${msg('v2f.startOn', { date: day(fromDay) })}`}</FactRow> : null}
@@ -552,7 +588,9 @@ function PlanForm({ state, pointId, pointName, replacing, onClose, onSaved }: { 
               error={
                 tried && leaveProblem
                   ? msg(leaveProblem === 'date' ? 'assign.badDate' : leaveProblem === 'noTapper' ? 'assign.leaveNoTapper' : 'assign.leaveBeforeStart')
-                  : undefined
+                  : toEarly && lastClosed
+                    ? msg('assign.leaveBeforeClosedSale', { closed: day(lastClosed) })
+                    : undefined
               }
             />
           </View>

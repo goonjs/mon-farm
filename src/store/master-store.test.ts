@@ -4,7 +4,7 @@ import { MASTER_SCOPE, maxInstallments, saleSettings, shareOn, tapperOn } from '
 import { createDeviceClock } from './device-clock';
 import { NotSignedInError, setSessionGroup, setSessionUser } from './session';
 import { NoGroupError } from '../core/scope';
-import { DuplicatePointNameError, InvalidInputError, MasterStore, ShareTooEarlyError } from './master-store';
+import { AssignTooEarlyError, DuplicatePointNameError, InvalidInputError, MasterStore, ShareTooEarlyError } from './master-store';
 import { MemoryStore } from './memory-store';
 import { LogBuilder, setUpSale, withZoneContract } from '../core/fixtures';
 import { FARM_FUNDS, type FinanceEvent, type FinancePayload } from '../core/finance/types';
@@ -208,6 +208,52 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
     done.sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' }).sys({ t: 'sale_status_set', status: 'completed' });
     for (const e of done.build()) await events.append({ ...e, ts: Date.UTC(2026, 8, 21, 3) });
     expect(await master.lastClosedSaleDay(red.id)).toBe('2026-09-21');
+  });
+
+  it('a tapper change may not reach back over a closed sale at that point (E03-S05, owner 2026-12-01)', async () => {
+    // Owner answer E03-q-backdate-closed-sale: "ห้ามย้อนไปก่อนวันขายที่ปิดแล้วของจุดนั้น เหมือนกฎส่วนแบ่ง".
+    const f = await master.addProperty({ name: 'ก', crop: 'rubber' });
+    const p = await master.addPoint(f.id, 'จุด 1');
+    const other = await master.addPoint(f.id, 'จุด 2');
+    await master.assignTapper(p.id, 'red', null);
+    await master.assignTapper(other.id, 'red', null);
+    const sale = new LogBuilder('sale-point', 'dev-other')
+      .sys({ t: 'sale_started', farmName: 'ก', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day: '2026-11-20' })
+      .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+      .acceptAt(p.id, 1)
+      .sys({ t: 'sale_status_set', status: 'completed' });
+    for (const e of sale.build()) await events.append(e);
+
+    expect(await master.lastClosedSaleDayAtPoint(p.id)).toBe('2026-11-20');
+    expect(await master.lastClosedSaleDayAtPoint(other.id)).toBeNull();
+    const early = await master.assignTapper(p.id, 'nat', '2026-11-20').catch((e: unknown) => e);
+    expect(early).toBeInstanceOf(AssignTooEarlyError);
+    expect((early as AssignTooEarlyError).lastClosedSaleDay).toBe('2026-11-20');
+    await expect(master.endTapper(p.id, '2026-11-15')).rejects.toBeInstanceOf(AssignTooEarlyError);
+    // Nothing was written by the refused changes: แดง still owns the sale day.
+    expect(tapperOn(await master.state(), p.id, '2026-11-20')).toBe('red');
+
+    await master.assignTapper(p.id, 'nat', '2026-11-21');
+    await master.endTapper(p.id, '2026-12-01');
+    // The other point never weighed in that sale, so it may still go back.
+    await master.assignTapper(other.id, 'nat', '2026-11-01');
+    const s = await master.state();
+    expect([tapperOn(s, p.id, '2026-11-20'), tapperOn(s, p.id, '2026-11-21'), tapperOn(s, p.id, '2026-12-01')]).toEqual(['red', 'nat', null]);
+  });
+
+  it('a blank start is refused at a point that has a closed sale, even with no tapper now (E03-S05)', async () => {
+    const f = await master.addProperty({ name: 'ก', crop: 'rubber' });
+    const p = await master.addPoint(f.id, 'จุด 1');
+    const plan = await master.assignTapper(p.id, 'red', '2026-11-01');
+    const sale = new LogBuilder('sale-point', 'dev-other')
+      .sys({ t: 'sale_started', farmName: 'ก', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day: '2026-11-20' })
+      .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+      .acceptAt(p.id, 1)
+      .sys({ t: 'sale_status_set', status: 'completed' });
+    for (const e of sale.build()) await events.append(e);
+    // The only assignment is removed, so a blank start would otherwise be offered.
+    await master.remove(plan);
+    await expect(master.assignTapper(p.id, 'nat', null)).rejects.toBeInstanceOf(AssignTooEarlyError);
   });
 
   it('sale settings: patch, add a pair in whole kg, make it default; refuse out-of-range values (E03-S07)', async () => {

@@ -6,6 +6,8 @@ import type { FinanceEvent, FinancePayload } from '../src/core/finance/types';
 import { evidence, seedEvents, seedFinance, seedMaster, splashEvidence, watchSplash } from './fixtures';
 import { smallTargets, textFit } from './text-fit';
 import { tileSpill } from './tile-spill';
+import { dayAfter, dayBefore, todayIso } from '../src/core/master';
+import { pickDate } from './pick-date';
 
 /**
  * D-83: one working sandbox app on v2, in the real web build. `/` shows the
@@ -769,3 +771,66 @@ for (const [width, size] of [
     });
   });
 }
+
+/**
+ * E03-S05: no backdating a tapper over a closed sale (owner answer
+ * E03-q-backdate-closed-sale, 2026-12-01: "ห้ามย้อนไปก่อนวันขายที่ปิดแล้วของจุดนั้น
+ * เหมือนกฎส่วนแบ่ง — เงินที่จ่ายแล้วไม่เปลี่ยนเอง"). Offline, at 390×844 beside
+ * mockup e03-s05-no-backdate-closed.html: a start on the closed sale's day and
+ * a last day before it are refused with the date; the day after saves and is
+ * still there after a reload. SHOT_DIR=<folder> saves the pictures for the
+ * dashboard card (nothing is written to docs/).
+ */
+test.describe('E03-S05 no backdating over a closed sale', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  const nbSnap = async (page: Page, name: string) => {
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` });
+  };
+  const NB_CLOSED = dayBefore(dayBefore(todayIso(Date.now())));
+
+  test('a tapper change may not reach back over the closed sale at the point, offline', async ({ page, context }) => {
+    await seedMaster(page, [
+      { t: 'person_added', personId: 'red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+      { t: 'person_added', personId: 'nat', name: 'นัด', roles: ['tapper'], otherRoles: [] },
+      { t: 'property_added', propertyId: 'fa', name: 'สวนจันทเขลม', crop: 'rubber' },
+      { t: 'point_added', pointId: 'a3', propertyId: 'fa', name: 'จุด 3' },
+      { t: 'tapper_assigned', assignmentId: 'as3', pointId: 'a3', tapperId: 'red' },
+    ]);
+    const sale = new LogBuilder('e2e-closed-at-a3', 'dev-seed')
+      .sys({ t: 'sale_started', farmName: 'สวนจันทเขลม', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day: NB_CLOSED })
+      .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+      .acceptAt('a3', 1)
+      .sys({ t: 'sale_status_set', status: 'completed' });
+    await seedEvents(page, sale.build().map((e) => ({ ...e, ts: Date.now() })));
+
+    const id = on(page);
+    await page.goto('/v2/point/a3');
+    await context.setOffline(true);
+    await id('plan-change').click();
+    await expect(id('plan-sheet')).toBeVisible();
+    await page.getByTestId('plan-sheet').locator('[data-testid^="plan-tapper-"]').filter({ hasText: 'นัด' }).click();
+    await pickDate(page, 'plan-from', NB_CLOSED);
+    await id('plan-save').click();
+    await nbSnap(page, 'plan-from-closed');
+    await expect(id('plan-from-error')).toContainText('ต้องหลังวันขายที่ปิดแล้วของจุดนี้');
+    await expect(id('plan-sheet')).toBeVisible();
+    expect(await textFit(page), 'start refused: nothing cut or sticking out').toEqual([]);
+    expect(await smallTargets(page), 'start refused: targets ≥ 48').toEqual([]);
+
+    await id('plan-leave').click();
+    await pickDate(page, 'plan-to', dayBefore(NB_CLOSED));
+    await id('plan-save').click();
+    await nbSnap(page, 'plan-to-closed');
+    await expect(id('plan-to-error')).toContainText('วันสุดท้ายต้องไม่ก่อนวันขายที่ปิดแล้วของจุดนี้');
+    expect(await textFit(page), 'last day refused: nothing cut or sticking out').toEqual([]);
+
+    await id('plan-new').click();
+    await pickDate(page, 'plan-from', dayAfter(NB_CLOSED));
+    await expect(id('plan-from-error')).toHaveCount(0);
+    await id('plan-save').click();
+    await expect(id('plan-sheet')).toHaveCount(0);
+    await page.reload();
+    await expect(id('timeline')).toContainText('นัด');
+    await nbSnap(page, 'point-after-save');
+  });
+});
