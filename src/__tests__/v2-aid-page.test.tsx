@@ -126,7 +126,7 @@ describe('ช่วยเหลือคนงาน per worker (E11-S05 AID-4, 
     expect(screen.getByTestId('aid-period-all').props.accessibilityState).toMatchObject({ selected: true });
     const items = screen.getAllByTestId(/^aid-item-/);
     expect(items.map((r) => r.props.testID)).toEqual(['aid-item-n1', 'aid-item-n-old']);
-    expect(items[0]).toHaveTextContent(/ช่วยทั่วไป/);
+    expect(items[0]).toHaveTextContent(/ทั่วไป/);
     expect(items[1]).toHaveTextContent(/อื่น ๆ/);
     expect(screen.getByTestId('aid-sum')).toHaveTextContent(/1,700/);
     fireEvent.press(items[0]);

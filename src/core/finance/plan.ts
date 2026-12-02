@@ -6,7 +6,7 @@
  * month instead of counting as zero (SYNC-12).
  */
 
-import { foldRecordPublic, headOf, nextMonth, type FinanceState } from './ledger';
+import { foldRecordPublic, headOf, nextMonth, type Expense, type FinanceState } from './ledger';
 import { todayIso } from './money';
 import type { FinanceEvent, IncomeFields, LeaseFields, Payer, Trip } from './types';
 
@@ -24,6 +24,25 @@ export function aidByWorker(state: FinanceState, from: string, to: string): { wo
     by.set(x.worker.id, row);
   }
   return [...by.values()].sort((a, b) => b.totalSatang - a.totalSatang);
+}
+
+export type AidPeriod = 'month' | 'year' | 'all';
+
+/** The days a period on the per-worker page covers (pC2: เดือนนี้ / ปีนี้ / ทั้งหมด), from `today` ("YYYY-MM-DD"). */
+export function aidRange(period: AidPeriod, today: string): { from: string; to: string } {
+  if (period === 'all') return { from: '0000-01-01', to: '9999-12-31' };
+  const year = today.slice(0, 4);
+  if (period === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
+  const month = today.slice(0, 7);
+  const last = new Date(Date.UTC(Number(year), Number(today.slice(5, 7)), 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+/** One worker's aid within [from, to], newest first (pC2: tap a worker → their items). */
+export function aidOfWorker(state: FinanceState, workerId: string, from: string, to: string): Expense[] {
+  return state.expenses
+    .filter((x) => !x.deleted && x.worker?.id === workerId && x.categoryId === 'cat-worker-aid' && x.date >= from && x.date <= to)
+    .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 }
 
 // ── E11-S06 ────────────────────────────────────────────────────────────────

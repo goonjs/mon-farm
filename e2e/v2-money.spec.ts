@@ -821,3 +821,52 @@ test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้�
   expect(await textFit(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-paid-sheet.png');
 });
+
+/**
+ * E11-S05 AID-4 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC2): worker aid per worker by period,
+ * reached from the expense list filtered to ช่วยเหลือคนงาน; a worker row opens their items. Offline.
+ */
+test('E11-S05 AID-4: aid per worker — period tiles, one row per worker, Σ; tap a worker (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const today = new Date().toISOString().slice(0, 10);
+  const lastYear = `${Number(today.slice(0, 4)) - 1}-06-15`;
+  const aid = (n: number, id: string, worker: { id: string; name: string }, aidKind: string, amountSatang: number, date = today): FinanceEvent => ({
+    id: `0192f0a0-0000-7000-8000-00000000a1${String(n).padStart(2, '0')}`,
+    groupId: 'group-1',
+    deviceSeq: n,
+    ts: Date.now() - 60_000 + n,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: id,
+    baseEventId: null,
+    payload: { t: 'expense_created', fields: { amountSatang, date, stage: 'actual', categoryId: 'cat-worker-aid', propertyId: null, item: '', note: '', payer: { id: 'farm', name: '' }, worker, aidKind } } as FinancePayload,
+  });
+  const red = { id: 'p-red', name: 'แดง' };
+  const nat = { id: 'p-nat', name: 'นัด' };
+  const events = [aid(1, 'r1', red, 'accident', 250000), aid(2, 'r2', red, 'food', 100000), aid(3, 'n1', nat, 'general', 100000), aid(4, 'n0', nat, 'other', 70000, lastYear)];
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-nat', name: 'นัด', roles: ['worker'], otherRoles: [] },
+  ]);
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), events);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('filter-category').click();
+  await page.getByTestId('cat-cat-worker-aid').click();
+  await page.getByTestId('aid-open').click();
+  await expect(page.getByTestId('aid-period-year')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('aid-row-p-red')).toContainText('2 ครั้ง');
+  await expect(page.getByTestId('aid-sum')).toContainText('4,500');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-per-worker.png');
+  await page.getByTestId('aid-period-all').click();
+  await expect(page.getByTestId('aid-sum')).toContainText('5,200');
+  await page.getByTestId('aid-row-p-nat').click();
+  await expect(page.getByTestId('aid-item-n1')).toBeVisible();
+  await expect(page.getByTestId('aid-item-n0')).toBeVisible();
+  // The per-worker page stays mounted under it in the stack: read the top screen.
+  await expect(page.getByTestId('aid-sum').last()).toContainText('1,700');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-worker-items.png');
+});
