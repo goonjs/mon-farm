@@ -21,7 +21,7 @@ import { formatDate } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
 import { BUILTIN_ROLES } from '../../core/master';
 import type { BuiltinRole } from '../../core/types';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
 import { useTheme, type Theme } from '../../theme';
 import { AppText, Button, CHIP_MIN_WIDTH, Check, ChoiceTile, DateText, TextField, TileGrid } from '../../ui';
@@ -137,7 +137,8 @@ export function NotRecordedPill({ testID }: { testID?: string }) {
 
 /** A recorded calendar day ("YYYY-MM-DD") in the app's era, dotted like every date (D-74 F14). */
 export function Day({ iso, testID }: { iso: string; testID?: string }) {
-  return <DateText testID={testID} value={formatDate(iso)} />;
+  const { era } = useI18n();
+  return <DateText testID={testID} value={formatDate(iso, era)} />;
 }
 
 const WORKER_ROLES: readonly BuiltinRole[] = ['worker', 'tapper'];

@@ -29,7 +29,7 @@ import { checkShare, splitShare } from '../../core/finance/share';
 import { FARM_FUNDS, type AidKind, type ExpenseFields, type ExpensePatch, type ExpenseShare, type Payer, type Stage, type Trip, type TripCostKind } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { newId } from '../../lib/id';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
@@ -82,6 +82,7 @@ export function ExpenseFormScreen() {
 function Form({ existing, fin, header }: { existing: Expense | null; fin: ReturnType<typeof useFinance>; header: (subtitle?: string) => ReactNode }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const state = fin.state!;
   const farmsList = useFarms();
 
@@ -343,13 +344,13 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
         {fertLocked && existing ? (
           <Card testID="fert-locked" style={{ backgroundColor: t.color.surfaceSunk }}>
             <AppText>{existing.fertilizer?.formula || existing.item}</AppText>
-            <AppText variant="bodySm">{`${existing.amountSatang === null ? msg('fin.row.unknown') : formatSatang(existing.amountSatang)} · ${formatDate(existing.date)} · ${msg(`fin.stage.${existing.stage}`)}`}</AppText>
+            <AppText variant="bodySm">{`${existing.amountSatang === null ? msg('fin.row.unknown') : formatSatang(existing.amountSatang)} · ${formatDate(existing.date, era)} · ${msg(`fin.stage.${existing.stage}`)}`}</AppText>
             {!existing.deleted ? <Button testID="expense-open-fert" variant="primary" onPress={() => router.push(orderHref(existing.orderId ?? existing.id))}>{msg('fert.openFlow')}</Button> : null}
           </Card>
         ) : derived ? (
           <Card testID="owner-share-locked" style={{ backgroundColor: t.color.surfaceSunk }}>
             <AppText>{msg('fin.form.ownerShareLocked')}</AppText>
-            <AppText variant="bodySm">{`${amountSatang === null ? msg('fin.row.unknown') : formatSatang(amountSatang)} · ${formatDate(date)}`}</AppText>
+            <AppText variant="bodySm">{`${amountSatang === null ? msg('fin.row.unknown') : formatSatang(amountSatang)} · ${formatDate(date, era)}`}</AppText>
           </Card>
         ) : (
           <View style={{ gap: t.space.sm }}>
@@ -464,7 +465,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
               <View style={{ flex: 1 }}>
                 <AppText style={{ fontWeight: t.font.weight.bold }}>{msg('fert.details')}</AppText>
                 <AppText testID="expense-details-line" variant="caption">
-                  {farmName ? msg('fin.form.detailsFarm', { date: formatDate(date), stage: msg(`fin.stage.${stage}`), farm: farmName }) : msg('fin.form.detailsNoFarm', { date: formatDate(date), stage: msg(`fin.stage.${stage}`) })}
+                  {farmName ? msg('fin.form.detailsFarm', { date: formatDate(date, era), stage: msg(`fin.stage.${stage}`), farm: farmName }) : msg('fin.form.detailsNoFarm', { date: formatDate(date, era), stage: msg(`fin.stage.${stage}`) })}
                 </AppText>
                 <AppText variant="caption">{msg('fin.form.detailsWhat')}</AppText>
                 {err('date-required') ?? err('date-future') ? <AppText testID="expense-date-row-error" style={{ color: t.color.reject }}>{err('date-required') ?? err('date-future')}</AppText> : null}

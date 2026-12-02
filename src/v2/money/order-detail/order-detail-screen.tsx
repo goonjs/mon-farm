@@ -18,7 +18,7 @@ import type { ExpensePatch } from '../../../core/finance/types';
 import type { MasterState } from '../../../core/master';
 import { useFinance, type UseFinance } from '../../../finance/use-finance';
 import { useInFlight } from '../../../finance/use-in-flight';
-import { useT } from '../../../i18n';
+import { useI18n, useT } from '../../../i18n';
 import { useSyncStatus } from '../../../sync/use-sync-status';
 import { useTheme } from '../../../theme';
 import { AppText, Card, Check, ChevronRight, Chip, ScreenHeader } from '../../../ui';
@@ -84,6 +84,7 @@ export function OrderDetailView({
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const inFlight = useInFlight();
   const state = fin.state!;
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -124,7 +125,7 @@ export function OrderDetailView({
   const saveItem = (e: Expense) => (patch: ExpensePatch) => writeAll([{ id: e.id, baseEventId: e.headEventId, patch }]);
   const saveHeader = (n: HeaderEdit) => writeAll(patchOrderFields(order, { date: n.date, stage: n.stage, payer: n.payer, shop: n.shop }));
 
-  const subtitle = order.shop ? msg('ordd.subtitle', { shop: order.shop, date: formatDate(order.date) }) : msg('ordd.subtitleNoShop', { date: formatDate(order.date) });
+  const subtitle = order.shop ? msg('ordd.subtitle', { shop: order.shop, date: formatDate(order.date, era) }) : msg('ordd.subtitleNoShop', { date: formatDate(order.date, era) });
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.surface }}>

@@ -834,6 +834,33 @@ test('E11-S05 AID-4: aid per worker — period tiles, one row per worker, Σ; ta
 });
 
 /**
+ * E11-S01 AC แสดงผล / D-65 / D-74 F14: with the device on ค.ศ., the expense list shows its dates in ค.ศ. Offline.
+ */
+test('expense dates follow the device era (ค.ศ.)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ev: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000e1a01',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'era-x1',
+    baseEventId: null,
+    payload: { t: 'expense_created', fields: { amountSatang: 120000, date: '2026-09-28', stage: 'actual', categoryId: 'cat-repair', propertyId: null, item: '', note: '', payer: { id: 'farm', name: '' } } } as FinancePayload,
+  };
+  await page.addInitScript((e) => {
+    localStorage.setItem('mon-farm:finance-events', JSON.stringify(e));
+    localStorage.setItem('mon-farm:era', 'ce');
+  }, [ev]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await expect(page.getByTestId('expense-era-x1')).toContainText('28 ก.ย. 2026');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s01-dates-ce.png');
+});
+
+/**
  * E11-S04 SAL-2 / SAL-4 (owner agreed AC 2026-12-01 ac-epic-picks · mockup m3-e03-e11-spec pB3): a salary month's
  * row opens its pay sheet; "จ่ายแล้ว ฿ …" marks it paid; the paid month's sheet offers "ยกเลิกจ่ายแล้ว". Offline.
  */

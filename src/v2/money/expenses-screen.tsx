@@ -19,7 +19,7 @@ import { formatDate, formatMonth, formatSatang } from '../../core/finance/money'
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
@@ -58,6 +58,7 @@ const STAGES: readonly Stage[] = ['actual', 'committed', 'planned'];
 export function ExpensesScreen() {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const sync = useSyncStatus();
   const fin = useFinance();
   const inFlight = useInFlight();
@@ -159,7 +160,7 @@ export function ExpensesScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: t.space.sm }}>
             <ValueBox testID="filter-farm" label={msg('v2m.farm')} value={filter.propertyId ? (farms.find((f) => f.id === filter.propertyId)?.name ?? '') : msg('fin.filter.all')} set={!!filter.propertyId} onPress={() => setOpen(open === 'farm' ? null : 'farm')} />
-            <ValueBox testID="filter-month" label={msg('fin.filter.month')} value={filter.month ? formatMonth(filter.month) : msg('fin.filter.all')} set={!!filter.month} onPress={() => setOpen(open === 'month' ? null : 'month')} />
+            <ValueBox testID="filter-month" label={msg('fin.filter.month')} value={filter.month ? formatMonth(filter.month, era) : msg('fin.filter.all')} set={!!filter.month} onPress={() => setOpen(open === 'month' ? null : 'month')} />
           </View>
           <TileGrid columns={2}>
             <ChoiceTile kind="check" multi testID="filter-payer-missing" selected={!!filter.payerMissing} label={msg('fin.filter.payerMissing')} onPress={() => set({ payerMissing: !filter.payerMissing, unrepaid: undefined, payerId: undefined })} />
@@ -193,7 +194,7 @@ export function ExpensesScreen() {
         {open === 'month' ? (
           <TileGrid columns={2}>
             <ChoiceTile kind="check" testID="month-all" label={msg('fin.filter.all')} selected={!filter.month} onPress={() => set({ month: undefined })} />
-            {months.map((m) => <ChoiceTile key={m} kind="check" testID={`month-${m}`} label={formatMonth(m)} selected={filter.month === m} onPress={() => set({ month: m })} />)}
+            {months.map((m) => <ChoiceTile key={m} kind="check" testID={`month-${m}`} label={formatMonth(m, era)} selected={filter.month === m} onPress={() => set({ month: m })} />)}
           </TileGrid>
         ) : null}
         {filter.unrepaid ? (
@@ -327,6 +328,7 @@ function Row({
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const repaid = reimb?.status === 'repaid';
   const atSale = reimb?.repayments.find((r) => r.saleId);
   return (
@@ -368,7 +370,7 @@ function Row({
             <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, color: repaid ? t.color.accept : t.color.warn }}>{msg(`fin.status.${reimb.status}`)}</Text>
           </View>
         ) : null}
-        {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date) })}</FactRow> : null}
+        {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date, era) })}</FactRow> : null}
         {x.conflicts.length ? <Text testID={`expense-conflict-${x.id}`} style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, fontWeight: t.font.weight.bold, color: t.color.reject }}>{msg('fin.row.conflict')}</Text> : null}
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -386,9 +388,10 @@ const selectingPayerOrRepay = (f: ExpenseFilter) => !!f.payerMissing || (!!f.unr
 function OrderRow({ order, category }: { order: OrderView; category: string }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const first = order.items[0];
   const title = order.items.length === 1 ? first.fertilizer?.formula || first.item || category : msg('ords.rowTitle', { n: order.items.length });
-  const caption = order.shop ? msg('ords.rowCaption', { shop: order.shop, date: formatDate(order.date) }) : formatDate(order.date);
+  const caption = order.shop ? msg('ords.rowCaption', { shop: order.shop, date: formatDate(order.date, era) }) : formatDate(order.date, era);
   return (
     <Pressable
       testID={`order-${order.orderId}`}

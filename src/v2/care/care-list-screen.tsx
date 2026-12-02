@@ -16,7 +16,7 @@ import type { FinanceEvent, FinancePayload } from '../../core/finance/types';
 import type { EventId } from '../../core/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
 import { keepFormula, rowDate } from './text';
@@ -59,6 +59,7 @@ export function CareListView({
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const inFlight = useInFlight();
   const records = useMemo(() => projectFertilizing(events, projectFinance(events).expenses).records, [events]);
   const live = records.filter((r) => !r.deleted);
@@ -99,7 +100,7 @@ export function CareListView({
             {gone.map((r) => (
               <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.md, borderRadius: t.radius.xl, backgroundColor: t.color.surfaceSunk }}>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <AppText testID={`care-gone-date-${r.id}`} variant="bodySm">{`${rowDate(r.date, today.slice(0, 4))} · ${msg('fz.title')}`}</AppText>
+                  <AppText testID={`care-gone-date-${r.id}`} variant="bodySm">{`${rowDate(r.date, today.slice(0, 4), era)} · ${msg('fz.title')}`}</AppText>
                   <AppText testID={`care-gone-what-${r.id}`} style={{ color: t.color.inkSoft, fontWeight: t.font.weight.bold }}>{summary(r, msg('fz.unit'))}</AppText>
                 </View>
                 <TextLink testID={`care-restore-${r.id}`} onPress={() => void restore(r)}>{msg('care.restore')}</TextLink>
@@ -121,6 +122,7 @@ const summary = (r: Fertilizing, unit: string) => r.lines.map((l) => `${keepForm
 function Row({ r, year, onPress }: { r: Fertilizing; year: string; onPress: () => void }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const badge = splitBadge(r);
   return (
     <Pressable
@@ -133,7 +135,7 @@ function Row({ r, year, onPress }: { r: Fertilizing; year: string; onPress: () =
         <FarmMateArt id="farmwork.fertilize" size={40} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <AppText testID={`care-date-${r.id}`} variant="bodySm">{`${rowDate(r.date, year)} · ${msg('fz.title')}`}</AppText>
+        <AppText testID={`care-date-${r.id}`} variant="bodySm">{`${rowDate(r.date, year, era)} · ${msg('fz.title')}`}</AppText>
         <AppText testID={`care-what-${r.id}`} style={{ fontWeight: t.font.weight.bold }}>{summary(r, msg('fz.unit'))}</AppText>
         {r.zones.length ? <AppText variant="bodySm">{r.zones.map((z) => z.zoneName).join(' · ')}</AppText> : null}
         {r.over > 0 ? (

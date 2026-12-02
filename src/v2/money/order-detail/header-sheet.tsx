@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import type { OrderView } from '../../../core/finance/fert-order';
 import { formatDate, todayIso } from '../../../core/finance/money';
 import type { Payer, Stage } from '../../../core/finance/types';
-import { useT } from '../../../i18n';
+import { useI18n, useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { AppText, BottomSheet, Check, ChevronRight, DatePickerSheet, SegmentedControl, TextField, FarmMateArt } from '../../../ui';
 import { PayerPicker } from '../pieces';
@@ -23,6 +23,7 @@ export interface HeaderEdit {
 export function HeaderSheet({ order, onSave, onClose }: { order: OrderView; onSave: (next: HeaderEdit) => Promise<boolean>; onClose: () => void }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const [date, setDate] = useState(order.date);
   const [stage, setStage] = useState<Stage>(order.stage);
   const [payer, setPayer] = useState<Payer | null>(order.payer);
@@ -51,7 +52,7 @@ export function HeaderSheet({ order, onSave, onClose }: { order: OrderView; onSa
             <AppText variant="label">{msg('ordd.hdr.date')}</AppText>
             <Pressable testID="ordd-hdr-date" accessibilityRole="button" onPress={() => setPicking(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.comfortable, paddingHorizontal: t.space.md, borderRadius: t.radius.lg, borderWidth: t.border.hair, borderColor: t.color.ruleStrong, backgroundColor: t.color.surfaceRaised }}>
               <FarmMateArt id="farmwork.calendar" size={28} />
-              <AppText style={{ flex: 1, fontWeight: t.font.weight.bold }}>{formatDate(date)}</AppText>
+              <AppText style={{ flex: 1, fontWeight: t.font.weight.bold }}>{formatDate(date, era)}</AppText>
               <View testID="ordd-hdr-date-chevron" aria-hidden>
                 <ChevronRight color={t.color.inkFaint} />
               </View>
