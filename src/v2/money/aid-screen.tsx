@@ -69,7 +69,7 @@ export function AidScreen() {
                       key={x.id}
                       testID={`aid-item-${x.id}`}
                       first={i === 0}
-                      art="people.tapper"
+                      art={personArt(master?.people.find((p) => p.id === workerId)?.roles ?? ['tapper'])}
                       title={x.aidKind ? msg(`aid.kind.${x.aidKind}`) : msg('aid.page.title')}
                       sub={<Day iso={x.date} />}
                       satang={x.amountSatang ?? 0}

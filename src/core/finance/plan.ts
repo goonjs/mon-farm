@@ -12,12 +12,12 @@ import type { FinanceEvent, IncomeFields, LeaseFields, Payer, Trip } from './typ
 
 // ── E11-S05 ────────────────────────────────────────────────────────────────
 
-/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. */
+/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. Only aid already given (stage actual): planned or committed aid is not paid yet (review of #299, SYNC-12). */
 export function aidByWorker(state: FinanceState, from: string, to: string): { worker: Payer; totalSatang: number; ids: string[] }[] {
   const by = new Map<string, { worker: Payer; totalSatang: number; ids: string[] }>();
   for (const x of state.expenses) {
     // Only while it is still a worker-aid expense (review #5).
-    if (x.deleted || !x.worker || x.categoryId !== 'cat-worker-aid' || x.date < from || x.date > to) continue;
+    if (x.deleted || !x.worker || x.categoryId !== 'cat-worker-aid' || x.stage !== 'actual' || x.date < from || x.date > to) continue;
     const row = by.get(x.worker.id) ?? { worker: x.worker, totalSatang: 0, ids: [] };
     row.totalSatang += x.amountSatang ?? 0;
     row.ids.push(x.id);
@@ -38,10 +38,10 @@ export function aidRange(period: AidPeriod, today: string): { from: string; to: 
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
 
-/** One worker's aid within [from, to], newest first (pC2: tap a worker → their items). */
+/** One worker's aid within [from, to], newest first (pC2: tap a worker → their items); aid already given only, as `aidByWorker`. */
 export function aidOfWorker(state: FinanceState, workerId: string, from: string, to: string): Expense[] {
   return state.expenses
-    .filter((x) => !x.deleted && x.worker?.id === workerId && x.categoryId === 'cat-worker-aid' && x.date >= from && x.date <= to)
+    .filter((x) => !x.deleted && x.worker?.id === workerId && x.categoryId === 'cat-worker-aid' && x.stage === 'actual' && x.date >= from && x.date <= to)
     .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 }
 
