@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ExpenseFormScreen } from '../v2/money/expense-form-screen';
 import { wrap } from '../test/render';
 
-/** E11-S05 pC1 (lead 10, review of #298): the expense form says "ช่วยเหลือคนงาน" under its title once that category is picked. */
+/** E11-S05 pC1 (lead 10, review of PR 298): the expense form says "ช่วยเหลือคนงาน" under its title once that category is picked. */
 
 jest.mock('../store/finance', () => {
   const { MemoryFinanceStore } = jest.requireActual('../store/finance-memory');
@@ -38,7 +38,7 @@ describe('expense form header (E11-S05 pC1)', () => {
     // The title and its subtitle share one host View in ScreenHeader: climb from the title to it.
     const titleBlock = () => {
       let n = screen.getByText('บันทึกค่าใช้จ่าย').parent;
-      while (n && n.type !== 'View') n = n.parent;
+      while (n && (n.type as unknown) !== 'View') n = n.parent;
       return n!;
     };
     expect(within(titleBlock()).queryByText('ช่วยเหลือคนงาน')).toBeNull();
