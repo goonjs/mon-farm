@@ -37,6 +37,7 @@ Weight: 0.83
 - [x] คนงานที่สวนต้องคืนเงิน (E11-S02) → แอป **เสนอ** "นำเงินที่สวนต้องคืนมาหักกลบ" — **เจ้าของกดใช้เอง** ไม่ใช้อัตโนมัติ; เมื่อใช้ บันทึกเป็นการคืน (E11-S03) **แยกจาก** การหักหนี้ แต่คิดรวมในยอดที่คนงานรับครั้งนี้ (D-60)
 - [x] การหักเข้าบัญชีหนี้ (E06-S03); ยอดคงเหลือแสดงบนหน้าสรุปเงินและบันทึกการขาย (SET-7)
 - [ ] การขายที่ **Cancelled หรือถูกลบ** → การหักของการขายนั้นไม่ลดยอดค้าง (กู้คืน → กลับมานับ) — ยังไม่ครบ: การขายที่ยกเลิก (Cancelled) ยังนับ → งานต่อ F1 (ใน E06-S04)
+  หมายเหตุ 2026-12-02: F1 ไม่ใช่งาน V1 — การยกเลิกการขาย (Cancelled) อยู่นอก V1 ตาม `answers/E04-q-cancel-sale` saved_at 2026-11-30T23:24:52.220Z คำต่อคำ: "ยังนึกไม่ออกจะเจอเคสตอนไหน ไม่ต้องทำก่อน ถ้าคิดว่าจะเจอเคสนี้ค่อยทำ" (การขายที่ลบแล้วไม่นับการหัก ทำแล้ว)
 - [x] แก้การขายแล้วส่วนแบ่งลดจนยอดหักเกินส่วนแบ่ง → ติดธง **"หักเกินส่วนแบ่ง"** — **ปิดการขาย/ติ๊กจ่ายไม่ได้** จนเจ้าของแก้ยอดหัก; ไม่ปรับเงินเงียบ ๆ (D-61)
 - [x] ยอดขายรวม และส่วนแบ่งเจ้าของ ไม่เปลี่ยนเพราะการหัก
 - [x] ลบโค้ดเก่า (เดิม E06-S05): `deduction_added`/`deduction_voided`, `WorkerSettlement.deductions`, ฟอร์มหักเงิน S29 และ test ที่เกี่ยวข้อง; ถ้า `src/core/delete-guard.ts` ยังอยู่ (E03-S06 ยังไม่ทำ) เอาส่วนที่อ่าน deduction ออกด้วย ไม่เหลือกติกา D-44 (D-58) (ขอยืนยันก่อนลบไฟล์)
@@ -69,7 +70,7 @@ Weight: 0.83
 Partly met, left open (owner 2026-10-14):
 - AC "เมื่อเจ้าของใช้การหักกลบ … การขายถูกยกเลิก/ลบ → ยกเลิกตาม" and AC "การขายที่ Cancelled หรือถูกลบ": **deleted** sales stop counting and come back on restore; **cancelled** does not yet (review F1) — `useSaleCounts` reads only `deleted`, and nothing can cancel a sale until E04-S11.
 - AC "หน้าเทียบยอด" (D-72): the tally adds every pile and blocks on a difference, but its piles come from the same deductions it checks (review F5), so it catches only a few kinds of mismatch.
-- Offline: the same deduction re-entered on two offline phones adds up after sync with no Conflict (review F2); close is blocked only if the total passes the share.
+- Offline: the same deduction re-entered on two offline phones adds up after sync with no Conflict (review F2); close is blocked only if the total passes the share. — หมายเหตุ 2026-12-02: F2 ทำแล้ว — หักซ้ำจากสองเครื่องขึ้นให้เจ้าของเลือก "หนึ่งชุด/ทั้งสองชุด" และปิดการขายไม่ได้จนเลือก (เจ้าของเลือก 2026-11-01 (A) · `src/core/finance/closeout.ts` `devices`/`doublePick`)
 
 - [x] Unit (vitest, 2026-10-14): `src/core/finance/deduct.test.ts` (cap, proposal, rounding, needs-change incl. 2,860/500, 300 and 1,050/30; `deductSheet` −1,500 / +640 / route 860, ceiling = share + netting, หักหนี้ ≥ netting, empty box = 0; `pickNotes`), `src/core/finance/debts.test.ts` (`balanceAfterSale`). 174 finance tests, 925 core in all, pass.
 - [x] Component (jest): `src/__tests__/v2-sale-deduct.test.tsx` (mockup 17/17a: owed-back hint, breakdown + reason, −/+ steppers, + netting line, route lines, ต้องแตกเงิน + notes, edit replaces, edit keeping the netting, an unchanged edit writes nothing, edit to 0 removes netting + repayment, an older sale dated by its day, owner tick locked under D-61), `v2-sale-netting.test.tsx`, `v2-sale-money.test.tsx`. 419 pass (`--runInBand`).
@@ -112,6 +113,6 @@ Partly met, left open (owner 2026-10-14):
 
 ## งานต่อ (ย้ายจากรีวิว ตอนปิดอีพิก 2026-11-16)
 
-- F1: การขายที่ถูกยกเลิก (Cancelled) ยังนับการหักหนี้ — รอ E04-S11 ที่ทำให้ยกเลิกการขายได้
-- F2: หักหนี้รายการเดียวกันจากสองเครื่องตอนออฟไลน์ รวมกันหลังซิงก์โดยไม่ขึ้น Conflict — ต้องมีบันทึกเดียวต่อ การขาย × คนกรีด
+- F1: การขายที่ถูกยกเลิก (Cancelled) ยังนับการหักหนี้ — รอ E04-S11 ที่ทำให้ยกเลิกการขายได้ — หมายเหตุ 2026-12-02: F1 ไม่ใช่งาน V1 — การยกเลิกการขาย (Cancelled) อยู่นอก V1 ตาม `answers/E04-q-cancel-sale` saved_at 2026-11-30T23:24:52.220Z คำต่อคำ: "ยังนึกไม่ออกจะเจอเคสตอนไหน ไม่ต้องทำก่อน ถ้าคิดว่าจะเจอเคสนี้ค่อยทำ" (การขายที่ลบแล้วไม่นับการหัก ทำแล้ว)
+- F2: หักหนี้รายการเดียวกันจากสองเครื่องตอนออฟไลน์ รวมกันหลังซิงก์โดยไม่ขึ้น Conflict — ต้องมีบันทึกเดียวต่อ การขาย × คนกรีด — หมายเหตุ 2026-12-02: F2 ทำแล้ว — หักซ้ำจากสองเครื่องขึ้นให้เจ้าของเลือก "หนึ่งชุด/ทั้งสองชุด" และปิดการขายไม่ได้จนเลือก (เจ้าของเลือก 2026-11-01 (A) · `src/core/finance/closeout.ts` `devices`/`doublePick`)
 - F5: หน้าเทียบยอดเอากองเงินจากตัวเลขชุดเดียวกับที่ตรวจ จับความผิดพลาดได้บางแบบเท่านั้น
