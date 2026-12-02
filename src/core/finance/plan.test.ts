@@ -193,6 +193,49 @@ describe('E11-S04 manager salary', () => {
   });
 });
 
+/**
+ * E11-S04 known limits, V1 (owner E11-q-salary-edge-cases-v1 ก, 2026-12-02T12:14:05.755Z: keep as is, note them,
+ * fix after V1). These lock today's behaviour so that a later change to it is deliberate, not by accident.
+ */
+describe('E11-S04 known limits (V1)', () => {
+  const RED: Payer = { id: 'p-red', name: 'แดง' };
+
+  it('known limit V1: a typed salary that is only planned still skips the rule month, so that month has no committed salary', () => {
+    const s = salary();
+    const typed = expense('typed-plan', { categoryId: 'cat-salary', stage: 'planned', date: '2026-10-15', amountSatang: 1_500_000, worker: SOMWANG });
+    const st = projectFinance([s, typed], undefined, '2026-10');
+    expect(st.expenses.find((x) => x.id === 'salary-1:2026-10')).toBeUndefined();
+    expect(st.expenses.find((x) => x.id === 'typed-plan')?.stage).toBe('planned');
+    // The months around it are still made by the rule.
+    expect(st.expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => x.id)).toEqual(['salary-1:2026-09', 'salary-1:2026-11']);
+  });
+
+  it('known limit V1: aid → salary on one device and a new worker on another keep the worker, so the manager\'s month counts twice', () => {
+    const s = salary();
+    const created = expense('aid-1', { categoryId: 'cat-worker-aid', stage: 'actual', date: '2026-10-05', amountSatang: 1_500_000, worker: NAT });
+    const toSalary = ev('aid-1', { t: 'expense_changed', patch: { categoryId: 'cat-salary' } }, created.id, 'dev-a');
+    const newWorker = ev('aid-1', { t: 'expense_changed', patch: { worker: RED } }, created.id, 'dev-b');
+    const st = projectFinance([s, created, toSalary, newWorker], undefined, '2026-10');
+    const typed = st.expenses.find((x) => x.id === 'aid-1');
+    expect(typed).toMatchObject({ categoryId: 'cat-salary', worker: RED });
+    expect(typed?.conflicts).toEqual([]);
+    // Typed for แดง, not the manager: the rule still makes the manager's October — two salary expenses that month.
+    expect(st.expenses.find((x) => x.id === 'salary-1:2026-10')?.stage).toBe('committed');
+  });
+
+  it('known limit V1: two devices paying the same month at different amounts end on the later head, with no conflict shown', () => {
+    const s = salary();
+    const a = ev('salary-1:2026-09', { t: 'salary_paid', month: '2026-09', amountSatang: 1_500_000, date: '2026-09-28' }, null, 'dev-a');
+    const b = ev('salary-1:2026-09', { t: 'salary_paid', month: '2026-09', amountSatang: 1_600_000, date: '2026-09-29' }, null, 'dev-b');
+    expect(a.id < b.id).toBe(true);
+    for (const order of [[s, a, b], [s, b, a]]) {
+      const month = projectFinance(order, undefined, '2026-09').expenses.find((x) => x.id === 'salary-1:2026-09');
+      expect(month).toMatchObject({ stage: 'actual', amountSatang: 1_600_000, date: '2026-09-29' });
+      expect(month?.conflicts).toEqual([]);
+    }
+  });
+});
+
 describe('review fixes', () => {
   it('#1 an invalid start month never hangs; the rule is ignored', () => {
     const bad = ev('salary-9', { t: 'salary_set', rule: { recipient: SOMWANG, payer: OWNER, amountSatang: 100, startMonth: '2025-13', dueDay: 1 } });
