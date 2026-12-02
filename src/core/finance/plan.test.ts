@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDerivedExpense, payableSatang, projectFinance, stageTotals } from './ledger';
+import { projectDebts } from './debts';
+import { isDerivedExpense, owedByPerson, payableSatang, projectFinance, stageTotals } from './ledger';
 import {
   aidByWorker,
+  aidOfWorker,
+  aidRange,
   cashflow,
   checkTrip,
   leaseIncome,
@@ -146,6 +149,65 @@ describe('E11-S05 worker special payments', () => {
     expect(aidByWorker(st, '2026-09-01', '2026-09-30')).toEqual([{ worker: NAT, totalSatang: 200000, ids: ['a1'] }]);
     expect(aidByWorker(st, '2026-09-01', '2026-10-31')[0].totalSatang).toBe(230000);
     expect(st.reimbursements.map((r) => r.expenseId)).toEqual(['a1']);
+  });
+});
+
+describe('E11-S05 per-worker page (AID-2, AID-3, AID-4 · pC2)', () => {
+  const RED: Payer = { id: 'p-red', name: 'แดง' };
+
+  it('AID-4: the three periods are this month, this year and everything', () => {
+    expect(aidRange('month', '2026-02-14')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(aidRange('month', '2028-02-03')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(aidRange('month', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(aidRange('year', '2026-09-05')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    const all = aidRange('all', '2026-09-05');
+    expect(all.from <= '1900-01-01' && all.to >= '9999-12-31').toBe(true);
+  });
+
+  it('AID-4: per worker in the period, one row each, biggest first', () => {
+    const st = projectFinance([
+      expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-03-02' }),
+      expense('r2', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 150000, date: '2026-09-10' }),
+      expense('n1', { categoryId: 'cat-worker-aid', worker: NAT, aidKind: 'general', amountSatang: 100000, date: '2026-09-20' }),
+      expense('old', { categoryId: 'cat-worker-aid', worker: NAT, aidKind: 'general', amountSatang: 50000, date: '2025-12-31' }),
+    ]);
+    const year = aidRange('year', '2026-09-25');
+    expect(aidByWorker(st, year.from, year.to).map((r) => [r.worker.name, r.totalSatang, r.ids.length])).toEqual([
+      ['แดง', 350000, 2],
+      ['นัด', 100000, 1],
+    ]);
+    const month = aidRange('month', '2026-09-25');
+    expect(aidByWorker(st, month.from, month.to).map((r) => r.totalSatang)).toEqual([150000, 100000]);
+    const all = aidRange('all', '2026-09-25');
+    expect(aidByWorker(st, all.from, all.to).find((r) => r.worker.id === NAT.id)?.totalSatang).toBe(150000);
+  });
+
+  it("AID-4: tapping a worker lists that worker's aid in the period, newest first", () => {
+    const st = projectFinance([
+      expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-03-02' }),
+      expense('r2', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 150000, date: '2026-09-10' }),
+      expense('n1', { categoryId: 'cat-worker-aid', worker: NAT, aidKind: 'general', amountSatang: 100000, date: '2026-09-20' }),
+      expense('x', { categoryId: 'cat-other', amountSatang: 999, date: '2026-09-11' }),
+    ]);
+    expect(aidOfWorker(st, RED.id, '2026-01-01', '2026-12-31').map((x) => x.id)).toEqual(['r2', 'r1']);
+    expect(aidOfWorker(st, RED.id, '2026-09-01', '2026-09-30').map((x) => x.id)).toEqual(['r2']);
+    expect(aidOfWorker(st, 'nobody', '2026-01-01', '2026-12-31')).toEqual([]);
+  });
+
+  it('AID-2: worker aid never becomes a debt the sale settles, and has no share', () => {
+    const before = projectDebts([]);
+    const events = [expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-09-02' })];
+    expect(projectDebts(events).get(RED.id)).toEqual(before.get(RED.id));
+    expect(projectFinance(events).expenses[0].share ?? null).toBeNull();
+  });
+
+  it('AID-3: paid first by a person, the farm owes that person back (FIN-4)', () => {
+    const st = projectFinance([
+      expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-09-02', payer: SOMWANG }),
+    ]);
+    expect(owedByPerson(st).map((o) => [o.payer.id, o.remainingSatang])).toEqual([[SOMWANG.id, 200000]]);
+    const farmPaid = projectFinance([expense('r2', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 5000, date: '2026-09-02' })]);
+    expect(owedByPerson(farmPaid)).toEqual([]);
   });
 });
 
