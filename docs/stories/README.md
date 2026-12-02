@@ -161,7 +161,7 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 
 ### E11 การเงินสวน — [epic](../epics/e11-finance.md)
 
-- [E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned](e11-s01-expenses-and-lifecycle.md) (Review (ค) — เทสต์ทึบ/กรอบ/เส้นประ · ใบเสร็จ/รูปไปหลัง V1 (เจ้าของ 2026-12-02))
+- [E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned](e11-s01-expenses-and-lifecycle.md) (Review (ค) — ใบเสร็จ/รูปไปหลัง V1 (เจ้าของ 2026-12-02, quote kept) · เหลือ: อ้างเทสต์ฟิลด์แยก (FIN-1 ส่วน V1), NFR-5 และเทสต์ 2 เครื่อง รอ #253)
 - [E11-S02: ผู้จ่ายจริงและเงินที่ต้องคืน](e11-s02-payer-and-reimbursement.md) (Review (ก) — AC ครบ รอรีวิวอิสระ)
 - [E11-S03: บันทึกการคืนเงินและยอดคงเหลือ](e11-s03-repayments.md) (Review (ค) — เปลี่ยนการตัดรายการเองได้)
 - [E11-S04: เงินเดือนผู้จัดการสวน](e11-s04-manager-salary.md) ❓ (Draft — AC ทีมเลือก SAL-1..5 + mockup · รอลีดตั้ง Ready (M3))

@@ -1,6 +1,6 @@
 # Story E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned
 
-Status: Review (ค) ต้องเขียนเทสต์เพิ่ม: AC วงจร เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ (`stageCard` มีโค้ดแต่ไม่มีเทสต์) · ช่องใบเสร็จ/รูปย้ายไปหลัง V1 (เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
+Status: Review (ค) — ใบเสร็จ/รูปไปหลัง V1 (เจ้าของ 2026-12-02, quote kept) · เหลือ: อ้างเทสต์ฟิลด์แยก (FIN-1 ส่วน V1), NFR-5 และเทสต์ 2 เครื่อง รอ #253 (เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
 Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · ลีด 10 2026-12-02)
 
 ## Context
@@ -48,9 +48,9 @@ Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · �
 
 ## Test plan
 
-- [ ] Unit: ยอดรวมแยกตามวงจร — Planned ไม่เข้ายอดเกิดจริง; Planned "ไม่ทราบ" ไม่ถูกนับเป็น 0
-- [ ] Unit: เลื่อนวงจรเก็บประวัติ; เลื่อน Planned ที่ไม่ทราบจำนวน → ต้องใส่จำนวนก่อน; จำนวนเงินเป็นสตางค์ ไม่มี float
-- [ ] Component: ฟอร์มบันทึกได้ด้วยจำนวนเงิน + วันที่เท่านั้น, วงจรเริ่มต้นเกิดจริง, หมวดตั้งต้นครบ + เพิ่มหมวด
+- [x] Unit: ยอดรวมแยกตามวงจร — Planned ไม่เข้ายอดเกิดจริง; Planned "ไม่ทราบ" ไม่ถูกนับเป็น 0 — ✓ `src/core/finance/ledger.test.ts` "totals per stage: planned never enters actual; unknown planned is counted, not zero" on dev
+- [x] Unit: เลื่อนวงจรเก็บประวัติ; เลื่อน Planned ที่ไม่ทราบจำนวน → ต้องใส่จำนวนก่อน; จำนวนเงินเป็นสตางค์ ไม่มี float — ✓ `src/core/finance/ledger.test.ts` "moving stage keeps history; planned→actual with unknown amount is refused" + "money must be whole satang, never a float or negative" on dev
+- [x] Component: ฟอร์มบันทึกได้ด้วยจำนวนเงิน + วันที่เท่านั้น, วงจรเริ่มต้นเกิดจริง, หมวดตั้งต้นครบ + เพิ่มหมวด — ✓ `src/__tests__/v2-expenses.test.tsx` "saves with only the amount (today, เกิดจริง) …" + "adds a category from the form" on dev
 - [ ] Offline: สองเครื่องแก้จำนวนเงินรายการเดียวกัน → Conflict
 
 ## คำถามเจ้าของ
