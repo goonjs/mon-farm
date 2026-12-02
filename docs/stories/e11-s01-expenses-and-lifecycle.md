@@ -65,6 +65,9 @@ Weight: 0.53
 
 ## Dev notes
 
+- 2026-12-02, dev team 9 (`feature/e11-s01-stage-card-test`): the stage part of AC "แสดงผล" is now tested in `src/__tests__/v2-expense-stage.test.tsx` (expense list rows: เกิดจริง = filled, no edge · ผูกพันแล้ว = solid outline on white · วางแผน = dashed outline · each with its word · the three never look alike). The code was already right, so the tests pass on dev; two mutations of `stageCard` (swap dashed to committed, drop the actual fill) each fail them.
+- The AC line stays unticked: its date half ("วันที่แสดง พ.ศ. แตะสลับได้", D-65; app-wide era switch in device settings, D-74 F14) is not met in the list. `Day` in `src/v2/money/pieces.tsx` calls `formatDate(iso)` without the era, so expense dates stay พ.ศ. when the switch is set to ค.ศ. Raised to the lead; not fixed here.
+
 ## Code review
 
 - ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`, merge `4ff8f8e`) และ #55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
