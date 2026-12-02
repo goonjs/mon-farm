@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LogBuilder } from './fixtures';
 import { MASTER_SCOPE, projectMaster } from './master';
-import { currentPoint, saleDay, saleListRows } from './sale-list';
+import { currentPoint, openSalesAtPoint, saleDay, saleListRows } from './sale-list';
 import type { MasterPayload, SaleEvent } from './types';
 
 function master() {
@@ -94,6 +94,35 @@ describe('currentPoint — where a sale was last weighing', () => {
 
   it('is null for a sale with no point yet', () => {
     expect(currentPoint(new LogBuilder('s').build())).toBeNull();
+  });
+});
+
+/**
+ * E03-S03 (D-65, owner Q22 2026-10-03): before a point is deleted, the farm page names the open sales weighing at it —
+ * each of them must pick a new point before weighing on.
+ */
+describe('openSalesAtPoint — open sales weighing at a point now', () => {
+  const sale = (id: string, build: (b: LogBuilder) => void) => {
+    const b = new LogBuilder(id);
+    started(b, 'ล้ง');
+    build(b);
+    return { id, events: b.build() };
+  };
+
+  it('lists an open sale whose current point it is, not one that moved on', () => {
+    const atP1 = sale('s-p1', (b) => b.acceptAt('p1', 1));
+    const movedOn = sale('s-moved', (b) => b.acceptAt('p1', 1).acceptAt('p4', 1));
+    const stepAtP1 = sale('s-step', (b) => b.acceptAt('p4', 1).sys({ t: 'ready', pileId: 'p1' }));
+    expect(openSalesAtPoint([atP1, movedOn, stepAtP1], 'p1')).toEqual(['s-p1', 's-step']);
+    expect(openSalesAtPoint([atP1, movedOn, stepAtP1], 'p4')).toEqual(['s-moved']);
+  });
+
+  it('leaves out closed, cancelled and deleted sales, and a sale with no point yet', () => {
+    const closed = sale('s-closed', (b) => b.acceptAt('p1', 1).sys({ t: 'sale_status_set', status: 'completed' }));
+    const cancelled = sale('s-cancel', (b) => b.acceptAt('p1', 1).sys({ t: 'sale_status_set', status: 'cancelled' }));
+    const deleted = sale('s-del', (b) => b.acceptAt('p1', 1).remove('s-del'));
+    const none = sale('s-none', () => undefined);
+    expect(openSalesAtPoint([closed, cancelled, deleted, none], 'p1')).toEqual([]);
   });
 });
 

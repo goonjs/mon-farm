@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { LogBuilder } from '../core/fixtures';
 import { dayAfter, dayBefore, todayIso } from '../core/master';
 import { FarmsScreen, PropertyScreen } from '../v2/farm/farms-screens';
 import { PointScreen, PointsScreen, PointsWizardScreen } from '../v2/farm/points-screens';
@@ -412,6 +413,39 @@ describe('จุดชั่ง — add, offer to assign, detail, plan (farm moc
     expect((await m.state()).points[0].deleted).toBe(true);
   });
 
+  // E03-S03 (D-65, owner Q22): deleting a point an open sale is weighing at says that sale must pick a new point.
+  it('the delete sheet warns only when an open sale is weighing at the point (E03-S03)', async () => {
+    const m = master();
+    const farm = await m.addProperty({ name: 'สวน', crop: 'rubber' });
+    const quiet = await m.addPoint(farm.id, 'จุดว่าง');
+    const busy = await m.addPoint(farm.id, 'จุดที่ชั่งอยู่');
+    const b = new LogBuilder('sale-open-at-point');
+    b.sys({ t: 'sale_started', farmName: '', buyer: 'ล้ง', manager: '', workerLead: '', where: 'farm' });
+    b.acceptAt(busy.id, 1);
+    for (const e of b.build()) await mockStore.insertPulled(e);
+
+    mockParams.current = { id: quiet.id };
+    const first = wrap(<PointScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('point-delete'));
+    await flush();
+    expect(screen.getByTestId('delete-confirm')).toBeTruthy();
+    expect(screen.queryByTestId('delete-warning')).toBeNull();
+    first.unmount();
+
+    mockParams.current = { id: busy.id };
+    wrap(<PointScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('point-delete'));
+    await flush();
+    const warning = screen.getByTestId('delete-warning');
+    expect(within(warning).getByText('การขายที่ยังเปิดอยู่ 1 รายการกำลังชั่งที่จุดนี้')).toBeTruthy();
+    expect(within(warning).getByText('การขายนั้นต้องเลือกจุดใหม่ก่อนชั่งต่อ')).toBeTruthy();
+    // A warning, not a block: the point is still deleted.
+    await press('delete-confirm-yes');
+    expect((await m.state()).points.find((p) => p.id === busy.id)?.deleted).toBe(true);
+  });
+
   it('a deleted point can be restored from its detail', async () => {
     const m = master();
     const farm = await m.addProperty({ name: 'สวน', crop: 'rubber' });
@@ -688,6 +722,22 @@ describe('จุดชั่ง — all points and the set-up helper (farm mocku
     await flush();
     fireEvent.press(screen.getByTestId('open-wizard'));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/v2/points-wizard');
+  });
+
+  // E03-S03 (owner E03-q-seed-button-always ก): always on offer — the main button with no points yet, a secondary one after.
+  it('the helper button is the main one with no points yet, and a secondary one once points exist', async () => {
+    const m = master();
+    const farm = await m.addProperty({ name: 'สวนจันทเขลม', crop: 'rubber' });
+    const variant = () => screen.UNSAFE_getAllByProps({ testID: 'open-wizard' }).find((n) => n.props.variant !== undefined)?.props.variant;
+    const first = wrap(<PointsScreen />);
+    await flush();
+    expect(variant()).toBe('primary');
+    first.unmount();
+    await m.addPoint(farm.id, 'จุด 1');
+    wrap(<PointsScreen />);
+    await flush();
+    expect(screen.getByTestId('open-wizard')).toBeTruthy();
+    expect(variant()).not.toBe('primary');
   });
 
   it('can be used again on a farm that has points: shows them, refuses a repeated name, adds the next person', async () => {
