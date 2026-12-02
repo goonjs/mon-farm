@@ -64,7 +64,7 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`](e03-s06-tapper-share-retire-zone-contracts.md) (Review (ค) — ถอด zone_contract_*)
 - [E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย](e03-s07-basket-presets-and-sale-settings.md) ❓ (Draft — หน้าทำแล้วตรง AC · AC ทีมเลือก รอลีดตั้ง Ready (M3))
 - [E03-S08: ขนาดตัวอักษร S / M / L](e03-s08-text-size-setting.md) (Done — 2026-11-29 · Android จริงเป็นข้อเปิด)
-- [E03-S09: ภาพปกหน้าแรก สวนยางตามเวลาจริง](e03-s09-home-cover-scene.md) (Review (ค) — เทสต์ script ปัดขึ้นลง (CS-3) + ไม่ล้น S/M 6 ช่วงเวลา (CS-8) · CS-5 ไม่ขวาง (เจ้าของ 2026-12-01))
+- [E03-S09: ภาพปกหน้าแรก สวนยางตามเวลาจริง](e03-s09-home-cover-scene.md) (Review (ค) — เทสต์ script ปัดขึ้นลง (CS-3) + หลักฐานพฤติกรรม CS-5 + ไม่ล้น S/M 6 ช่วงเวลา (CS-8) · CS-5 ไม่ขวาง (เจ้าของ 2026-12-01))
 - [E03-S10: เลือกไอคอนบนแท็บเบราว์เซอร์ (favicon)](e03-s10-favicon-picker.md) (Done — merged #144)
 - [E03-S11: ไอคอน FarmMate ตัวสวย (ต้นฉบับ trace) ทั้งแอป](e03-s11-farmmate-masters.md) (Done — #145–#149)
 - [E03 v2: v2 splash and home as drawn](e03-v2-splash-home.md) (Done — merged #80)
