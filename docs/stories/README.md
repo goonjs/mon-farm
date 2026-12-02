@@ -40,9 +40,9 @@ story ที่มีหัวข้อ `คำถามเจ้าของ` �
 - [E01-S26: ปุ่มเลือกทั้งแอป รอบ 2 — รายหน้า](e01-s26-choice-tiles-per-screen.md) (Review (ค) — PS26-12 เทสต์ · PS26-13 ถอด ChoiceChip/ToggleChip · PS26-14 ภาพ)
 - [E01-S27: เจ้าของทดสอบ sync บนฐานข้อมูลจริง ด้วยเบราว์เซอร์ 2–3 ตัว](e01-s27-owner-sync-test.md) (Ready — เจ้าของเป็นคนทดสอบ)
 - [E01-S28: ย้าย log การเงินเข้า event log ที่ sync](e01-s28-finance-sync.md) (In Progress — รอบแรกใน review · PR โค้ดเป็น critical)
-- [E01-S29: สอนใช้แอป (tutorial)](e01-s29-tutorial.md) (Ready — เจ้าของตกลง AC + mockup 2026-11-30)
+- [E01-S29: สอนใช้แอป (tutorial)](e01-s29-tutorial.md) (Done — merged #281 2026-11-30)
 - [E01-S30: เลขรุ่นแอปอัตโนมัติ + คะแนนน้ำหนักรุ่น](e01-s30-auto-version-and-weight.md) (Done — M1 2026-11-30 · #260/#261/#262 · รีวิวอิสระ …9JeYeEBEjHoxGLJjq)
-- [E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่](e01-s31-reload-badge.md) (Ready — เจ้าของตกลง AC 2026-11-29)
+- [E01-S31: ปุ่มโหลดหน้าใหม่ และแถวแจ้งรุ่นใหม่](e01-s31-reload-badge.md) (Done — merged #278 2026-11-30)
 - [E01-S32: จำการเข้าสู่ระบบบนเบราว์เซอร์ที่เปิด IndexedDB ไม่ได้](e01-s32-login-localstorage.md) (Ready — เจ้าของตกลง AC 2026-11-30)
 
 ### E02 การเข้าใช้ & กลุ่มฟาร์ม — [epic](../epics/e02-access-farm-groups.md)
