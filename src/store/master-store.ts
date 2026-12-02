@@ -36,6 +36,7 @@ import {
   zoneNameTaken,
   validateProperty,
 } from '../core/master';
+import { assignFromAllowed, lastClosedSaleDayAtPoint } from '../core/point-closed';
 import { projectSale } from '../core/project';
 import { statusCountsAsClosed } from '../core/sale-status';
 import type { BuiltinRole, Crop, Gps, MasterPayload, NumberingMode, PersonId, SaleEvent, ScaleType, ZeroCheckMode } from '../core/types';
@@ -88,6 +89,16 @@ export type FarmZone = FarmZoneRecord;
 export class ShareTooEarlyError extends InvalidInputError {
   constructor(readonly lastClosedSaleDay: string) {
     super(`A share must start after ${lastClosedSaleDay}.`);
+  }
+}
+
+/**
+ * A tapper change may not start on or before the point's latest closed sale
+ * (E03-S05; owner answer E03-q-backdate-closed-sale, 2026-12-01).
+ */
+export class AssignTooEarlyError extends InvalidInputError {
+  constructor(readonly lastClosedSaleDay: string) {
+    super(`A tapper change at this point must start after ${lastClosedSaleDay}.`);
   }
 }
 
@@ -271,6 +282,7 @@ export class MasterStore implements PeopleStore {
     if (!from && !blankStartAllowed(await this.state(), pointId)) {
       throw new InvalidInputError('A change to an assigned point needs a start day.');
     }
+    await this.refuseOverClosedSale(pointId, from);
     const assignmentId = uuidv7();
     await this.write({ t: 'tapper_assigned', assignmentId, pointId, tapperId, ...(from ? { from } : {}) });
     return assignmentId;
@@ -278,9 +290,25 @@ export class MasterStore implements PeopleStore {
 
   /** The tapper leaves with no replacement: no tapper from `from`. */
   async endTapper(pointId: string, from: string): Promise<string> {
+    await this.refuseOverClosedSale(pointId, from);
     const assignmentId = uuidv7();
     await this.write({ t: 'tapper_unassigned', assignmentId, pointId, from });
     return assignmentId;
+  }
+
+  /** The day of the latest closed sale that weighed at `pointId`, or null (E03-S05). */
+  async lastClosedSaleDayAtPoint(pointId: string): Promise<string | null> {
+    const sales = [];
+    for (const id of await this.events.listSales()) {
+      const events = await this.events.load(id);
+      sales.push({ events, state: projectSale(events, id) });
+    }
+    return lastClosedSaleDayAtPoint(sales, pointId);
+  }
+
+  private async refuseOverClosedSale(pointId: string, from: string | null): Promise<void> {
+    const last = await this.lastClosedSaleDayAtPoint(pointId);
+    if (last && !assignFromAllowed(from, last)) throw new AssignTooEarlyError(last);
   }
 
   /**

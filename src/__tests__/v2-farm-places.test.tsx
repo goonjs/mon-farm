@@ -322,6 +322,63 @@ describe('จุดชั่ง — add, offer to assign, detail, plan (farm moc
     expect((await m.state()).assignments).toEqual([expect.objectContaining({ tapperId: daeng.id, from: null })]);
   });
 
+  it('no backdating over a closed sale at the point: start and last day are refused with the date (E03-S05, owner 2026-12-01)', async () => {
+    // Owner answer E03-q-backdate-closed-sale: "ห้ามย้อนไปก่อนวันขายที่ปิดแล้วของจุดนั้น เหมือนกฎส่วนแบ่ง".
+    const m = master();
+    const farm = await m.addProperty({ name: 'สวน', crop: 'rubber' });
+    const daeng = await m.create('แดง', ['tapper']);
+    const nat = await m.create('นัด', ['tapper']);
+    const pt = await m.addPoint(farm.id, 'จุด 3');
+    await m.assignTapper(pt.id, daeng.id, null);
+    const closed = dayBefore(dayBefore(TODAY));
+    jest.spyOn(m, 'lastClosedSaleDayAtPoint').mockResolvedValue(closed);
+    const before = (await m.state()).assignments.length;
+
+    mockParams.current = { id: pt.id };
+    wrap(<PointScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('plan-change'));
+    await flush();
+    fireEvent.press(screen.getByTestId(`plan-tapper-${nat.id}`));
+    pickDate('plan-from', closed);
+    await press('plan-save');
+    // Mockup 16a: no hand-over preview for a refused start.
+    expect(screen.queryByTestId('plan-preview')).toBeNull();
+    expect(within(screen.getByTestId('plan-from-error')).getByText(/^ต้องหลังวันขายที่ปิดแล้วของจุดนี้ \(.+\) · เลือกได้ตั้งแต่ .+$/)).toBeTruthy();
+    expect((await m.state()).assignments).toHaveLength(before);
+
+    fireEvent.press(screen.getByTestId('plan-leave'));
+    pickDate('plan-to', dayBefore(closed));
+    await press('plan-save');
+    expect(within(screen.getByTestId('plan-to-error')).getByText(/^วันสุดท้ายต้องไม่ก่อนวันขายที่ปิดแล้วของจุดนี้ \(.+\)$/)).toBeTruthy();
+    expect((await m.state()).assignments).toHaveLength(before);
+
+    // The closed sale's own day is a fine last day: แดง still owns that day's baskets.
+    pickDate('plan-to', closed);
+    expect(screen.queryByTestId('plan-to-error')).toBeNull();
+    fireEvent.press(screen.getByTestId('plan-new'));
+    pickDate('plan-from', dayAfter(closed));
+    expect(screen.queryByTestId('plan-from-error')).toBeNull();
+    await press('plan-save');
+    expect((await m.state()).assignments).toHaveLength(before + 1);
+  });
+
+  it('a point with a closed sale and no tapper now needs a start day (E03-S05)', async () => {
+    const m = master();
+    const farm = await m.addProperty({ name: 'สวน', crop: 'rubber' });
+    const daeng = await m.create('แดง', ['tapper']);
+    const pt = await m.addPoint(farm.id, 'จุด 1');
+    jest.spyOn(m, 'lastClosedSaleDayAtPoint').mockResolvedValue(dayBefore(TODAY));
+    mockParams.current = { id: pt.id, plan: '1' };
+    wrap(<PointScreen />);
+    await flush();
+    expect(screen.getByTestId('plan-from-value')).not.toHaveTextContent(/ไม่ระบุวันเริ่ม/);
+    fireEvent.press(screen.getByTestId(`plan-tapper-${daeng.id}`));
+    await press('plan-save');
+    expect(within(screen.getByTestId('plan-from-error')).getByText('ใส่วันเริ่ม — เปลี่ยนคนกรีดมีผลไปข้างหน้า')).toBeTruthy();
+    expect((await m.state()).assignments).toEqual([]);
+  });
+
   it('?property= naming a missing or deleted farm says not found, and nothing can be saved', async () => {
     const m = master();
     const farm = await m.addProperty({ name: 'สวนเก่า', crop: 'rubber' });
