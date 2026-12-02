@@ -60,7 +60,16 @@ Weight: 0.67
 
 ## Verification
 
+- 2026-12-02 (dev team 12, `feature/e03-s05-no-backdate-closed`) — ส่วนที่ 1 ของคำตอบ `E03-q-backdate-closed-sale`: วันเริ่มของคนกรีดใหม่ต้องหลังวันขายที่ปิดแล้วล่าสุดที่ชั่งที่จุดนั้น · วันสุดท้ายของคนลาออกต้องไม่ก่อนวันนั้น · ไม่ระบุวันเริ่มไม่ได้ถ้าจุดมีการขายที่ปิดแล้ว · บันทึกไม่ได้ พร้อมบอกวันที่
+  - `lastClosedSaleDayAtPoint` (`src/core/point-closed.ts`) + point-closed.test (Completed/ปิดแล้วนับ · ยังไม่ปิด/ยกเลิก/ลบไม่นับ · เข่งที่ถูกยกเลิกไม่นับ · วันที่เลือกตอนเริ่มขาย หรือวันกรุงเทพฯ ของการเริ่ม)
+  - `MasterStore.assignTapper` / `endTapper` โยน `AssignTooEarlyError` — master-store.test "a tapper change may not reach back over a closed sale…", "a blank start is refused…" (แดงก่อนแก้)
+  - หน้าแผนเปลี่ยนคนกรีด: v2-farm-places.test "no backdating over a closed sale…", "a point with a closed sale and no tapper now needs a start day"; Playwright `e2e/v2-farm.spec.ts` "E03-S05 no backdating over a closed sale" ออฟไลน์ 390×844 → reload ยังอยู่
+  - mockup `docs/ux/mockups/e03-s05-no-backdate-closed.html` (16a, 16b; `check:mockup` ok)
+  - ไม่มี event ใหม่ ไม่เปลี่ยน schema ไม่เปลี่ยนการคำนวณเงิน
+
 ## Dev notes
+
+- 2026-12-02: กฎส่วนแบ่ง (`MasterStore.lastClosedSaleDay`, E03-S06) ยังอ่านเฉพาะ `zone_contract_set` (แบบกองเดิม) จึง**ไม่เห็นการขายแบบจุดชั่ง** — แจ้ง lead แล้ว ไม่ได้แก้ใน PR นี้
 
 - D-29 ขยายจาก Conflict ในการขายไปถึง Conflict ในข้อมูลหลักที่เปลี่ยนเงิน — `blockingConflicts` ใน architecture/core ตอนนี้ดูเฉพาะ Conflict ในการขาย ต้องขยาย (บันทึกใน `docs/architecture.md` ตอนทำ)
 
