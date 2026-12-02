@@ -37,6 +37,11 @@ Weight: 0.67
 - `E03-q-cleanup-old-code` 2026-12-01T07:00:42.872Z: "ก · (แนะนำ) ลบได้ — แอปเบาลงและทีมไม่สับสน ส่งให้คุณกดรวมงานเองตามกฎ"
   → เจ้าของยืนยันการถอด `zone_contract_set`/`zone_contract_cleared`/`Zone.contract`/`basis` ตาม AC · เปลี่ยนรูปแบบ event log จึงเป็น PR สำคัญ เจ้าของกดรวมเอง · บันทึกนี้ยังไม่ถอดอะไร
 
+- `E03-q-share-backdate-gap` 2026-12-02T14:27:26.542Z: "ก · (แนะนำ) แก้ใน V1: กฎส่วนแบ่งนับการขายแบบจุดชั่งที่ปิดแล้วด้วย (หน้าส่วนแบ่งบอกวันที่เลือกได้เหมือนหน้าคนกรีด) — คุณกด merge เอง"
+  → `lastClosedSaleDay` นับการขายแบบจุดชั่งที่ปิดแล้ว ที่คนกรีดนั้นเป็นเจ้าของจุดที่ชั่ง ณ วันขาย · หน้าส่วนแบ่งบอกวันขายที่ปิดและวันแรกที่เลือกได้ทันทีที่วันเริ่มเร็วเกิน (ไม่ต้องกดบันทึกก่อน) · PR สำคัญ เจ้าของกด merge เอง
+- `E03-q-zone-contract-legacy` 2026-12-02T14:28:43.268Z: "ข · ถอดหมด — ผมรู้ว่าไม่มีการขายแบบกองเก่าที่ใช้สัญญาต่อโซนในข้อมูลจริง (ถ้ามีจะคิดใหม่ตามค่าตั้งต้น)"
+  → ถอด `zone_contract_*` ทั้งหมด (PR แยก ถัดจากข้อบน)
+
 ## Offline / sync
 
 - ตั้งส่วนแบ่งออฟไลน์ได้ Pending Sync
@@ -52,6 +57,8 @@ Weight: 0.67
   หมายเหตุ: ปุ่ม 60/40, 70/30 ในข้อเทสต์นี้ superseded by PRD D-78 (ดู AC) (ไม่แก้คำ)
 
 ## Verification
+
+- 2026-12-02 (dev team 12, `fix/e03-s06-share-closed-point-sales`) — ช่องโหว่กฎส่วนแบ่ง: `lastClosedSaleDayForTapper` (`src/core/point-closed.ts`) + point-closed.test; master-store.test "a closed point sale holds back the share of the tapper who owned the point that day" (แดงก่อนแก้); v2-farm-settings.test "shows the closed sale and the first day allowed as soon as the day is too early" (แดงก่อนแก้); Playwright `e2e/v2-farm.spec.ts` "E03-S06 share after a closed point sale" ออฟไลน์ 390×844 → reload ยังอยู่ · ตรงกับ mockup farm v1.1.0 ภาพ 17 (ช่องวันที่ขอบแดง + ข้อความ) · การขายแบบกองยังอ่านจากสัญญาต่อโซนจนกว่า PR ถอดจะเข้า
 
 ## Dev notes
 
