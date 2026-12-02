@@ -7,6 +7,9 @@ import { NoGroupError } from '../core/scope';
 import { DuplicatePointNameError, InvalidInputError, MasterStore, ShareTooEarlyError } from './master-store';
 import { MemoryStore } from './memory-store';
 import { LogBuilder, setUpSale, withZoneContract } from '../core/fixtures';
+import { FARM_FUNDS, type FinanceEvent, type FinancePayload } from '../core/finance/types';
+import { EventFinanceStore } from './finance-log';
+import { MemoryFinanceStore } from './finance-memory';
 
 describe('MasterStore — people and buyers as events (E03-S01)', () => {
   let events: MemoryStore;
@@ -230,5 +233,44 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
     const p = await master.addPoint(f.id, 'จุด 1');
     await master.assignTapper(p.id, 'red', null);
     await expect(master.assignTapper(p.id, 'nat', null)).rejects.toThrow();
+  });
+});
+
+/**
+ * E03-S02 test plan 3 (D-58, replaces D-44): a farm is always deletable — a deduction made from its tapper's share
+ * does not block it, and the tapper's debt and the deduction stay as they were.
+ */
+describe('deleting a farm — D-58 (E03-S02)', () => {
+  it('a farm whose tapper has deductions can still be deleted', async () => {
+    setSessionUser('user-1');
+    setSessionGroup('group-1');
+    const events = new MemoryStore();
+    const clock = createDeviceClock(events);
+    const master = new MasterStore(events, clock);
+    const finance = new EventFinanceStore(events, clock, new MemoryFinanceStore(), () => ({ userId: 'user-1', groupId: 'group-1' }));
+    const red = await master.create('แดง', ['tapper']);
+    const farm = await master.addProperty({ name: 'สวนบน', crop: 'rubber' });
+    const point = await master.addPoint(farm.id, 'จุด 1');
+    await master.assignTapper(point.id, red.id, null);
+    const worker = { id: red.id, name: 'แดง' };
+    const farmFunds = { id: FARM_FUNDS, name: 'เงินสวน' };
+    const fev = (id: string, seq: number, payload: FinancePayload): FinanceEvent => ({
+      id,
+      groupId: 'group-1',
+      deviceSeq: seq,
+      ts: seq,
+      actor: { userId: 'user-1', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: id === 'pay-1' ? 'pay-1' : 'debt-1',
+      baseEventId: null,
+      payload,
+    });
+    await finance.append(fev('debt-1', 1, { t: 'debt_added', fields: { worker, kind: 'loan', amountSatang: 600_000, date: '2026-09-01', note: '', lender: farmFunds, fertilizer: null, carriedForward: false } }));
+    await finance.append(fev('pay-1', 2, { t: 'debt_payment_recorded', fields: { worker, creditor: farmFunds, amountSatang: 100_000, date: '2026-09-20', note: '', method: 'cash-from-share', saleId: 'sale-1' } }));
+
+    await master.remove(farm.id);
+
+    expect((await master.state()).properties.find((p) => p.id === farm.id)?.deleted).toBe(true);
+    expect((await finance.load()).map((e) => e.payload.t)).toEqual(['debt_added', 'debt_payment_recorded']);
   });
 });

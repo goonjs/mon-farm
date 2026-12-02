@@ -1,6 +1,6 @@
 # Story E03-S02: สวน (ที่ดิน) พร้อมประวัติพื้นที่
 
-Status: Review (ก) ต้องรีวิวอิสระ: AC ส่วน V1 ติ๊กครบพร้อมหลักฐาน · ส่วนที่ไปหลัง V1: การ์ดอากาศใช้ GPS สวน (เจ้าของตอบ `answers/E03-q-weather-card-v1` saved_at 2026-12-02T10:37:47.609Z คำต่อคำ: "ก · (แนะนำ) ไปหลัง V1 พร้อมอีพิกอากาศ · V1 เก็บพิกัดสวนได้อยู่แล้ว") และแนบไฟล์สัญญา 2 ข้อ · ส่วน Code review ยังไม่มีรีวิวอิสระที่ระบุ session + commit (process.md ข้อ 9) · เดิม: Review (ค) ต้องเขียนโค้ด/เทสต์เพิ่ม: AC GPS → การ์ดอากาศใช้พิกัดสวน (ยังไม่พบว่าการ์ดใช้พิกัดสวน) · แนบไฟล์สัญญา 2 ข้อย้ายไปหลัง V1 (เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ค) ต้องเขียนโค้ดเพิ่ม: แนบไฟล์/รูปสัญญาเช่าสวนทุเรียน (AC แนบสัญญา + AC เครื่องอื่นไม่เห็นไฟล์) ยังไม่มีใน `farms-screens.tsx`/`master.ts` บน dev f7b42ac; AC GPS→การ์ดอากาศ ยังไม่พบว่าการ์ดใช้พิกัดสวน · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79 (`PropertyRecord`/`AreaEntry`, `src/v2/farm/farms-screens.tsx`) · ขาด: ตรวจ AC ทีละข้อ, ภาพหน้าจอ, รีวิวอิสระระดับสตอรี่)
+Status: Done (ปิดสตอรี่ 2026-12-02 dev team 11: รีวิวอิสระระดับสตอรี่ผ่าน ดู Code review · AC ส่วน V1 ติ๊กครบ · ส่วนที่ไปหลัง V1 ตามคำเจ้าของที่ยกไว้ในแต่ละข้อ: การ์ดอากาศ `answers/E03-q-weather-card-v1` "ก · (แนะนำ) ไปหลัง V1 พร้อมอีพิกอากาศ · V1 เก็บพิกัดสวนได้อยู่แล้ว" และไฟล์สัญญา 2 ข้อ `answers/E11-q-receipt-photo-v1` "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ก) ต้องรีวิวอิสระ: AC ส่วน V1 ติ๊กครบพร้อมหลักฐาน · ส่วนที่ไปหลัง V1: การ์ดอากาศใช้ GPS สวน (เจ้าของตอบ `answers/E03-q-weather-card-v1` saved_at 2026-12-02T10:37:47.609Z คำต่อคำ: "ก · (แนะนำ) ไปหลัง V1 พร้อมอีพิกอากาศ · V1 เก็บพิกัดสวนได้อยู่แล้ว") และแนบไฟล์สัญญา 2 ข้อ · ส่วน Code review ยังไม่มีรีวิวอิสระที่ระบุ session + commit (process.md ข้อ 9) · เดิม: Review (ค) ต้องเขียนโค้ด/เทสต์เพิ่ม: AC GPS → การ์ดอากาศใช้พิกัดสวน (ยังไม่พบว่าการ์ดใช้พิกัดสวน) · แนบไฟล์สัญญา 2 ข้อย้ายไปหลัง V1 (เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ค) ต้องเขียนโค้ดเพิ่ม: แนบไฟล์/รูปสัญญาเช่าสวนทุเรียน (AC แนบสัญญา + AC เครื่องอื่นไม่เห็นไฟล์) ยังไม่มีใน `farms-screens.tsx`/`master.ts` บน dev f7b42ac; AC GPS→การ์ดอากาศ ยังไม่พบว่าการ์ดใช้พิกัดสวน · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: สร้างแล้วใน #79 (`PropertyRecord`/`AreaEntry`, `src/v2/farm/farms-screens.tsx`) · ขาด: ตรวจ AC ทีละข้อ, ภาพหน้าจอ, รีวิวอิสระระดับสตอรี่)
 Weight: 0.67
 
 ## Context
@@ -18,7 +18,7 @@ Weight: 0.67
 
 ## Acceptance criteria
 
-- [x] สร้าง / แก้ / ลบ (กู้คืนได้) สวนได้: ชื่อ*, ประเภท* (ยาง / ทุเรียน) (MD-1, D-65) — ✓ `src/core/master.ts` + `master.test.ts` "properties — E03-S02"; v2-farm-places.test "สวน — form", "a deleted property…restore" on dev f7b42ac; #79
+- [x] สร้าง / แก้ / ลบ (กู้คืนได้) สวนได้: ชื่อ*, ประเภท* (ยาง / ทุเรียน) (MD-1, D-65) — ✓ `src/core/master.ts` + `master.test.ts` "properties — E03-S02"; v2-farm-places.test "สวน — form"; master.test "a deleted property is listed as deleted and comes back on restore" (`src/core/master.test.ts:257`) on dev f7b42ac; #79
 - [x] พื้นที่ (ไร่) **ไม่บังคับ** — ไม่ใส่ แสดง "ไม่ทราบ"; ใส่แล้วต้องเป็นตัวเลข > 0 (D-65) — ✓ `validateProperty`/`parseRai` + master.test "area may be blank but if given must be a number > 0"; v2-farm-places.test "blank area…stay unknown", "bad values are refused" on dev f7b42ac
 - [x] พื้นที่บันทึกพร้อมวันที่มีผล; เปลี่ยนพื้นที่ = เพิ่มรายการใหม่ ไม่ทับของเดิม (MD-1) — ✓ v2-farm-places.test "a new area is a new dated line; the old one stays in the history" on dev f7b42ac
 - [x] พื้นที่สองรายการ **วันที่มีผลเดียวกัน → ใช้รายการที่บันทึกล่าสุด** (ทั้งจากเครื่องเดียวและสองเครื่อง) รายการเดิมยังอยู่ในประวัติ (D-65) — ✓ master.test "two entries on the same effective date: the one recorded last wins" + "area, assignment and share events from two devices fold the same" on dev f7b42ac
@@ -28,7 +28,7 @@ Weight: 0.67
   **ส่วน "การ์ดพยากรณ์อากาศใช้พิกัดนี้" ย้ายไปหลัง V1** — เจ้าของตอบ `answers/E03-q-weather-card-v1` saved_at 2026-12-02T10:37:47.609Z คำต่อคำ: "ก · (แนะนำ) ไปหลัง V1 พร้อมอีพิกอากาศ · V1 เก็บพิกัดสวนได้อยู่แล้ว" (ข้อ AC นี้ไม่ลบ)
 - [ ] สวนทุเรียน: แนบไฟล์/รูปสัญญาเช่าได้ — **เก็บในเครื่องได้ทันที ส่วนอัปโหลดรออัปเกรด Blaze** (D-48; เงื่อนไขสัญญาอยู่ E11)
   **ย้ายไปหลัง V1** — เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)" · V1: จดเรื่องสัญญาในหมายเหตุแทน (ข้อ AC นี้ไม่ลบ)
-- [x] **ลบสวนได้เสมอ (กู้คืนได้)** — ไม่มีการขวางเพราะรายการหักเงินคนกรีด; การขายเก่ายังนับเข่งเดิม ส่วนแบ่งไม่หาย (D-58 แทน D-44) — ✓ ไม่มี `src/core/delete-guard.ts` บน dev f7b42ac; v2-farm-places.test "delete warns its points go too"
+- [x] **ลบสวนได้เสมอ (กู้คืนได้)** — ไม่มีการขวางเพราะรายการหักเงินคนกรีด; การขายเก่ายังนับเข่งเดิม ส่วนแบ่งไม่หาย (D-58 แทน D-44) — ✓ ไม่มี `src/core/delete-guard.ts` บน dev f7b42ac; v2-farm-places.test "delete warns its points go too"; vitest `src/store/master-store.test.ts` "a farm whose tapper has deductions can still be deleted" (เพิ่มตอนปิดสตอรี่ 2026-12-02)
 - [x] ลบสวนแล้ว **จุดชั่งในสวนนั้นหายตาม** (ไม่ขึ้นตอนเริ่มการขาย ไม่ต้องลบทีละจุด); กู้คืนสวน → จุดชั่งกลับมาด้วย; การขายเก่ายังอ้างถึงได้ (D-65) — ✓ master.test "deleting a farm hides its points; restoring the farm brings them back (D-65 Q9)" on dev f7b42ac
 - [ ] ไฟล์สัญญาที่ยังไม่อัปโหลด **เครื่องอื่นในกลุ่มไม่เห็นอะไรเลย** จนอัปโหลดเสร็จ (F16) (D-74)
   **ย้ายไปหลัง V1** พร้อมข้อแนบไฟล์สัญญา — เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)" (ข้อ AC นี้ไม่ลบ)
@@ -48,11 +48,11 @@ Weight: 0.67
 
 ## Test plan
 
-- [ ] Vitest: พื้นที่ ณ วันที่ — ก่อน / ตรงวัน / หลังการเปลี่ยน; ไม่มีรายการ = ไม่ทราบ; สองรายการวันเดียวกัน → รายการบันทึกล่าสุด; GPS ว่าง = Unknown
-- [ ] Vitest: ลบสวน → จุดชั่งของสวนไม่อยู่ในรายการให้เลือก; กู้คืน → กลับมา; การขายเก่ายังแสดงจุด/ยอดเดิม
-- [ ] Vitest: ลบสวนที่คนกรีดของสวนมีรายการหัก → ลบได้ (D-58; แทนเทสต์ D-44)
-- [ ] jest-expo: ฟอร์มสวน (ประเภท, พื้นที่ + วันที่ ว่างได้, ปีที่ปลูก ว่างได้, GPS ว่างได้, แนบสัญญาสำหรับทุเรียน)
-- [ ] Playwright: สร้างสวนออฟไลน์ → reload → ยังอยู่
+- [x] Vitest: พื้นที่ ณ วันที่ — ก่อน / ตรงวัน / หลังการเปลี่ยน; ไม่มีรายการ = ไม่ทราบ; สองรายการวันเดียวกัน → รายการบันทึกล่าสุด; GPS ว่าง = Unknown — `src/core/master.test.ts` "area on a date: before / on / after a change; none yet = unknown", "two entries on the same effective date…" (:245), "creates a property; area, planted year and GPS are optional and read as unknown"
+- [x] Vitest: ลบสวน → จุดชั่งของสวนไม่อยู่ในรายการให้เลือก; กู้คืน → กลับมา; การขายเก่ายังแสดงจุด/ยอดเดิม — `src/core/master.test.ts` "deleting a farm hides its points; restoring the farm brings them back (D-65 Q9)" (:311) · jest `src/__tests__/v2-sale-money.test.tsx` "a closed sale after its farm is deleted … still shows the point name and the same totals" (เพิ่ม 2026-12-02 ตามรีวิว PR 318 B1: ลบสวนแล้ว การขายที่ปิดแล้วยังแสดงชื่อจุด "จุด 1" น้ำหนัก 50 กก. และยอด 2,425.00 · กรองจุดที่ซ่อนออกจากการหาชื่อจุดใน `money-screens.tsx` แล้วแดง จากนั้นเอาออก)
+- [x] Vitest: ลบสวนที่คนกรีดของสวนมีรายการหัก → ลบได้ (D-58; แทนเทสต์ D-44) — `src/store/master-store.test.ts` "a farm whose tapper has deductions can still be deleted" (เพิ่ม 2026-12-02: ผ่านบน dev · ใส่ guard แบบ D-44 ใน `MasterStore.remove` ชั่วคราวแล้วแดง จากนั้นเอาออก) · หนี้และรายการหักของคนกรีดยังอยู่ครบหลังลบ
+- [x] jest-expo: ฟอร์มสวน (ประเภท, พื้นที่ + วันที่ ว่างได้, ปีที่ปลูก ว่างได้, GPS ว่างได้, ~~แนบสัญญาสำหรับทุเรียน~~) — ส่วน V1 เท่านั้น: `src/__tests__/v2-farm-places.test.tsx` "needs only a name and a crop; blank area, year and GPS stay unknown", "a typed area takes effect today…", "edits name and crop in place" · แนบสัญญาไปหลัง V1 (คำเจ้าของใน AC)
+- [x] Playwright: สร้างสวนออฟไลน์ → reload → ยังอยู่ — `e2e/v2-farm.spec.ts:56` "/ → splash → home → farm settings: add and edit everything offline, still there after a reload"
 
 ## Verification
 
@@ -63,6 +63,8 @@ Weight: 0.67
 ## Code review
 
 - ค้น GitHub 2026-11-30 (M1 sweep, REST): PR #79 (`0711dff`), #82 (`c48871d`), #90 (`0b2d482`) และ #54/#55 (ปิดไม่ merge) ไม่มี review, ไม่มีคอมเมนต์รีวิวในโค้ด มีแต่คอมเมนต์ preview ของ github-actions → **ยังไม่มีรีวิวอิสระที่นับได้** (AGENTS.md merge rule ข้อ 2)
+- **รีวิวอิสระระดับสตอรี่ 2026-12-02:** ผู้รีวิว `session_01LA7pk6wz3D6FDc6svEdFFN` (ผู้รีวิว 2) บน dev ที่ commit `3779aab` · ผลตามที่ลีด 11 ส่งต่อ: AC ส่วน V1 ผ่านครบ 9 ข้อ (11 ข้อ ลบ 2 ข้อไฟล์สัญญาที่ย้ายไปหลัง V1; ผู้รีวิวยืนยันบน PR 318) · ไม่มีอะไรขวาง Done
+- PR ปิดสตอรี่ (เทสต์ D-58 และเอกสารนี้): รอรีวิวอิสระ
 - `src/core/master.test.ts` มี describe "review fixes (independent review 2026-10-09)" แต่ไม่มีลิงก์ ไม่มี session ผู้รีวิว และไม่มี commit ที่รีวิว → ไม่นับเป็นรีวิวของสตอรี่นี้
 
 ## QA notes

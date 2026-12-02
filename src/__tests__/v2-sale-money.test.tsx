@@ -191,3 +191,30 @@ describe('MoneyLines (E05-S09 AC3): + from the farm, − paid out', () => {
   });
   it('writes no sign on zero', () => expect(signed(0)).toBe('0.00'));
 });
+
+/**
+ * E03-S02 test plan 2 (D-65 Q9, review of PR 318 B1): a deleted farm hides its points from new sales, yet a closed
+ * sale still names the point and keeps its totals — the sale reads the point from farm data, hidden ones included.
+ * Last in the file: it deletes จันทเขลม, then restores it.
+ */
+describe('a closed sale after its farm is deleted (E03-S02)', () => {
+  afterAll(async () => {
+    await master().restore(farm.farmA);
+  });
+
+  it('still shows the point name and the same totals', async () => {
+    await master().remove(farm.farmA);
+    const st = await master().state();
+    expect(st.points.find((p) => p.id === farm.a[0])).toMatchObject({ name: 'จุด 1', hidden: true });
+    const r = wrap(
+      <SaleProvider saleId={CLOSED}>
+        <CheckScreen />
+      </SaleProvider>,
+    );
+    await flush();
+    expect(screen.getByTestId(`check-point-${farm.a[0]}`)).toHaveTextContent(/^จุด 1\s*50\sกก\./);
+    expect(screen.getByTestId('check-weight')).toHaveTextContent(/50 กก\./);
+    expect(screen.getByTestId('check-total')).toHaveTextContent(/2,425\.00/);
+    r.unmount();
+  });
+});
