@@ -9,7 +9,7 @@
  * record one repayment.
  */
 
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -29,11 +29,14 @@ import {
   Button,
   CalendarIcon,
   Card,
+  cardStyle,
   Check,
+  ChevronRight,
   Chip,
   CTA,
   FactRow,
   FarmIcon,
+  FarmMateArt,
   PersonIcon,
   PinnedActions,
   Plus,
@@ -199,6 +202,15 @@ export function ExpensesScreen() {
               <ChoiceTile key={p.id} kind="check" clearable testID={`filter-payer-${p.id}`} label={msg('fin.filter.payer', { name: p.name })} selected={filter.payerId === p.id} onPress={() => set({ payerId: filter.payerId === p.id ? undefined : p.id })} />
             ))}
           </TileGrid>
+        ) : null}
+
+        {/* E11-S05 AID-4: with ช่วยเหลือคนงาน as the filter, one row opens the per-worker page (pC2); the row is the tap target. */}
+        {filter.categoryId === 'cat-worker-aid' ? (
+          <Pressable testID="aid-open" accessibilityRole="button" onPress={() => router.push('/v2/aid' as Href)} style={{ ...cardStyle(t), flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: t.target.comfortable }}>
+            <FarmMateArt id="people.tapper" size={36} />
+            <AppText style={{ flex: 1, fontWeight: t.font.weight.bold }}>{msg('aid.page.open')}</AppText>
+            <ChevronRight color={t.color.inkSoft} />
+          </Pressable>
         ) : null}
 
         {/* No totals card here: answers/p2-x1 2026-11-29 "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)". */}

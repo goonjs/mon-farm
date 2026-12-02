@@ -6,24 +6,43 @@
  * month instead of counting as zero (SYNC-12).
  */
 
-import { foldRecordPublic, headOf, nextMonth, type FinanceState } from './ledger';
+import { foldRecordPublic, headOf, nextMonth, type Expense, type FinanceState } from './ledger';
 import { todayIso } from './money';
 import type { FinanceEvent, IncomeFields, LeaseFields, Payer, Trip } from './types';
 
 // ── E11-S05 ────────────────────────────────────────────────────────────────
 
-/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. */
+/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. Only aid already given (stage actual): planned or committed aid is not paid yet (review of PR 299, SYNC-12). */
 export function aidByWorker(state: FinanceState, from: string, to: string): { worker: Payer; totalSatang: number; ids: string[] }[] {
   const by = new Map<string, { worker: Payer; totalSatang: number; ids: string[] }>();
   for (const x of state.expenses) {
     // Only while it is still a worker-aid expense (review #5).
-    if (x.deleted || !x.worker || x.categoryId !== 'cat-worker-aid' || x.date < from || x.date > to) continue;
+    if (x.deleted || !x.worker || x.categoryId !== 'cat-worker-aid' || x.stage !== 'actual' || x.date < from || x.date > to) continue;
     const row = by.get(x.worker.id) ?? { worker: x.worker, totalSatang: 0, ids: [] };
     row.totalSatang += x.amountSatang ?? 0;
     row.ids.push(x.id);
     by.set(x.worker.id, row);
   }
   return [...by.values()].sort((a, b) => b.totalSatang - a.totalSatang);
+}
+
+export type AidPeriod = 'month' | 'year' | 'all';
+
+/** The days a period on the per-worker page covers (pC2: เดือนนี้ / ปีนี้ / ทั้งหมด), from `today` ("YYYY-MM-DD"). */
+export function aidRange(period: AidPeriod, today: string): { from: string; to: string } {
+  if (period === 'all') return { from: '0000-01-01', to: '9999-12-31' };
+  const year = today.slice(0, 4);
+  if (period === 'year') return { from: `${year}-01-01`, to: `${year}-12-31` };
+  const month = today.slice(0, 7);
+  const last = new Date(Date.UTC(Number(year), Number(today.slice(5, 7)), 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+/** One worker's aid within [from, to], newest first (pC2: tap a worker → their items); aid already given only, as `aidByWorker`. */
+export function aidOfWorker(state: FinanceState, workerId: string, from: string, to: string): Expense[] {
+  return state.expenses
+    .filter((x) => !x.deleted && x.worker?.id === workerId && x.categoryId === 'cat-worker-aid' && x.stage === 'actual' && x.date >= from && x.date <= to)
+    .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1));
 }
 
 // ── E11-S06 ────────────────────────────────────────────────────────────────
