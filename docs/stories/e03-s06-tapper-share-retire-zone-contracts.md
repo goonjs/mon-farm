@@ -22,6 +22,7 @@ Weight: 0.67
 - [x] ตั้งส่วนแบ่งต่อคนกรีด มีวันที่มีผล; ไม่ได้ตั้ง = 50/50 (MD-8) — ✓ `shareOn` + master.test "50/50 by default, flagged as the default", "a share from a date applies from that day on" on dev f7b42ac; #79
 - [ ] เลือกส่วนแบ่งด้วยปุ่มสำเร็จรูป 50/50, 60/40, 70/30 หรือกำหนดเองเป็น % จำนวนเต็ม; ค่าเริ่มต้น 50/50 (MD-8)
   หมายเหตุ M1: v2 มีแค่ 50/50 กับ กำหนดเอง (ไม่มี 60/40, 70/30) — `src/v2/farm/shares-screens.tsx` อ้าง "owner comment 2026-10-05" แต่ในไฟล์สตอรี่ไม่มีคำพูดเจ้าของพร้อมวันที่ → ข้อนี้อาจล้าสมัย รอหัวหน้าทีมยืนยัน
+  **superseded by PRD D-78** (ส่วนปุ่ม 60/40, 70/30) — `docs/prd.md` D-78 (คอมเมนต์เจ้าของบน mockup v1.1.0, 2026-10-05) คำต่อคำ: "**เปลี่ยนข้อกำหนด:** ตัวเลือกส่วนแบ่งเหลือ "50/50" และ "กำหนดเอง"" · เป็นบันทึกใน PRD ไม่ใช่ `answers/…` บนแดชบอร์ด · ตอบข้อสงสัยของหมายเหตุ M1 (ข้อ AC นี้ไม่แก้คำ)
 - [x] กำหนดเอง: **พิมพ์ฝั่งคนกรีด** (ตัวเลขที่ตกลงกับคนกรีด) รับเฉพาะ % จำนวนเต็ม 0–100; ฝั่งเจ้าของ = 100 − ค่าที่ใส่; ค่าไม่ใช่จำนวนเต็มหรือนอกช่วง → ข้อความไทยบอกเหตุ ไม่บันทึก (D-63) — ✓ `parseTapperPct` + master.test "custom: the tapper side, a whole number 0–100"; v2-farm-settings.test "custom takes the tapper's whole percent, shows the owner's" on dev f7b42ac
 - [x] วันที่มีผล **ย้อนไปก่อนการขายที่ Completed ล่าสุดของคนกรีดนั้นไม่ได้** — ข้อความไทยบอกวันที่เร็วที่สุดที่ใช้ได้ (D-63) — ✓ `shareFromAllowed`/`earliestShareDay` + master.test "the start day must be after the tapper's latest closed sale"; v2-farm-settings.test "refuses a start on or before…naming the first day allowed" on dev f7b42ac
 - [x] ฟังก์ชัน "ส่วนแบ่งของคนกรีด X ณ วันที่ Y" คืนค่าที่มีผลวันนั้น; เปลี่ยนส่วนแบ่งไม่กระทบการขายก่อนวันที่มีผล — ✓ `shareOn` + master.test; point-settle.test "uses the share in force on the sale day", "a share starting after the sale day does not apply" on dev f7b42ac
@@ -48,6 +49,7 @@ Weight: 0.67
 - [ ] Vitest: กำหนดเอง ใส่ฝั่งคนกรีด 45 → เจ้าของ 55; 45.5 / 101 / −1 → ถูกปฏิเสธ
 - [ ] Vitest: types ไม่มี `basis` / `zone_contract_*` (compile ผ่าน, test เก่าถูกแทน); ลบสวน/จุดที่คนกรีดมีรายการหัก → ไม่ถูกขวาง (D-58)
 - [ ] jest-expo: ฟอร์มส่วนแบ่งต่อคนกรีด — ปุ่ม 50/50, 60/40, 70/30, กำหนดเอง (ฝั่งคนกรีด, จำนวนเต็ม), ค่าผิดถูกปฏิเสธ
+  หมายเหตุ: ปุ่ม 60/40, 70/30 ในข้อเทสต์นี้ superseded by PRD D-78 (ดู AC) (ไม่แก้คำ)
 
 ## Verification
 
