@@ -10,6 +10,7 @@ import { projectFinance } from '../core/finance/ledger';
 import type { ExpenseFields, FinanceEvent } from '../core/finance/types';
 import { FARM_FUNDS } from '../core/finance/types';
 import { financeStore as mockFinance } from '../store/finance';
+import { peopleStore as mockPeople } from '../store/people';
 import { todayIso } from '../core/finance/money';
 import { dayAfter } from '../core/master';
 import { dayCell, pickDate } from '../test/pick-date';
@@ -228,19 +229,95 @@ describe('v2 expense form (E11-S01, E11-S02 · D-82)', () => {
     expect(screen.getByTestId('expense-cat-more')).toBeTruthy();
   });
 
-  it('worker aid: the kind is F (pick one, switches at once), the worker is I (E01-S25 CT-6, CT-12)', async () => {
+  it('worker aid: the kind is A (pick one, switches at once), the worker is A (E01-S25 CT-6, CT-12 · E11-S05 AID-1, pC1)', async () => {
     wrap(<ExpenseScreen />);
     await flush();
     fireEvent.press(screen.getByTestId('expense-cat-more'));
     fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
     await flush();
-    for (const k of ['accident', 'general', 'food', 'other']) expectChoiceTile(screen.getByTestId(`aid-kind-${k}`), 'check');
+    // pC1: plain tiles, no tick box, so they no longer read as "tick several".
+    for (const k of ['accident', 'general', 'food', 'other']) {
+      const tile = screen.getByTestId(`aid-kind-${k}`);
+      expectChoiceTile(tile, 'fill');
+      // A tick-box or ring tile starts its content at the left (choice-shape.ts); pC1 is centred text only.
+      expect(Object.assign({}, ...[tile.props.style].flat(Infinity).filter(Boolean)).justifyContent).not.toBe('flex-start');
+    }
+    expect(screen.getByTestId('aid-kind-accident')).toHaveTextContent('อุบัติเหตุ');
+    expect(screen.getByTestId('aid-kind-general')).toHaveTextContent('ช่วยทั่วไป');
+    expect(screen.getByTestId('aid-kind-food')).toHaveTextContent('อาหาร / ของ');
     fireEvent.press(screen.getByTestId('aid-kind-food'));
     fireEvent.press(screen.getByTestId('aid-kind-other'));
     expect(screen.getByTestId('aid-kind-other').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('aid-kind-food').props.accessibilityState).toMatchObject({ selected: false });
-    expectChoiceTile(screen.getByTestId(`aid-worker-${FARM_FUNDS}`), 'mark');
     expectChoiceTile(screen.getByTestId('aid-worker-add'), 'add');
+  });
+
+  it('worker aid "ให้ใคร": workers and tappers only, never เงินสวน (AID-1)', async () => {
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    const nat = await mockPeople.create('นัด', ['worker']);
+    const boss = await mockPeople.create('อาจารย์สมหวัง', ['owner']);
+    wrap(<ExpenseScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    const section = screen.getByTestId('aid-section');
+    expect(section).toHaveTextContent(/ให้ใคร/);
+    expect(section).toHaveTextContent(/เรื่องอะไร/);
+    expect(screen.queryByTestId(`aid-worker-${FARM_FUNDS}`)).toBeNull();
+    expect(within(section).queryByText('เงินสวน')).toBeNull();
+    expect(screen.queryByTestId(`aid-worker-${boss.id}`)).toBeNull();
+    for (const p of [daeng, nat]) {
+      const tile = screen.getByTestId(`aid-worker-${p.id}`);
+      expectChoiceTile(tile, 'fill');
+      expect(Object.assign({}, ...[tile.props.style].flat(Infinity).filter(Boolean)).justifyContent).not.toBe('flex-start');
+    }
+    // AID-5: always a gift; a loan goes to the worker debt book, so no loan choice here.
+    expect(within(section).queryByText(/ยืม/)).toBeNull();
+    expect(section).toHaveTextContent(/ให้เปล่า/);
+    for (const p of [daeng, nat, boss]) await mockPeople.remove(p.id);
+  });
+
+  it('worker aid: บันทึก stays off until "ให้ใคร" is picked (owner E11-q-aid-recipient-required ก)', async () => {
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    wrap(<ExpenseScreen />);
+    await flush();
+    typeOnPad('expense-amount', '500');
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await act(async () => fireEvent.press(screen.getByTestId('expense-save')));
+    const aid = async () => (await state()).expenses.filter((x) => x.categoryId === 'cat-worker-aid');
+    expect(await aid()).toHaveLength(0);
+    fireEvent.press(screen.getByTestId(`aid-worker-${daeng.id}`));
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await act(async () => fireEvent.press(screen.getByTestId('expense-save')));
+    await flush();
+    const saved = await aid();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].worker?.id).toBe(daeng.id);
+    // The shared store keeps rows between tests: delete this one again.
+    seq += 1;
+    await mockFinance.append({ id: `seed-${seq}`, groupId: 'group-1', deviceSeq: seq, ts: seq, actor: { userId: 'u', deviceId: 'dev-other' }, source: 'app', targetId: saved[0].id, baseEventId: saved[0].headEventId, payload: { t: 'expense_changed', patch: { deleted: true } } });
+    expect((await aid()).every((x) => x.deleted)).toBe(true);
+    await mockPeople.remove(daeng.id);
+  });
+
+  it('worker aid: a person added from "ให้ใคร" is a worker and is picked (AID-1)', async () => {
+    wrap(<ExpenseScreen />);
+    await flush();
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    fireEvent.press(screen.getByTestId('aid-worker-add'));
+    fireEvent.changeText(screen.getByTestId('aid-worker-name'), 'ต้อม');
+    await act(async () => fireEvent.press(screen.getByTestId('aid-worker-add-save')));
+    await flush();
+    const tom = (await mockPeople.list()).find((p) => p.name === 'ต้อม')!;
+    expect(tom.roles).toContain('worker');
+    expect(screen.getByTestId(`aid-worker-${tom.id}`).props.accessibilityState).toMatchObject({ selected: true });
+    await mockPeople.remove(tom.id);
   });
 
   it('a payer other than farm funds previews what the farm will owe back', async () => {
@@ -255,6 +332,8 @@ describe('v2 expense form (E11-S01, E11-S02 · D-82)', () => {
     expectChoiceTile(screen.getByTestId('expense-payer-add'), 'add');
     fireEvent.press(screen.getByTestId('expense-payer-add'));
     fireEvent.changeText(screen.getByTestId('expense-payer-name'), 'นัด');
+    // A new name also says who they are, one tap (E03-S01, owner E03-q-payer-people-list-2 = ข).
+    fireEvent.press(screen.getByTestId('expense-payer-role-worker'));
     await act(async () => fireEvent.press(screen.getByTestId('expense-payer-add-save')));
     await flush();
     expect(screen.getByTestId('owed-preview')).toBeTruthy();
@@ -354,6 +433,7 @@ describe('expense list (F4, F7)', () => {
     fireEvent.press(screen.getByTestId('expense-bulk-2'));
     fireEvent.press(screen.getByTestId('bulk-payer-add'));
     fireEvent.changeText(screen.getByTestId('bulk-payer-name'), 'เจ้าของสวน');
+    fireEvent.press(screen.getByTestId('bulk-payer-role-owner'));
     await act(async () => fireEvent.press(screen.getByTestId('bulk-payer-add-save')));
     await flush();
     expect(screen.getByTestId('bulk-owed')).toHaveTextContent(/3,500\.00/);
@@ -551,5 +631,57 @@ describe('Save placement', () => {
     expect(within(screen.getByTestId('screen-header')).queryByTestId('repay-save')).toBeNull();
     const btn = within(screen.getByTestId('save-bar')).getByTestId('repay-save');
     expect(btn.props.accessibilityLabel).toContain('100.00');
+  });
+});
+
+/** E11-S04 SAL-2 / SAL-4 (owner agreed AC 2026-12-01 ac-epic-picks · mockup m3-e03-e11-spec pB3). */
+describe('salary month: tap the row → pay sheet (E11-S04 SAL-2)', () => {
+  async function seedRaw(targetId: string, payload: FinanceEvent['payload'], base: string | null = null) {
+    seq += 1;
+    const e: FinanceEvent = { id: `seed-${seq}`, groupId: 'group-1', deviceSeq: seq, ts: seq, actor: { userId: 'u', deviceId: 'dev-other' }, source: 'app', targetId, baseEventId: base, payload };
+    await mockFinance.append(e);
+    return e;
+  }
+  const month = todayIso().slice(0, 7);
+  const lastWritten = async (target: string) => (await mockFinance.load()).filter((e) => e.targetId === target).at(-1);
+
+  it('the row opens the sheet (who, amount, due day, paid date = today); "จ่ายแล้ว ฿ …" writes salary_paid', async () => {
+    await seedRaw('salary-s2a', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    mockRouter.push.mockClear();
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s2a:${month}`)));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    const sheet = screen.getByTestId('salary-pay-sheet');
+    expect(sheet).toHaveTextContent(/อาจารย์สมหวัง/);
+    expect(within(sheet).getByTestId('salary-pay-amount')).toHaveTextContent(/15,000/);
+    expect(within(sheet).getByTestId('salary-pay-due')).toBeTruthy();
+    expect(within(sheet).getByTestId('salary-paid-date')).toBeTruthy();
+    const pay = within(sheet).getByTestId('salary-pay');
+    expect(pay).toHaveTextContent(/จ่ายแล้ว/);
+    expect(pay).toHaveTextContent(/15,000/);
+    expect(within(sheet).queryByTestId('salary-unpay')).toBeNull();
+    await act(async () => fireEvent.press(pay));
+    await flush();
+    const e = await lastWritten(`salary-s2a:${month}`);
+    expect(e?.baseEventId).toBeNull();
+    expect(e?.payload).toEqual({ t: 'salary_paid', month, amountSatang: 1_500_000, date: todayIso() });
+    expect(screen.queryByTestId('salary-pay-sheet')).toBeNull();
+    expect((await state()).expenses.length).toBeGreaterThan(0);
+  });
+
+  it('a paid month: no pay button; "ยกเลิกจ่ายแล้ว" writes salary_unpaid on top of the paid mark (SAL-4)', async () => {
+    await seedRaw('salary-s2b', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    const paid = await seedRaw(`salary-s2b:${month}`, { t: 'salary_paid', month, amountSatang: 1_500_000, date: `${month}-01` });
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s2b:${month}`)));
+    const sheet = screen.getByTestId('salary-pay-sheet');
+    expect(within(sheet).queryByTestId('salary-pay')).toBeNull();
+    await act(async () => fireEvent.press(within(sheet).getByTestId('salary-unpay')));
+    await flush();
+    const e = await lastWritten(`salary-s2b:${month}`);
+    expect(e?.baseEventId).toBe(paid.id);
+    expect(e?.payload).toEqual({ t: 'salary_unpaid', month });
   });
 });

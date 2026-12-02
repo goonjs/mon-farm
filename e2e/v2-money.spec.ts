@@ -49,6 +49,8 @@ async function addExpense(page: Page, o: { amount?: string; date: string; stage?
     if (o.newPayer) {
       await page.getByTestId('expense-payer-add').click();
       await page.getByTestId('expense-payer-name').fill(o.newPayer);
+      // A new name also says who they are, one tap (E03-S01).
+      await page.getByTestId('expense-payer-role-worker').click();
       await page.getByTestId('expense-payer-add-save').click();
     } else {
       await page.getByTestId(`expense-payer-${o.payer}`).click();
@@ -105,6 +107,7 @@ test('v2 expenses, owed and repay — offline, end to end', async ({ page, conte
   await expect(page.getByTestId('bulk-payer-save')).toBeVisible();
   await page.getByTestId('bulk-payer-add').click();
   await page.getByTestId('bulk-payer-name').fill('เจ้าของสวน');
+  await page.getByTestId('bulk-payer-role-owner').click();
   await page.getByTestId('bulk-payer-add-save').click();
   await expect(page.getByTestId('bulk-owed')).toContainText('800.00');
   await evidence(page, `${SHOTS}/19b-bulk-payer.png`, { fullPage: true });
@@ -780,3 +783,168 @@ for (const [width, size] of [[320, 'l'], [390, 'm']] as const) {
     }
   });
 }
+
+/**
+ * E11-S05 AID-4 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC2): worker aid per worker by period,
+ * reached from the expense list filtered to ช่วยเหลือคนงาน; a worker row opens their items. Offline.
+ */
+test('E11-S05 AID-4: aid per worker — period tiles, one row per worker, Σ; tap a worker (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const today = new Date().toISOString().slice(0, 10);
+  const lastYear = `${Number(today.slice(0, 4)) - 1}-06-15`;
+  const aid = (n: number, id: string, worker: { id: string; name: string }, aidKind: string, amountSatang: number, date = today): FinanceEvent => ({
+    id: `0192f0a0-0000-7000-8000-00000000a1${String(n).padStart(2, '0')}`,
+    groupId: 'group-1',
+    deviceSeq: n,
+    ts: Date.now() - 60_000 + n,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: id,
+    baseEventId: null,
+    payload: { t: 'expense_created', fields: { amountSatang, date, stage: 'actual', categoryId: 'cat-worker-aid', propertyId: null, item: '', note: '', payer: { id: 'farm', name: '' }, worker, aidKind } } as FinancePayload,
+  });
+  const red = { id: 'p-red', name: 'แดง' };
+  const nat = { id: 'p-nat', name: 'นัด' };
+  const events = [aid(1, 'r1', red, 'accident', 250000), aid(2, 'r2', red, 'food', 100000), aid(3, 'n1', nat, 'general', 100000), aid(4, 'n0', nat, 'other', 70000, lastYear)];
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-nat', name: 'นัด', roles: ['worker'], otherRoles: [] },
+  ]);
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), events);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('filter-category').click();
+  await page.getByTestId('cat-cat-worker-aid').click();
+  await page.getByTestId('aid-open').click();
+  await expect(page.getByTestId('aid-period-year')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('aid-row-p-red')).toContainText('2 ครั้ง');
+  await expect(page.getByTestId('aid-sum')).toContainText('4,500');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-per-worker.png');
+  await page.getByTestId('aid-period-all').click();
+  await expect(page.getByTestId('aid-sum')).toContainText('5,200');
+  await page.getByTestId('aid-row-p-nat').click();
+  await expect(page.getByTestId('aid-item-n1')).toBeVisible();
+  await expect(page.getByTestId('aid-item-n0')).toBeVisible();
+  // The per-worker page stays mounted under it in the stack: read the top screen.
+  await expect(page.getByTestId('aid-sum').last()).toContainText('1,700');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-worker-items.png');
+});
+
+/**
+ * E11-S01 AC แสดงผล / D-65 / D-74 F14: with the device on ค.ศ., the expense list shows its dates in ค.ศ. Offline.
+ */
+test('expense dates follow the device era (ค.ศ.)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ev: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000e1a01',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'era-x1',
+    baseEventId: null,
+    payload: { t: 'expense_created', fields: { amountSatang: 120000, date: '2026-09-28', stage: 'actual', categoryId: 'cat-repair', propertyId: null, item: '', note: '', payer: { id: 'farm', name: 'เงินสวน' } } } as FinancePayload,
+  };
+  await page.addInitScript((e) => {
+    localStorage.setItem('mon-farm:finance-events', JSON.stringify(e));
+    localStorage.setItem('mon-farm:era', 'ce');
+  }, [ev]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await expect(page.getByTestId('expense-era-x1')).toContainText('28 ก.ย. 2026');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s01-dates-ce.png');
+});
+
+/**
+ * E11-S04 SAL-2 / SAL-4 (owner agreed AC 2026-12-01 ac-epic-picks · mockup m3-e03-e11-spec pB3): a salary month's
+ * row opens its pay sheet; "จ่ายแล้ว ฿ …" marks it paid; the paid month's sheet offers "ยกเลิกจ่ายแล้ว". Offline.
+ */
+test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้ว; the paid month offers ยกเลิกจ่ายแล้ว (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const month = new Date().toISOString().slice(0, 7);
+  const rule: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000051a1',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'salary-e2e',
+    baseEventId: null,
+    payload: { t: 'salary_set', rule: { recipient: { id: 'p-somwang', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } },
+  };
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), [rule]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  const row = page.getByTestId(`expense-salary-e2e:${month}`);
+  await expect(row).toBeVisible();
+  await row.click();
+  const sheet = page.getByTestId('salary-pay-sheet');
+  await expect(sheet).toContainText('อาจารย์สมหวัง');
+  await expect(page.getByTestId('salary-pay')).toContainText('จ่ายแล้ว ฿ 15,000');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-pay-sheet.png');
+  await page.getByTestId('salary-pay').click();
+  await expect(sheet).toHaveCount(0);
+  await row.click();
+  await expect(page.getByTestId('salary-unpay')).toBeVisible();
+  await expect(page.getByTestId('salary-pay')).toHaveCount(0);
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-paid-sheet.png');
+});
+
+/**
+ * E11-S05 AID-1 / AID-5 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC1): the worker aid section offers
+ * workers and tappers only (never เงินสวน), plain pick-one tiles, no loan choice; it saves offline.
+ */
+test('E11-S05 AID-1: worker aid picks a worker, one kind, no เงินสวน; saves offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-nat', name: 'นัด', roles: ['worker'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['owner'], otherRoles: [] },
+  ]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('expense-new').click();
+  await typeOnPad(page, 'expense-amount', '2000');
+  await page.getByTestId('expense-amount-done').click();
+  await page.getByTestId('expense-cat-more').click();
+  await page.getByTestId('expense-catall-cat-worker-aid').click();
+  const section = page.getByTestId('aid-section');
+  await expect(section).toContainText('ให้ใคร');
+  await expect(page.getByTestId('aid-worker-p-red')).toBeVisible();
+  await expect(page.getByTestId('aid-worker-p-nat')).toBeVisible();
+  await expect(page.getByTestId('aid-worker-p-somwang')).toHaveCount(0);
+  await expect(page.getByTestId('aid-worker-farm')).toHaveCount(0);
+  await expect(section).not.toContainText('ยืม');
+  // No recipient yet: บันทึก stays off (owner E11-q-aid-recipient-required ก, 2026-12-02).
+  await page.getByTestId('aid-kind-accident').click();
+  await expect(page.getByTestId('expense-save')).toBeDisabled();
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-no-recipient.png');
+  await page.getByTestId('aid-worker-p-red').click();
+  await expect(page.getByTestId('expense-save')).toBeEnabled();
+  await expect(page.getByTestId('aid-kind-accident')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('aid-kind-general')).toHaveAttribute('aria-selected', 'false');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  // A phone screen, scrolled to the end so no row sits under the pinned บันทึก (lead 10, review of #298).
+  await page.getByTestId('expense-details').scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 2000);
+  await page.waitForTimeout(300);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png');
+  // And the top of the form, the amount box whole under the header (lead 10, nothing cut off).
+  await page.mouse.wheel(0, -4000);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('expense-amount')).toBeInViewport({ ratio: 1 });
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s05-aid-form-top.png');
+  await page.getByTestId('expense-save').click();
+  await expect(page.getByText('ช่วยเหลือคนงาน').first()).toBeVisible();
+});

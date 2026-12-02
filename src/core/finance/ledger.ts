@@ -22,6 +22,7 @@ import {
   type Payer,
   type RepaymentFields,
   type RepaymentPatch,
+  type SalaryRule,
   type Stage,
 } from './types';
 
@@ -432,6 +433,13 @@ export function nextMonth(month: string): string {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 }
 
+/** The day a salary month falls due: its last day for a month-end rule (28–31), else the rule's day. */
+export function salaryDueDate(rule: SalaryRule, month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const day = rule.dueEom ? new Date(Date.UTC(y, m, 0)).getUTCDate() : rule.dueDay;
+  return `${month}-${String(day).padStart(2, '0')}`;
+}
+
 /**
  * Manager salary (E11-S04): each month from the rule's start up to the month
  * after `asOfMonth`, except months in `taken`, is an expense — committed until marked paid, then actual
@@ -470,7 +478,7 @@ function salaryEvents(events: readonly FinanceEvent[], asOfMonth: string, taken:
           t: 'expense_created',
           fields: {
             amountSatang: paid ? paid.amountSatang : effective,
-            date: paid ? paid.date : `${m}-${String(rule.dueDay).padStart(2, '0')}`,
+            date: paid ? paid.date : salaryDueDate(rule, m),
             stage: paid ? 'actual' : 'committed',
             categoryId: 'cat-salary',
             propertyId: null,

@@ -10,6 +10,8 @@
  * - UnknownPill (dashed "ไม่ทราบ", SYNC-12) and NotRecordedPill (grey
  *   "ไม่ได้บันทึก") — the two field-state labels of mockup screen 28.
  * - PayerPicker: farm funds first, then people; "+ คนอื่น" adds a person.
+ *   `workersOnly` (E11-S05 AID-1): workers and tappers only, no farm funds,
+ *   plain pick-one tiles (pC1).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -17,8 +19,9 @@ import { Pressable, Text, View, type ViewStyle } from 'react-native';
 
 import { formatDate } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
+import { BUILTIN_ROLES } from '../../core/master';
 import type { BuiltinRole } from '../../core/types';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
 import { useTheme, type Theme } from '../../theme';
 import { AppText, Button, CHIP_MIN_WIDTH, Check, ChoiceTile, DateText, TextField, TileGrid } from '../../ui';
@@ -134,54 +137,73 @@ export function NotRecordedPill({ testID }: { testID?: string }) {
 
 /** A recorded calendar day ("YYYY-MM-DD") in the app's era, dotted like every date (D-74 F14). */
 export function Day({ iso, testID }: { iso: string; testID?: string }) {
-  return <DateText testID={testID} value={formatDate(iso)} />;
+  const { era } = useI18n();
+  return <DateText testID={testID} value={formatDate(iso, era)} />;
 }
+
+const WORKER_ROLES: readonly BuiltinRole[] = ['worker', 'tapper'];
 
 /**
  * Farm funds first, then people, then payers seen in the ledger; "+ คนอื่น"
  * adds a person to the shared people list and picks them. `allowNone`
  * offers "ใส่ทีหลัง" (F7).
+ *
+ * A typed name also asks "เป็นใคร": one tap on a role tile, the same roles as
+ * the people form (no ผู้จ่าย), and บันทึก stays off until one is picked
+ * (owner `E03-q-payer-people-list-2` 2026-12-01 = ข; mockup e03-s01-new-name-role
+ * pN1–pN3). A caller that already knows the role (`role`, e.g. คนงาน for aid)
+ * is not asked.
  */
+/** The roles a new name can be given here: the people form's own (it hides ผู้จ่าย too). */
+const PICK_ROLES = BUILTIN_ROLES.filter((r) => r !== 'payer');
+
 export function PayerPicker({
   value,
   onChange,
   extra = [],
   allowNone,
-  role = 'payer',
+  role,
+  workersOnly,
   testID = 'payer',
 }: {
   value: Payer | null;
   onChange: (p: Payer | null) => void;
   extra?: readonly Payer[];
   allowNone?: boolean;
-  /** The role a person added here gets in the people list (E03-S01 needs one). */
+  /** The role a person added here gets, when the caller knows it; otherwise the user picks one. */
   role?: BuiltinRole;
+  /** Who gets worker aid: workers and tappers only, never farm funds (E11-S05 AID-1). */
+  workersOnly?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
   const msg = useT();
   const [people, setPeople] = useState<Payer[]>([]);
+  const kind = workersOnly ? 'fill' : 'mark';
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
+  const [picked, setPicked] = useState<BuiltinRole | null>(null);
+  const newRole = role ?? picked;
 
   useEffect(() => {
     peopleStore.list().then(
-      (list) => setPeople(list.map((p) => ({ id: p.id, name: p.name }))),
+      (list) => setPeople(list.filter((p) => !workersOnly || p.roles.some((r) => WORKER_ROLES.includes(r))).map((p) => ({ id: p.id, name: p.name }))),
       () => setPeople([]),
     );
-  }, []);
+  }, [workersOnly]);
 
-  const all: Payer[] = [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
+  const all: Payer[] = workersOnly ? [...people] : [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
   for (const p of extra) if (p.id !== FARM_FUNDS && !all.some((q) => q.id === p.id)) all.push(p);
   if (value && !all.some((q) => q.id === value.id)) all.push(value);
 
   const add = async () => {
     const n = name.trim();
-    if (!n) return;
-    const person = await peopleStore.create(n, [role]);
+    if (!n || !newRole) return;
+    const person = await peopleStore.create(n, [newRole]);
     const p = { id: person.id, name: person.name };
     setPeople((list) => [...list, p]);
     setName('');
+    setPicked(null);
     setAdding(false);
     onChange(p);
   };
@@ -189,17 +211,30 @@ export function PayerPicker({
   return (
     <View style={{ gap: t.space.sm }}>
       {/* Style I (E01-S25 CT-6): pick one, tapping another switches at once; "+ คนอื่น" is a dashed add tile. */}
-      <TileGrid columns={2}>
+      {/* pC1: short worker names sit three to a row. */}
+      <TileGrid columns={workersOnly ? 3 : 2}>
         {all.map((p) => (
-          <ChoiceTile key={p.id} kind="mark" testID={`${testID}-${p.id}`} label={p.name} selected={value?.id === p.id} onPress={() => onChange(p)} />
+          <ChoiceTile key={p.id} kind={kind} testID={`${testID}-${p.id}`} label={p.name} selected={value?.id === p.id} onPress={() => onChange(p)} />
         ))}
-        {allowNone ? <ChoiceTile kind="mark" testID={`${testID}-none`} label={msg('fin.form.payerLater')} selected={value === null} onPress={() => onChange(null)} /> : null}
-        {!adding ? <ChoiceTile dashed kind="mark" testID={`${testID}-add`} label={msg('fin.form.addPerson')} onPress={() => setAdding(true)} /> : null}
+        {allowNone ? <ChoiceTile kind={kind} testID={`${testID}-none`} label={msg('fin.form.payerLater')} selected={value === null} onPress={() => onChange(null)} /> : null}
+        {!adding ? <ChoiceTile dashed kind={kind} testID={`${testID}-add`} label={msg('fin.form.addPerson')} onPress={() => setAdding(true)} /> : null}
       </TileGrid>
       {adding ? (
         <View style={{ gap: t.space.sm }}>
           <TextField testID={`${testID}-name`} label={msg('fin.form.personPlaceholder')} value={name} onChangeText={setName} />
-          <Button testID={`${testID}-add-save`} onPress={() => void add()}>
+          {role ? null : (
+            <>
+              <View testID={`${testID}-role-label`}>
+                <SectionLabel>{msg('fin.form.personRole')}</SectionLabel>
+              </View>
+              <TileGrid columns={2}>
+                {PICK_ROLES.map((r) => (
+                  <ChoiceTile key={r} kind="mark" testID={`${testID}-role-${r}`} label={msg(`role.${r}`)} selected={picked === r} onPress={() => setPicked(r)} />
+                ))}
+              </TileGrid>
+            </>
+          )}
+          <Button testID={`${testID}-add-save`} disabled={!name.trim() || !newRole} onPress={() => void add()}>
             {msg('common.save')}
           </Button>
         </View>

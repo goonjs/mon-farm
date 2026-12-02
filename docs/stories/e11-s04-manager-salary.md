@@ -1,6 +1,6 @@
 # Story E11-S04: เงินเดือนผู้จัดการสวน
 
-Status: Draft (AC ทีมเลือก: แอปลงเงินเดือนให้ทุกเดือน ตามขอบเขตอีพิก "เงินเดือนผู้จัดการ (15,000/เดือน)" + ตรรกะที่มีแล้วใน ledger.ts · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
+Status: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: แอปลงเงินเดือนให้ทุกเดือน ตามขอบเขตอีพิก "เงินเดือนผู้จัดการ (15,000/เดือน)" + ตรรกะที่มีแล้วใน ledger.ts · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
 Weight: 1.41 (0.53 เดิม + 0.88 จาก E11-S06/S07/S08/S09/S12 ตาม `answers/m3-scope` 2026-12-01 "ย้าย Weight ไป S04 S05 S16")
 
 ## Context
@@ -43,6 +43,11 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
   → เปิดใช้แล้วเริ่มเฉพาะเดือนที่ยังไม่ได้ลง · เดือนที่มีรายการหมวดเงินเดือนอยู่แล้ว แอปเตือนและข้ามเดือนนั้น
 - `m3-scope` 2026-12-01T04:17:36.658Z: "ก · (แนะนำ) E03-S04 โซน, E11-S06 ทริป, S07 เช่า/รายได้, S08 กระแสเงินสด, S12 พูดบันทึก → หลัง 1.0 · E11-S09 ยกเลิก · ย้าย Weight ไป S04 S05 S16 — 1.0 เร็วขึ้น"
   → ได้ Weight เพิ่ม (ดูบรรทัด Weight)
+- `E11-q-salary-payer` 2026-11-30 ถาม · ตอบ 2026-12-01T13:30:11.342Z: "ก · (แนะนำ) ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย ตามร่าง ยอดค้างไม่พอกทุกเดือน"
+  → เงินเดือนผู้จัดการที่เจ้าของจ่ายจากเงินตัวเอง ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย (SAL-3 ทาง "ใครจ่าย = เงินสวน") · ยอด "ค้างใคร" ไม่พอกทุกเดือน
+
+- `E11-q-salary-due-eom` 2026-12-02T01:33:23.359Z (08:33 น.): "ก · (แนะนำ) มี "สิ้นเดือน" — ทำ PR เล็กแก้รูปแบบข้อมูล ให้คุณกด merge"
+  → มีตัวเลือก "สิ้นเดือน" · PR เล็กแก้รูปแบบข้อมูล (critical: schema) เจ้าของกด merge เอง
 
 ## Offline / sync
 
@@ -66,6 +71,14 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
 ## Verification
 
 ## Dev notes
+
+- 2026-12-02, dev team 10 (`feature/e11-s04-salary-due-eom`, owner answer `E11-q-salary-due-eom` above): **รูปแบบข้อมูล "สิ้นเดือน"**. `SalaryRule` gets an optional `dueEom?: true`; a month-end rule is saved as `dueDay: 28, dueEom: true`. `salaryDueDate(rule, month)` in `src/core/finance/ledger.ts` gives the month's last day (31 / 30 / 28, 29 in a leap year) when `dueEom` is set, else `dueDay` as before. No UI yet (the "สิ้นเดือน" tile is SAL-1).
+  - **ทำไมเลือกแบบนี้ (ลีด 10 เลือก ก จากแบบที่ทีม 10 เสนอ):** แอปใช้ได้ออฟไลน์ จึงมีเครื่องที่ยังเป็นแอปรุ่นเก่าอยู่ได้ เครื่องรุ่นเก่าไม่รู้จัก `dueEom` จะข้ามไปใช้ `dueDay: 28` → แถวเงินเดือนขึ้นวันที่ 28 (เร็วกว่าสิ้นเดือนไม่เกิน 3 วัน) จำนวนเงินและสถานะจ่ายยังถูก พออัปเดตแอปก็เป็นสิ้นเดือนเอง เพราะวันที่คำนวณใหม่ทุกครั้ง ไม่ได้เก็บไว้ · ทางที่ไม่เลือก: `dueDay: 'eom'` ทำให้เครื่องรุ่นเก่าแสดง "2026-12-eom" เป็นข้อความดิบ เรียงผิด และตัวกรองช่วงวันที่ตัดแถวทิ้ง · `dueDay: 0` ได้ "2026-12-00" ซึ่งไม่ใช่วันจริง
+  - กฎเก่า (`dueDay` 1–28 ไม่มี `dueEom`) คำนวณเหมือนเดิม ไม่ต้องย้ายข้อมูล
+  - Tests (vitest, red first: no `dueEom` existed): `plan.test.ts` month-end dates 2027-01/02/04/12 and 2028-02, old rules 1/15/28 unchanged, a paid month keeps its paid date · `finance-sync.test.ts` the rule reaches phone B with `dueEom` and `dueDay` intact.
+  - Left for SAL-1 (lead 10): the screen that writes the rule, and a test that a written rule's `dueDay` is always a number 1–28.
+  - Seen, not touched (lead 10): `src/core/fixtures.ts` line 358 has a `salary_set` in an old shape (`worker`, `fromMonth`, `payDay`) that does not match `SalaryRule`.
+- เงื่อนไขไปขั้นถัดไป (PR due-eom): CI เขียว → ผู้รีวิวอิสระผ่านที่ head → เจ้าของกด merge เอง (critical: schema)
 
 ## Code review
 

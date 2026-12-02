@@ -268,6 +268,14 @@ describe('E11-S02 payer and money owed back', () => {
     ]);
   });
 
+  it('worker aid paid first by a person is owed back like any expense (E11-S05 AID-3, FIN-4)', () => {
+    const RED: Payer = { id: 'p-red', name: 'แดง' };
+    const s = projectFinance([created('aid1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', payer: SOMWANG, amountSatang: 200000, date: '2026-09-28' })]);
+    expect(s.reimbursements).toEqual([expect.objectContaining({ expenseId: 'aid1', to: SOMWANG, remainingSatang: 200000, status: 'owed' })]);
+    // The worker who got the aid owes nothing: it is a gift (AID-5).
+    expect(s.reimbursements.some((r) => r.to.id === RED.id)).toBe(false);
+  });
+
   it('committed/planned with a payer: nothing yet; moving to actual creates it', () => {
     const c = created('x1', { payer: NAT, stage: 'committed' });
     expect(projectFinance([c]).reimbursements).toEqual([]);

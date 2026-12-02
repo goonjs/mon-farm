@@ -11,7 +11,7 @@ import type { Fertilizing } from '../../../core/finance/fertilizing';
 import { cardStatus, fullPrice, type EditorCard } from '../../../core/finance/fertilizing-editor';
 import { formatDate } from '../../../core/finance/money';
 import type { FertilizingZone } from '../../../core/finance/types';
-import { useT } from '../../../i18n';
+import { useI18n, useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
 import { AppText, ChevronRight, FarmMateArt } from '../../../ui';
 import type { FarmMateArtId } from '../../../ui/farmmate-icons';
@@ -42,6 +42,7 @@ export function MainRows({
 }) {
   const msg = useT();
   const t = useTheme();
+  const { era } = useI18n();
   const shortDate = formatDate(date).split(' ').slice(0, 2).join(' ');
   const whereLines = [
     where.zones.length ? msg('fz.whereLine', { zones: where.zones.map((z) => z.zoneName).join(' · ') }) : null,
@@ -49,7 +50,7 @@ export function MainRows({
   ].filter((x): x is string => !!x);
   return (
     <>
-      <RowCard testID="fz-date" art="farmwork.calendar" disabled={readOnly} onPress={onDate} label={msg('fz.date')} title={date === today ? msg('fz.dateToday', { date: shortDate }) : formatDate(date)} />
+      <RowCard testID="fz-date" art="farmwork.calendar" disabled={readOnly} onPress={onDate} label={msg('fz.date')} title={date === today ? msg('fz.dateToday', { date: shortDate }) : formatDate(date, era)} />
       <RowCard
         testID="fz-ferts"
         art="materials.chemFert"

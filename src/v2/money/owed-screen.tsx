@@ -16,7 +16,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { owedByPerson, type OwedTo, type Repayment } from '../../core/finance/ledger';
 import { formatDate, formatSatang } from '../../core/finance/money';
 import { useFinance } from '../../finance/use-finance';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
 import { AppText, Button, CalendarIcon, Card, cardStyle, Check, ChevronRight, CompactMoney, CTA, FactRow, FarmMateArt, type FarmMateArtId, IconTile, PersonIcon, PinnedActions, personArt, ReceiptIcon, ScreenHeader, TextLink } from '../../ui';
@@ -29,6 +29,7 @@ import { Day } from './pieces';
 export function OwedScreen() {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const sync = useSyncStatus();
   const fin = useFinance();
   const master = useMaster().state;
@@ -90,7 +91,7 @@ export function OwedScreen() {
           .filter((r) => r.deleted)
           .map((r) => (
             <Card key={r.id} style={{ backgroundColor: t.color.surfaceSunk }}>
-              <AppText variant="bodySm">{msg('fin.owed.repayment', { amount: formatSatang(r.amountSatang), date: formatDate(r.date), from: r.from.name, to: r.to.name })}</AppText>
+              <AppText variant="bodySm">{msg('fin.owed.repayment', { amount: formatSatang(r.amountSatang), date: formatDate(r.date, era), from: r.from.name, to: r.to.name })}</AppText>
               <Button testID={`repayment-restore-${r.id}`} variant="ghost" onPress={() => void setDeleted(r, false)}>{msg('fin.owed.repaymentRestore')}</Button>
             </Card>
           ))}
@@ -137,6 +138,7 @@ function Person({
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const [open, setOpen] = useState(false);
   const flagged = o.items.some((i) => i.status === 'overpaid');
   const openItems = o.items.filter((i) => i.remainingSatang > 0).length;
@@ -153,7 +155,7 @@ function Person({
           {o.remainingSatang > 0 ? (
             <>
               <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('fin.list.count', { n: openItems })}</FactRow>
-              <FactRow icon={(c) => <CalendarIcon color={c} size={14} />}>{msg('v2m.oldest', { date: formatDate(o.oldestDate) })}</FactRow>
+              <FactRow icon={(c) => <CalendarIcon color={c} size={14} />}>{msg('v2m.oldest', { date: formatDate(o.oldestDate, era) })}</FactRow>
             </>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs }}>
@@ -161,7 +163,7 @@ function Person({
               <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, color: t.color.accept }}>{msg('fin.status.repaid')}</Text>
             </View>
           )}
-          {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date) })}</FactRow> : null}
+          {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date, era) })}</FactRow> : null}
           {flagged ? <Text testID={`owed-flag-${o.payer.id}`} style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, color: t.color.reject }}>{msg('fin.status.overpaid')}</Text> : null}
         </View>
         {/* What is left for this person sums their items: a summary line (owner rule 2026-10-31). The exact figure is in the opened row. */}
@@ -190,7 +192,7 @@ function Person({
                   <AppText key={p.id} variant="bodySm">
                     {msg('fin.owed.repayment', {
                       amount: formatSatang(p.allocations.filter((a) => a.expenseId === r.expenseId).reduce((s, a) => s + a.satang, 0)),
-                      date: formatDate(p.date),
+                      date: formatDate(p.date, era),
                       from: p.from.name,
                       to: p.to.name,
                     })}
@@ -206,7 +208,7 @@ function Person({
           {/* Owner 2026-11-07: "ลบการคืน" is a red underlined link under บันทึกการคืน, left-aligned (style F) — one per repayment, named when there are several. */}
           {repayments.map((p, _, all) => (
             <TextLink key={p.id} testID={`repayment-void-${p.id}`} tone="reject" onPress={() => void onDelete(p, true)}>
-              {all.length > 1 ? `${msg('fin.owed.repaymentDelete')} ${formatSatang(p.amountSatang)} · ${formatDate(p.date)}` : msg('fin.owed.repaymentDelete')}
+              {all.length > 1 ? `${msg('fin.owed.repaymentDelete')} ${formatSatang(p.amountSatang)} · ${formatDate(p.date, era)}` : msg('fin.owed.repaymentDelete')}
             </TextLink>
           ))}
         </View>

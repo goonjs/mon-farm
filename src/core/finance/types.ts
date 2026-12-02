@@ -263,8 +263,10 @@ export interface SalaryRule {
   readonly amountSatang: number;
   /** "YYYY-MM" — the first month owed. */
   readonly startMonth: string;
-  /** Day of the month it falls due (1–28). */
+  /** Day of the month it falls due (1–28). With `dueEom` it stays 28: a device on older code still dates the month by it. */
   readonly dueDay: number;
+  /** Falls due on the month's last day (owner E11-q-salary-due-eom ก, 2026-12-02). Absent on rules saved before it. */
+  readonly dueEom?: true;
 }
 
 export type IncomeTag = 'family' | 'insurance' | 'reserve';

@@ -29,7 +29,7 @@ import { checkShare, splitShare } from '../../core/finance/share';
 import { FARM_FUNDS, type AidKind, type ExpenseFields, type ExpensePatch, type ExpenseShare, type Payer, type Stage, type Trip, type TripCostKind } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { newId } from '../../lib/id';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
@@ -57,9 +57,11 @@ export function ExpenseFormScreen() {
   const existing = id && id !== 'new' ? fin.state?.expenses.find((x) => x.id === id) ?? null : null;
   const ready = fin.state !== null && (id === 'new' || existing !== null) && fin.deviceId !== null;
 
-  const header = () => (
+  // pC1 (E11-S05): worker aid names its category under the title.
+  const header = (subtitle?: string) => (
     <ScreenHeader
       title={msg(existing ? 'fin.form.titleEdit' : 'fin.form.titleNew')}
+      subtitle={subtitle}
       back={{ label: msg('v2.back'), onPress: leave, testID: 'expense-back' }}
       sync={sync}
     />
@@ -77,9 +79,10 @@ export function ExpenseFormScreen() {
   );
 }
 
-function Form({ existing, fin, header }: { existing: Expense | null; fin: ReturnType<typeof useFinance>; header: () => ReactNode }) {
+function Form({ existing, fin, header }: { existing: Expense | null; fin: ReturnType<typeof useFinance>; header: (subtitle?: string) => ReactNode }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const state = fin.state!;
   const farmsList = useFarms();
 
@@ -171,9 +174,12 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
     return [...seen.values()];
   }, [state.expenses]);
 
+  // Aid always names who received it, so the per-worker page adds up (owner E11-q-aid-recipient-required ก, 2026-12-02).
+  const needsWorker = isAid && !worker;
+
   const save = async () => {
     setShowErrors(true);
-    if (fertLocked || problems.length || tripProblems.length || shareProblems.length || badDiscount) return;
+    if (needsWorker || fertLocked || problems.length || tripProblems.length || shareProblems.length || badDiscount) return;
     setFailed(false);
     const fields: ExpenseFields = {
       amountSatang: share ? share.billSatang - share.discountSatang : (unsharedNet ?? amountSatang),
@@ -315,7 +321,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
 
   return (
     <>
-      {header()}
+      {header(isAid ? state.categories.find((c) => c.id === categoryId)?.name : undefined)}
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space.lg }}>
         {existing?.deleted ? (
           <Card style={{ backgroundColor: t.color.warnSunk }}>
@@ -341,13 +347,13 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
         {fertLocked && existing ? (
           <Card testID="fert-locked" style={{ backgroundColor: t.color.surfaceSunk }}>
             <AppText>{existing.fertilizer?.formula || existing.item}</AppText>
-            <AppText variant="bodySm">{`${existing.amountSatang === null ? msg('fin.row.unknown') : formatSatang(existing.amountSatang)} · ${formatDate(existing.date)} · ${msg(`fin.stage.${existing.stage}`)}`}</AppText>
+            <AppText variant="bodySm">{`${existing.amountSatang === null ? msg('fin.row.unknown') : formatSatang(existing.amountSatang)} · ${formatDate(existing.date, era)} · ${msg(`fin.stage.${existing.stage}`)}`}</AppText>
             {!existing.deleted ? <Button testID="expense-open-fert" variant="primary" onPress={() => router.push(orderHref(existing.orderId ?? existing.id))}>{msg('fert.openFlow')}</Button> : null}
           </Card>
         ) : derived ? (
           <Card testID="owner-share-locked" style={{ backgroundColor: t.color.surfaceSunk }}>
             <AppText>{msg('fin.form.ownerShareLocked')}</AppText>
-            <AppText variant="bodySm">{`${amountSatang === null ? msg('fin.row.unknown') : formatSatang(amountSatang)} · ${formatDate(date)}`}</AppText>
+            <AppText variant="bodySm">{`${amountSatang === null ? msg('fin.row.unknown') : formatSatang(amountSatang)} · ${formatDate(date, era)}`}</AppText>
           </Card>
         ) : (
           <View style={{ gap: t.space.sm }}>
@@ -380,6 +386,19 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
                 <CategoryTile testID="expense-cat-more" label={msg('fin.form.moreCategories', { n: state.categories.length - tiles.length })} glyph={<FarmMateArt id="nav.more" size={CATEGORY_ART_SIZE} />} onPress={() => setCatSheet(true)} />
               </View>
             </View>
+
+            {/* pC1 (E11-S05): ให้ใคร and เรื่องอะไร come before ใครจ่ายไปก่อน. */}
+            {isAid ? (
+              <Card testID="aid-section">
+                <SectionLabel>{msg('aid.worker')}</SectionLabel>
+                <PayerPicker testID="aid-worker" role="worker" workersOnly value={worker} onChange={setWorker} />
+                <SectionLabel>{msg('aid.kind')}</SectionLabel>
+                <TileGrid columns={2}>
+                  {AID_KINDS.map((k) => <ChoiceTile key={k} kind="fill" testID={`aid-kind-${k}`} label={msg(`aid.kind.${k}`)} selected={aidKind === k} onPress={() => setAidKind(k)} />)}
+                </TileGrid>
+                <AppText variant="caption">{msg('aid.note')}</AppText>
+              </Card>
+            ) : null}
 
             <Card style={{ gap: 0, paddingVertical: t.space.xs }}>
               <Pressable testID="expense-payer-row" accessibilityRole="button" onPress={() => setPayerSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: t.target.comfortable }}>
@@ -416,17 +435,6 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
               ) : null}
             </Card>
 
-            {isAid ? (
-              <Card testID="aid-section">
-                <SectionLabel>{msg('aid.worker')}</SectionLabel>
-                <PayerPicker testID="aid-worker" role="worker" value={worker} onChange={setWorker} />
-                <SectionLabel>{msg('aid.kind')}</SectionLabel>
-                <TileGrid columns={2}>
-                  {AID_KINDS.map((k) => <ChoiceTile key={k} kind="check" testID={`aid-kind-${k}`} label={msg(`aid.kind.${k}`)} selected={aidKind === k} onPress={() => setAidKind(k)} />)}
-                </TileGrid>
-                <AppText variant="caption">{msg('aid.note')}</AppText>
-              </Card>
-            ) : null}
 
             {isTrip ? (
               <Card testID="trip-section">
@@ -460,7 +468,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
               <View style={{ flex: 1 }}>
                 <AppText style={{ fontWeight: t.font.weight.bold }}>{msg('fert.details')}</AppText>
                 <AppText testID="expense-details-line" variant="caption">
-                  {farmName ? msg('fin.form.detailsFarm', { date: formatDate(date), stage: msg(`fin.stage.${stage}`), farm: farmName }) : msg('fin.form.detailsNoFarm', { date: formatDate(date), stage: msg(`fin.stage.${stage}`) })}
+                  {farmName ? msg('fin.form.detailsFarm', { date: formatDate(date, era), stage: msg(`fin.stage.${stage}`), farm: farmName }) : msg('fin.form.detailsNoFarm', { date: formatDate(date, era), stage: msg(`fin.stage.${stage}`) })}
                 </AppText>
                 <AppText variant="caption">{msg('fin.form.detailsWhat')}</AppText>
                 {err('date-required') ?? err('date-future') ? <AppText testID="expense-date-row-error" style={{ color: t.color.reject }}>{err('date-required') ?? err('date-future')}</AppText> : null}
@@ -492,7 +500,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
       </ScrollView>
       {fertLocked ? null : (
         <PinnedActions testID="expense-actions">
-          <CTA testID="expense-save" icon={(c) => <Check color={c} />} disabled={inFlight.busy} onPress={() => void inFlight.run(save)}>{msg('fin.form.save')}</CTA>
+          <CTA testID="expense-save" icon={(c) => <Check color={c} />} disabled={inFlight.busy || needsWorker} onPress={() => void inFlight.run(save)}>{msg('fin.form.save')}</CTA>
         </PinnedActions>
       )}
 

@@ -9,7 +9,7 @@
  * record one repayment.
  */
 
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -19,7 +19,7 @@ import { formatDate, formatMonth, formatSatang } from '../../core/finance/money'
 import { FARM_FUNDS, type Payer, type Stage } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
@@ -29,11 +29,14 @@ import {
   Button,
   CalendarIcon,
   Card,
+  cardStyle,
   Check,
+  ChevronRight,
   Chip,
   CTA,
   FactRow,
   FarmIcon,
+  FarmMateArt,
   PersonIcon,
   PinnedActions,
   Plus,
@@ -47,6 +50,7 @@ import {
 import { FieldLabel } from '../../ui/form';
 import { V2_HOME } from '../routes';
 import { orderHref } from './order-routes';
+import { SalaryPaySheet, salaryMonthOf } from './salary-pay-sheet';
 import { Day, NotRecordedPill, PayerPicker, stageCard, UnknownPill } from './pieces';
 
 const STAGES: readonly Stage[] = ['actual', 'committed', 'planned'];
@@ -54,6 +58,7 @@ const STAGES: readonly Stage[] = ['actual', 'committed', 'planned'];
 export function ExpensesScreen() {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const sync = useSyncStatus();
   const fin = useFinance();
   const inFlight = useInFlight();
@@ -62,6 +67,8 @@ export function ExpensesScreen() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkPayer, setBulkPayer] = useState<Payer | null>(null);
   const [failed, setFailed] = useState(false);
+  // E11-S04 SAL-2: the salary month whose pay sheet is open.
+  const [salaryId, setSalaryId] = useState<string | null>(null);
   const farms = useFarms();
 
   const state = fin.state;
@@ -114,6 +121,7 @@ export function ExpensesScreen() {
       return n;
     });
 
+  const salaryOpen = salaryId ? (state?.expenses.find((x) => x.id === salaryId) ?? null) : null;
   const chosen = rows.filter((x) => selected.has(x.id));
   const chosenSatang = chosen.reduce((s, x) => s + (x.amountSatang ?? 0), 0);
   const chosenOwed = chosen.reduce((s, x) => s + Math.max(0, reimb.get(x.id)?.remainingSatang ?? 0), 0);
@@ -152,7 +160,7 @@ export function ExpensesScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: t.space.sm }}>
             <ValueBox testID="filter-farm" label={msg('v2m.farm')} value={filter.propertyId ? (farms.find((f) => f.id === filter.propertyId)?.name ?? '') : msg('fin.filter.all')} set={!!filter.propertyId} onPress={() => setOpen(open === 'farm' ? null : 'farm')} />
-            <ValueBox testID="filter-month" label={msg('fin.filter.month')} value={filter.month ? formatMonth(filter.month) : msg('fin.filter.all')} set={!!filter.month} onPress={() => setOpen(open === 'month' ? null : 'month')} />
+            <ValueBox testID="filter-month" label={msg('fin.filter.month')} value={filter.month ? formatMonth(filter.month, era) : msg('fin.filter.all')} set={!!filter.month} onPress={() => setOpen(open === 'month' ? null : 'month')} />
           </View>
           <TileGrid columns={2}>
             <ChoiceTile kind="check" multi testID="filter-payer-missing" selected={!!filter.payerMissing} label={msg('fin.filter.payerMissing')} onPress={() => set({ payerMissing: !filter.payerMissing, unrepaid: undefined, payerId: undefined })} />
@@ -186,7 +194,7 @@ export function ExpensesScreen() {
         {open === 'month' ? (
           <TileGrid columns={2}>
             <ChoiceTile kind="check" testID="month-all" label={msg('fin.filter.all')} selected={!filter.month} onPress={() => set({ month: undefined })} />
-            {months.map((m) => <ChoiceTile key={m} kind="check" testID={`month-${m}`} label={formatMonth(m)} selected={filter.month === m} onPress={() => set({ month: m })} />)}
+            {months.map((m) => <ChoiceTile key={m} kind="check" testID={`month-${m}`} label={formatMonth(m, era)} selected={filter.month === m} onPress={() => set({ month: m })} />)}
           </TileGrid>
         ) : null}
         {filter.unrepaid ? (
@@ -195,6 +203,15 @@ export function ExpensesScreen() {
               <ChoiceTile key={p.id} kind="check" clearable testID={`filter-payer-${p.id}`} label={msg('fin.filter.payer', { name: p.name })} selected={filter.payerId === p.id} onPress={() => set({ payerId: filter.payerId === p.id ? undefined : p.id })} />
             ))}
           </TileGrid>
+        ) : null}
+
+        {/* E11-S05 AID-4: with ช่วยเหลือคนงาน as the filter, one row opens the per-worker page (pC2); the row is the tap target. */}
+        {filter.categoryId === 'cat-worker-aid' ? (
+          <Pressable testID="aid-open" accessibilityRole="button" onPress={() => router.push('/v2/aid' as Href)} style={{ ...cardStyle(t), flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: t.target.comfortable }}>
+            <FarmMateArt id="people.tapper" size={36} />
+            <AppText style={{ flex: 1, fontWeight: t.font.weight.bold }}>{msg('aid.page.open')}</AppText>
+            <ChevronRight color={t.color.inkSoft} />
+          </Pressable>
         ) : null}
 
         {/* No totals card here: answers/p2-x1 2026-11-29 "ก · เอาการ์ดผลรวม เกิดจริง/ผูกพัน/วางแผน ออก (ตรง mockup p2)". */}
@@ -218,6 +235,7 @@ export function ExpensesScreen() {
               selectable={selectingPayer || selectingRepay}
               selected={selected.has(e.x.id)}
               onToggle={() => toggle(e.x.id)}
+              onSalary={() => setSalaryId(e.x.id)}
             />
           ))
         )}
@@ -262,6 +280,7 @@ export function ExpensesScreen() {
           </CTA>
         </View>
       </BottomSheet>
+      {salaryOpen && fin.events ? <SalaryPaySheet expense={salaryOpen} events={fin.events} write={fin.write} onClose={() => setSalaryId(null)} /> : null}
     </View>
   );
 }
@@ -295,6 +314,7 @@ function Row({
   selectable,
   selected,
   onToggle,
+  onSalary,
 }: {
   x: Expense;
   category: string;
@@ -303,9 +323,12 @@ function Row({
   selectable: boolean;
   selected: boolean;
   onToggle: () => void;
+  /** A salary month (E11-S04) opens its pay sheet, not the expense form. */
+  onSalary: () => void;
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const repaid = reimb?.status === 'repaid';
   const atSale = reimb?.repayments.find((r) => r.saleId);
   return (
@@ -317,6 +340,7 @@ function Row({
       onPress={() => {
         if (selectable) onToggle();
         else if (x.fertilizer || x.share?.totalSacks != null) router.push(orderHref(x.orderId ?? x.id));
+        else if (salaryMonthOf(x.id)) onSalary();
         else router.push({ pathname: '/v2/expense/[id]', params: { id: x.id } });
       }}
       style={{ ...stageCard(x.stage, t), flexDirection: 'row', alignItems: 'center', gap: t.space.md, ...(selected ? { borderWidth: t.border.thick, borderColor: t.color.action } : null) }}
@@ -346,7 +370,7 @@ function Row({
             <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, color: repaid ? t.color.accept : t.color.warn }}>{msg(`fin.status.${reimb.status}`)}</Text>
           </View>
         ) : null}
-        {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date) })}</FactRow> : null}
+        {atSale ? <FactRow icon={(c) => <ReceiptIcon color={c} size={14} />}>{msg('v2m.nettedAtSale', { date: formatDate(atSale.date, era) })}</FactRow> : null}
         {x.conflicts.length ? <Text testID={`expense-conflict-${x.id}`} style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodySm, fontWeight: t.font.weight.bold, color: t.color.reject }}>{msg('fin.row.conflict')}</Text> : null}
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -364,9 +388,10 @@ const selectingPayerOrRepay = (f: ExpenseFilter) => !!f.payerMissing || (!!f.unr
 function OrderRow({ order, category }: { order: OrderView; category: string }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const first = order.items[0];
   const title = order.items.length === 1 ? first.fertilizer?.formula || first.item || category : msg('ords.rowTitle', { n: order.items.length });
-  const caption = order.shop ? msg('ords.rowCaption', { shop: order.shop, date: formatDate(order.date) }) : formatDate(order.date);
+  const caption = order.shop ? msg('ords.rowCaption', { shop: order.shop, date: formatDate(order.date, era) }) : formatDate(order.date, era);
   return (
     <Pressable
       testID={`order-${order.orderId}`}

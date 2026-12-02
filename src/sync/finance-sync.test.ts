@@ -87,6 +87,19 @@ describe('money is sent on its own and reaches the other phone (S28-AC2, AC3)', 
     expect(await b.store.listSales()).toEqual([]);
   });
 
+  it('a month-end salary rule reaches the other phone with dueEom and its fallback dueDay (E11-S04)', async () => {
+    const server = new FakeServer();
+    const a = await phone('user-a', server);
+    const b = await phone('user-b', server);
+    const rule = { recipient: { id: 'p-somwang', name: 'อาจารย์สมหวัง' }, payer: { id: 'p-owner', name: 'เจ้าของ' }, amountSatang: 1_500_000, startMonth: '2027-02', dueDay: 28, dueEom: true as const };
+    await a.write('salary-1', null, { t: 'salary_set', rule });
+    await a.engine.sync();
+    await b.engine.sync();
+    const got = (await b.finance.load()).find((e) => e.payload.t === 'salary_set');
+    expect(got?.payload).toEqual({ t: 'salary_set', rule });
+    expect(projectFinance(await b.finance.load(), undefined, '2027-02').expenses.map((x) => x.date)).toEqual(['2027-02-28', '2027-03-31']);
+  });
+
   it('an ack lost on the way: sent again, the server keeps one copy, the outbox empties', async () => {
     const server = new FakeServer();
     const a = await phone('user-a', server);
