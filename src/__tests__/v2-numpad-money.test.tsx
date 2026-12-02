@@ -283,6 +283,8 @@ describe('row 6 · category share %', () => {
     ['cat-salary', '0', 0],
     ['cat-other', '100', 100],
   ])('%s %s%% → %d', async (cat, text, pct) => {
+    // With no salary rule yet, เงินเดือนผู้จัดการ opens the salary page (E11-S04 SAL-1); once set, it is a category on the form.
+    if (cat === 'cat-salary') await seed('salary-numpad', { t: 'salary_set', rule: { recipient: { id: 'p-sw', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: '2099-01', dueDay: 1 } });
     await setPct(cat, text);
     expect(await pctOf(cat)).toBe(pct);
   });

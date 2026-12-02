@@ -88,7 +88,8 @@ test('v2 expenses, owed and repay — offline, end to end', async ({ page, conte
   await addExpense(page, { amount: '800', date: '2026-09-15', cat: 'cat-herbicide', payer: 'none' });
   await closePayer(page);
   await page.getByTestId('expense-save').click();
-  await addExpense(page, { amount: '15000', date: '2026-10-31', stage: 'committed', cat: 'cat-salary', payer: 'farm' });
+  // A committed 15,000 in อื่น ๆ: with no salary rule, เงินเดือนผู้จัดการ now opens the salary page (E11-S04 SAL-1, PR 310).
+  await addExpense(page, { amount: '15000', date: '2026-10-31', stage: 'committed', cat: 'cat-other', payer: 'farm' });
   await closePayer(page);
   await page.getByTestId('expense-save').click();
   // ปุ๋ย opens the shop order screen now (E11-S11); a planned unknown amount is shown with another category.
@@ -896,6 +897,55 @@ test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้�
   await expect(page.getByTestId('salary-pay')).toHaveCount(0);
   expect(await textFit(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-paid-sheet.png');
+});
+
+/**
+ * E11-S04 SAL-1 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pB1): with no salary rule, the เงินเดือนผู้จัดการ
+ * category opens the salary page (the way in is lead 10's pick); สิ้นเดือน saves the month on its last day. Offline.
+ */
+test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary row (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['manager'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+  ]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('expense-new').click();
+  await page.getByTestId('expense-cat-more').click();
+  await page.getByTestId('expense-catall-cat-salary').click();
+  await expect(page).toHaveURL(/\/v2\/salary/);
+  await expect(page.getByTestId('salary-recipient-row')).toContainText('อาจารย์สมหวัง');
+  await expect(page.getByTestId('salary-amount')).toContainText('15,000');
+  await page.getByTestId('salary-day-eom').click();
+  await expect(page.getByTestId('salary-day-eom')).toHaveAttribute('aria-selected', 'true');
+  // SAL-5: one phone screen with room to spare (CI fonts differ: ≤ 0.9, lead-handover §4), nothing cut off.
+  // Content height over the scroll area's height: scrollHeight alone never drops below 1.
+  const ratios = await page.evaluate(() => {
+    const s = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
+    return s.map((el) => ((el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight) / el.clientHeight);
+  });
+  // No scroll area found means nothing was measured: fail rather than pass on Math.max() = -Infinity (review of PR 310).
+  expect(ratios.length).toBeGreaterThan(0);
+  expect(Math.max(...ratios)).toBeLessThanOrEqual(0.9);
+  // Lead 10: a salary can still be typed once as a plain expense — an underlined link, not a button.
+  await expect(page.getByTestId('salary-once')).toContainText('ลงเป็นรายการเดียว ไม่ตั้งประจำ');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-setup.png');
+  await page.getByTestId('salary-month-row').click();
+  await expect(page.getByTestId('salary-month-sheet')).toBeVisible();
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-month-sheet.png');
+  const month = new Date().toISOString().slice(0, 7);
+  await page.getByTestId(`salary-month-${month}`).click();
+  await expect(page.getByTestId('salary-month-sheet')).toHaveCount(0);
+  await page.getByTestId('salary-save').click();
+  await expect(page).toHaveURL(/\/v2\/expenses/);
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  await expect(page.locator(`[data-testid^="expense-salary-"][data-testid$=":${month}"]`)).toContainText(`${last} `);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-row.png');
 });
 
 /**
