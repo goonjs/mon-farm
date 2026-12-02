@@ -114,7 +114,7 @@ They are not agreed yet, so no code starts. (Each AC was tagged "(draft)"; the A
 - [ ] **SO-4** (agreed 2026-12-02 · เดิม: draft) The app keeps working and saving while the banner shows
       (offline-first); the banner does not cover content or get clipped at 320 px.
 
-- Mockup SO-1..4 (2026-12-02, dev team 14): `docs/ux/mockups/e02-so-signed-out-banner.html` — A red tappable row under the header on home (whole row + ›) · B no internet: no banner · C tap → Google account page · D same account: sends, banner gone · E other account: existing group check · F 320 px, two lines, not clipped · `check:mockup` ok · team picks (place, colour, key icon, sub-line "แตะเพื่อเข้าสู่ระบบ Google") for the owner to check · next: owner sees the mockup, then code (sync = critical, owner merges)
+- Mockup SO-1..4 (2026-12-02, dev team 14): `docs/ux/mockups/e02-so-signed-out-banner.html` — A red tappable row under the header on home (whole row + ›) · B no internet: no banner · C tap → Google account page · D same account: sends, banner gone · E other account: existing group check · F 320 px, two lines, not clipped · `check:mockup` ok · PNGs A–F and the dev home before shot (2260d14, 390 px) in `docs/ux/screenshots/e02-so/` · team picks (place, colour, key icon, sub-line "แตะเพื่อเข้าสู่ระบบ Google") for the owner to check · next: owner sees the mockup, then code (sync = critical, owner merges)
 
 ## Design question (decided: option A — owner, 2026-10-11)
 
