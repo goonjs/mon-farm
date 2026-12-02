@@ -58,7 +58,6 @@ async function addExpense(page: Page, o: { amount?: string; date: string; stage?
   }
 }
 
-/** Taps digits on a NumberPad field: opens its sheet, presses the keys (testID `<field>-pad-key-<k>`). */
 /**
  * E11-S04 SAL-5: content height ÷ scroll-area height, the largest on the page (or inside one sheet). A sheet's
  * scroll area grows with its content up to the sheet's height cap, so there it is measured at that cap: the
@@ -81,6 +80,7 @@ async function fitRatio(page: Page, sheet?: string): Promise<number> {
   return Math.max(...ratios);
 }
 
+/** Taps digits on a NumberPad field: opens its sheet, presses the keys (testID `<field>-pad-key-<k>`). */
 async function typeOnPad(page: Page, field: string, digits: string) {
   await page.getByTestId(field).click();
   await expect(page.getByTestId(`${field}-pad`)).toBeVisible();
