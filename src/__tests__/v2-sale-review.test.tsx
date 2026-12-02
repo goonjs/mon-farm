@@ -245,6 +245,22 @@ describe('#10 the start pair is in the log', () => {
   });
 });
 
+describe('the default pair starts a new sale (review of PR 304)', () => {
+  it('with builtin-60 as the default and nothing picked, the new sale weighs 60 / 3', async () => {
+    await master().setDefaultPair('builtin-60');
+    try {
+      const s = await inSale(<StartSaleScreen />);
+      expect(screen.getByTestId('start-pair')).toHaveTextContent(/60/);
+      await press('start-next');
+      s.unmount();
+      expect(sys(await events(), 'pair_set')[0]).toMatchObject({ netG: 60_000, basketG: 3_000 });
+    } finally {
+      // Other tests start sales on the shipped default.
+      await master().setDefaultPair('builtin-50');
+    }
+  });
+});
+
 describe('#12 a negative skew keeps its sign', () => {
   it('shows −1 on the check and the counter, and 51 to read', async () => {
     await started();
