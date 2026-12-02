@@ -670,6 +670,43 @@ describe('salary month: tap the row → pay sheet (E11-S04 SAL-2)', () => {
     expect((await state()).expenses.length).toBeGreaterThan(0);
   });
 
+  // SAL-4 · owner E11-q-salary-change-from 2026-12-02: "ก · (แนะนำ) ตั้งแต่เดือนของแถวที่แตะ และทุกเดือนหลังจากนั้น · เดือนที่จ่ายแล้วไม่เปลี่ยน"
+  it('an unpaid month offers "เปลี่ยนเงินเดือนตั้งแต่เดือนนี้": a new amount is saved from that month (SAL-4, pB3)', async () => {
+    const rule = await seedRaw('salary-s4a', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s4a:${month}`)));
+    const link = within(screen.getByTestId('salary-pay-sheet')).getByTestId('salary-change');
+    expect(link).toHaveTextContent('เปลี่ยนเงินเดือนตั้งแต่เดือนนี้');
+    await act(async () => fireEvent.press(link));
+    // The edit view: the month it starts from on its own line, the app pad on today's amount, no pay button.
+    expect(screen.queryByTestId('salary-pay')).toBeNull();
+    expect(screen.getByText(/^เดือนละ ตั้งแต่ /)).toBeTruthy();
+    expect(screen.getByTestId('salary-change-amount')).toHaveTextContent(/15,000/);
+    const save = screen.getByTestId('salary-change-save');
+    expect(save.props.accessibilityState).toMatchObject({ disabled: true });
+    typeOnPad('salary-change-amount', '18000');
+    expect(screen.getByTestId('salary-change-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await act(async () => fireEvent.press(screen.getByTestId('salary-change-save')));
+    await flush();
+    const e = await lastWritten('salary-s4a');
+    expect(e?.payload).toEqual({ t: 'salary_amount_set', fromMonth: month, amountSatang: 1_800_000 });
+    expect(e?.baseEventId).toBe(rule.id);
+    expect(screen.queryByTestId('salary-pay-sheet')).toBeNull();
+    expect(projectFinance(await mockFinance.load(), undefined, month).expenses.find((x) => x.id === `salary-s4a:${month}`)?.amountSatang).toBe(1_800_000);
+  });
+
+  it('ยกเลิก leaves the edit view and writes nothing (SAL-4)', async () => {
+    await seedRaw('salary-s4b', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
+    wrap(<ExpensesScreen />);
+    await flush();
+    await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s4b:${month}`)));
+    await act(async () => fireEvent.press(screen.getByTestId('salary-change')));
+    await act(async () => fireEvent.press(screen.getByTestId('salary-change-cancel')));
+    expect(screen.getByTestId('salary-pay')).toBeTruthy();
+    expect((await mockFinance.load()).some((e) => e.targetId === 'salary-s4b' && e.payload.t === 'salary_amount_set')).toBe(false);
+  });
+
   it('a paid month: no pay button; "ยกเลิกจ่ายแล้ว" writes salary_unpaid on top of the paid mark (SAL-4)', async () => {
     await seedRaw('salary-s2b', { t: 'salary_set', rule: { recipient: SOMWANG, payer: { id: FARM_FUNDS, name: '' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } });
     const paid = await seedRaw(`salary-s2b:${month}`, { t: 'salary_paid', month, amountSatang: 1_500_000, date: `${month}-01` });
@@ -678,6 +715,8 @@ describe('salary month: tap the row → pay sheet (E11-S04 SAL-2)', () => {
     await act(async () => fireEvent.press(screen.getByTestId(`expense-salary-s2b:${month}`)));
     const sheet = screen.getByTestId('salary-pay-sheet');
     expect(within(sheet).queryByTestId('salary-pay')).toBeNull();
+    // A paid month has no "change from this month" link (lead 10, as pB3).
+    expect(within(sheet).queryByTestId('salary-change')).toBeNull();
     await act(async () => fireEvent.press(within(sheet).getByTestId('salary-unpay')));
     await flush();
     const e = await lastWritten(`salary-s2b:${month}`);
