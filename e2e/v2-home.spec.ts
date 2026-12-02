@@ -595,3 +595,36 @@ test.describe('E03-S09 · the home cover scene', () => {
     });
   }
 });
+
+/**
+ * E15-S06 HT-1 bug (owner answer E15-q-prep-back-after-sale-deleted, 2026-12-02: "…ตอนนี้เตรียมเขียนกรอกแค่ 1-2 ช่อง
+ * ก็จะขึ้นติ๊กถูกและสีเขียวเหมือนเตรียมครบแล้ว"). A full prep, a sale that used it, then a new prep with only the date:
+ * offline at 390×844 the เตรียมขาย tile is yellow with 2 left, not green ✓. SHOT_DIR=<folder> saves the picture.
+ */
+test.describe('E15-S06 prep tile after a sale', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a new prep with only the date shows yellow with 2 left, offline', async ({ page, context }) => {
+    const t0 = Date.now() - 3 * 3_600_000;
+    const fin = (n: number, ts: number, patch: Record<string, unknown>): FinanceEvent => ({
+      id: `e2e-prep-${n}`, groupId: FIXTURE_GROUP_ID, deviceSeq: n, ts, actor: { userId: 'pre-login', deviceId: 'dev-seed' },
+      source: 'app', targetId: 'sale-prep', baseEventId: null, payload: { t: 'sale_prep_set', patch } as FinanceEvent['payload'],
+    });
+    const b = setUpSale(new LogBuilder('e2e-used-prep', 'dev-seed'));
+    readyPile(b, 'p1').accept('p1');
+    await seedEvents(page, b.build().map((e) => ({ ...e, ts: t0 + 60_000 })));
+    const later = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    await seedFinance(page, [
+      fin(1, t0, { buyerId: 'b1', buyerName: 'คนรับซื้อยาง ก', priceSatangPerKg: 4_850, date: later }),
+      fin(2, t0 + 3_600_000, { date: later }),
+    ]);
+    await page.goto('/v2');
+    await context.setOffline(true);
+    const tile = page.getByTestId('home-prepare-badge').filter({ visible: true });
+    await expect(page.getByTestId('home-prepare').filter({ visible: true })).toBeVisible();
+    await page.waitForTimeout(500);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/home-prep-tile.png` });
+    await expect(tile).toHaveAttribute('aria-label', 'เหลือ 2 ข้อ');
+    expect(await textFit(page), 'home: nothing cut or sticking out').toEqual([]);
+  });
+});

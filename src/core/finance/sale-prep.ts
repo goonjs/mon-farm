@@ -55,6 +55,17 @@ export function salePrep(events: readonly FinanceEvent[], lastSaleTs: number | n
   return used(cur) ? null : cur;
 }
 
+/**
+ * E15-S06 HT-1 · the prep the home tile reads: what was written since the last sale started (as the prep page
+ * reads it), or, when nothing was written since, the prep that sale used — so P2 stays through today's sale and
+ * `homeTiles` still decides when it goes. Reading with no sale at all (the old `salePrep(events, null)`) let the
+ * used prep's buyer, date and price leak into a new one, and one or two fields showed green ✓
+ * (owner answer E15-q-prep-back-after-sale-deleted, 2026-12-02).
+ */
+export function homePrep(events: readonly FinanceEvent[], lastSaleTs: number | null): SalePrep | null {
+  return salePrep(events, lastSaleTs) ?? salePrep(events, null);
+}
+
 /** How many of the 4 rows are still open: buyer, date, price, and fertilizer left to split. The time never counts. */
 export function prepLeft(prep: SalePrep | null, unsplit: number): number {
   return [!prep?.buyerId, !prep?.date, prep?.priceSatangPerKg == null, unsplit > 0].filter(Boolean).length;

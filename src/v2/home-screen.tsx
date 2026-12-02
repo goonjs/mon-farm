@@ -26,7 +26,7 @@ import { loadHomeSaleLogs, type SaleLog } from './sale/open-sale';
 import { clearClosing } from './sale/pieces';
 import { useRepayHome, type OwesRow } from './home-repay';
 import { groupOrders } from '../core/finance/fert-order';
-import { salePrep } from '../core/finance/sale-prep';
+import { homePrep } from '../core/finance/sale-prep';
 import { UNPAID_COUNTED_FROM, unpaidPiles } from '../core/finance/sale-unpaid';
 import { projectFertilizing, splitBadge } from '../core/finance/fertilizing';
 import { owedByPerson, shopPayableSatang } from '../core/finance/ledger';
@@ -143,7 +143,9 @@ export function V2Home() {
       const unpaid = phase === 'closed' && day >= UNPAID_COUNTED_FROM ? unpaidPiles({ events, state, fin: fin.events, master: master ?? null, deviceId: fin.deviceId ?? '', counts, now: nowTs }) : 0;
       list.push({ id, ts: state.startedTs ?? events[0]?.ts ?? 0, day, phase, unpaid });
     }
-    return homeTiles({ prep: salePrep(fin.events, null), unsplit, today: farmToday(nowTs), sales: list });
+    // HT-1: the prep since the last sale started, as the prep page reads it (owner 2026-12-02: 1–2 fields showed ✓).
+    const lastSaleTs = list.length ? Math.max(...list.map((x) => x.ts)) : null;
+    return homeTiles({ prep: homePrep(fin.events, lastSaleTs), unsplit, today: farmToday(nowTs), sales: list });
   }, [fin.events, fin.deviceId, homeData, master, unsplit, now]);
   const prepTile = tiles ? prepTileProps(tiles.prep, msg) : {};
   const startTile = tiles ? startTileProps(tiles.start, msg) : {};
