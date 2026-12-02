@@ -17,7 +17,7 @@ import { todayIso } from '../../core/finance/money';
 import { keepFormula, rowDate } from './text';
 import type { FinanceEvent } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
 import { AppText, ChevronRight, FarmMateArt, ScreenHeader } from '../../ui';
@@ -57,6 +57,7 @@ export function StockView({
 }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const { cards, records, ordered } = useMemo(() => {
     const { expenses } = projectFinance(events);
     const p = projectFertilizing(events, expenses);
@@ -98,7 +99,7 @@ export function StockView({
                   <AppText variant="bodySm">{msg('stock.left')}</AppText>
                 </View>
               </View>
-              <AppText testID={`stock-card-${i}-from`} variant="bodySm">{c.items.map((x) => `${x.shop || msg('stock.noShop')} ${rowDate(x.date, today.slice(0, 4))}`).join(' · ')}</AppText>
+              <AppText testID={`stock-card-${i}-from`} variant="bodySm">{c.items.map((x) => `${x.shop || msg('stock.noShop')} ${rowDate(x.date, today.slice(0, 4), era)}`).join(' · ')}</AppText>
               {c.leftSacks < 0 ? (
                 <Pressable
                   testID={`stock-card-${i}-over`}

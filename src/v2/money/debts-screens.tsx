@@ -21,7 +21,7 @@ import { formatDate, formatSatang } from '../../core/finance/money';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
 import { useSaleCounts } from '../../finance/use-live-sales';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { peopleStore } from '../../store/people';
 import { useMaster } from '../farm/pieces';
 import { useSyncStatus } from '../../sync/use-sync-status';
@@ -183,6 +183,7 @@ export function DebtAccountScreen() {
 function Account({ account, worker, fin }: { account: DebtAccount | undefined; worker: { id: string; name: string }; fin: ReturnType<typeof useFinance> }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const inFlight = useInFlight();
   const [filter, setFilter] = useState<Filter>('all');
   /** E06-S09 IP-19: the plan sheet (replaces the older inline per-sale editor). */
@@ -403,7 +404,7 @@ function Account({ account, worker, fin }: { account: DebtAccount | undefined; w
                 );
                 // Owner 2026-11-07 (style A): a share debt's line itself opens its expense — void, restore or edit it there (E11-S10).
                 return src ? (
-                  <Pressable testID={`debt-open-${h.id}`} accessibilityRole="button" accessibilityLabel={[msg('debt.history.openExpense'), msg(`debt.kind.${h.type}`), `${h.signedSatang >= 0 ? '+' : MINUS}${formatSatang(Math.abs(h.signedSatang))}`, formatDate(h.date), h.deleted ? msg('debt.history.voided') : ''].filter(Boolean).join(', ')} onPress={() => openSource(src)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.min }}>
+                  <Pressable testID={`debt-open-${h.id}`} accessibilityRole="button" accessibilityLabel={[msg('debt.history.openExpense'), msg(`debt.kind.${h.type}`), `${h.signedSatang >= 0 ? '+' : MINUS}${formatSatang(Math.abs(h.signedSatang))}`, formatDate(h.date, era), h.deleted ? msg('debt.history.voided') : ''].filter(Boolean).join(', ')} onPress={() => openSource(src)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.min }}>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>{facts}</View>
                     <View testID={`debt-open-${h.id}-chevron`} aria-hidden>
                       <ChevronRight color={t.color.inkFaint} />

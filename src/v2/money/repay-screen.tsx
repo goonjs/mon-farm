@@ -16,7 +16,7 @@ import { formatDate, formatSatang, parseBahtToSatang, satangToInput, todayIso } 
 import { FARM_FUNDS, type Allocation, type Payer } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
-import { useT } from '../../i18n';
+import { useI18n, useT } from '../../i18n';
 import { newId } from '../../lib/id';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
@@ -70,6 +70,7 @@ export function RepayScreen() {
 function Form({ debts, fin, categoryOf, header }: { debts: readonly Reimbursement[]; fin: ReturnType<typeof useFinance>; categoryOf: (expenseId: string) => string; header: () => ReactNode }) {
   const t = useTheme();
   const msg = useT();
+  const { era } = useI18n();
   const max = debts.reduce((s, d) => s + d.remainingSatang, 0);
   const payee = debts[0].to;
 
@@ -163,7 +164,7 @@ function Form({ debts, fin, categoryOf, header }: { debts: readonly Reimbursemen
                     {/* A part of one item, so no Thai words (Q5); capped at what that item still owes (Q4). */}
                     <MoneyField
                       testID={`repay-manual-${d.expenseId}`}
-                      label={`${categoryOf(d.expenseId)} ${formatDate(d.date)}`}
+                      label={`${categoryOf(d.expenseId)} ${formatDate(d.date, era)}`}
                       unit={msg('v2m.baht')}
                       words={false}
                       compact

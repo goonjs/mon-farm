@@ -221,7 +221,7 @@ export function V2Home() {
         testID="home-order-committed"
         tone="action"
         icon={() => <FarmMateArt id="farmwork.fertilize" />}
-        value={orders.committed.length > 1 ? msg('ords.homeDeliveredMany', { n: orders.committed.length }) : msg('ords.homeDelivered', { date: formatDate(committedNewest.date) })}
+        value={orders.committed.length > 1 ? msg('ords.homeDeliveredMany', { n: orders.committed.length }) : msg('ords.homeDelivered', { date: formatDate(committedNewest.date, era) })}
         why={msg('home.why.order')}
         to={orderHref(committedNewest.orderId)}
       />
