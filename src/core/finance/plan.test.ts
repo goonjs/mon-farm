@@ -194,6 +194,34 @@ describe('E11-S05 per-worker page (AID-2, AID-3, AID-4 · pC2)', () => {
     expect(aidOfWorker(st, 'nobody', '2026-01-01', '2026-12-31')).toEqual([]);
   });
 
+  it('AID-4: only aid already given counts; planned or committed aid is not in the rows or Σ (review B1, SYNC-12)', () => {
+    const st = projectFinance([
+      expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-09-02' }),
+      expense('r-plan', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 16000, date: '2026-09-20', stage: 'planned' }),
+      expense('r-unk', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: null, date: '2026-09-21', stage: 'planned' }),
+      expense('n-com', { categoryId: 'cat-worker-aid', worker: NAT, aidKind: 'general', amountSatang: 50000, date: '2026-09-22', stage: 'committed' }),
+    ]);
+    expect(aidByWorker(st, '2026-01-01', '2026-12-31')).toEqual([{ worker: RED, totalSatang: 200000, ids: ['r1'] }]);
+    expect(aidOfWorker(st, RED.id, '2026-01-01', '2026-12-31').map((x) => x.id)).toEqual(['r1']);
+    expect(aidOfWorker(st, NAT.id, '2026-01-01', '2026-12-31')).toEqual([]);
+  });
+
+  it("AID-4: a worker's items leave out deleted rows, rows moved to another worker or category, and rows after the period (review N2)", () => {
+    const a = expense('a', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 1000, date: '2026-09-02' });
+    const gone = expense('gone', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 2000, date: '2026-09-03' });
+    const moved = expense('moved', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 3000, date: '2026-09-04' });
+    const recat = expense('recat', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 4000, date: '2026-09-05' });
+    const late = expense('late', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'food', amountSatang: 5000, date: '2026-10-01' });
+    const st = projectFinance([
+      a, gone, moved, recat, late,
+      ev('gone', { t: 'expense_changed', patch: { deleted: true } }, gone.id),
+      ev('moved', { t: 'expense_changed', patch: { worker: NAT } }, moved.id),
+      ev('recat', { t: 'expense_changed', patch: { categoryId: 'cat-other', worker: null, aidKind: null } }, recat.id),
+    ]);
+    expect(aidOfWorker(st, RED.id, '2026-09-01', '2026-09-30').map((x) => x.id)).toEqual(['a']);
+    expect(aidOfWorker(st, NAT.id, '2026-09-01', '2026-09-30').map((x) => x.id)).toEqual(['moved']);
+  });
+
   it('AID-2: worker aid never becomes a debt the sale settles, and has no share', () => {
     const before = projectDebts([]);
     const events = [expense('r1', { categoryId: 'cat-worker-aid', worker: RED, aidKind: 'accident', amountSatang: 200000, date: '2026-09-02' })];

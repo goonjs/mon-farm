@@ -76,6 +76,8 @@ beforeAll(async () => {
   await seed('n1', { worker: NAT, aidKind: 'general', amountSatang: 100000 });
   await seed('n-old', { worker: NAT, aidKind: 'other', amountSatang: 70000, date: lastYear });
   await seed('other', { worker: null, aidKind: null, categoryId: 'cat-other', amountSatang: 999 });
+  // Planned aid is not aid given yet (review B1): it must not change any row or Σ below.
+  await seed('r-plan', { worker: RED, aidKind: 'food', amountSatang: 50000, stage: 'planned' });
 });
 
 beforeEach(() => {
