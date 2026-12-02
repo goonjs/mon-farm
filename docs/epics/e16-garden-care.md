@@ -22,7 +22,7 @@ PRD: FERT-3, FERT-5, INV, OPS · D-89 (อีพิกใหม่ เจ้า�
 ## ไม่รวม
 - งานดูแลชนิดอื่น (ตัดหญ้า ฉีดยา) — เพิ่มทีหลังเป็นชนิดใหม่ในหน้าเดียวกัน
 - แผนปุ๋ย (E06-S06) → ใส่จริง
-- สต็อกน้ำมันและยาฆ่าหญ้า (ยังอยู่ E10)
+- สต็อกน้ำมันและยาฆ่าหญ้า (ยังอยู่ E10 — หมายเหตุ 2026-12-02: E10 เลื่อนไปหลัง 1.0 ตามคำตอบ `answers/stock-simple`)
 
 ## สตอรี่ (ลำดับที่เจ้าของเห็นด้วย — D-89 Q9)
 1. [`e16-s02-record-fertilizing.md`](../stories/e16-s02-record-fertilizing.md) + [`e16-s03-split-to-tappers.md`](../stories/e16-s03-split-to-tappers.md) + [`e11-s17-remove-split-from-order.md`](../stories/e11-s17-remove-split-from-order.md) — ออกพร้อมกัน
