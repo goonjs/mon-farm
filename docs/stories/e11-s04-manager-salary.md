@@ -1,6 +1,6 @@
 # Story E11-S04: เงินเดือนผู้จัดการสวน
 
-Status: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: แอปลงเงินเดือนให้ทุกเดือน ตามขอบเขตอีพิก "เงินเดือนผู้จัดการ (15,000/เดือน)" + ตรรกะที่มีแล้วใน ledger.ts · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
+Status: In Progress (#308 merged · SAL-1 #310 merged · ข้ามเดือนต่อคน: คำตอบเจ้าของ `E11-q-salary-paid-month-stays` "ก · (แนะนำ) เก็บเดือนที่จ่ายแล้วไว้ — เงินที่จ่ายไปแล้วไม่หาย (อาจเห็น 2 รายการ ให้คุณลบเอง)" · `E11-q-salary-skip-per-person` "ก · (แนะนำ) ข้ามเฉพาะผู้จัดการคนที่ลงเงินเดือนให้แล้ว" · `E11-q-salary-entry-recipient` "ก · (แนะนำ) หมวดเงินเดือนถาม "จ่ายให้ใคร" (เลือกผู้จัดการ) ใช้ช่องคนที่มีอยู่แล้ว · รายการเก่าที่ไม่มีชื่อ ข้ามเดือนนั้นของทุกคนเหมือนเดิม" แดชบอร์ด 2026-12-02) · Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: แอปลงเงินเดือนให้ทุกเดือน ตามขอบเขตอีพิก "เงินเดือนผู้จัดการ (15,000/เดือน)" + ตรรกะที่มีแล้วใน ledger.ts · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
 Weight: 1.41 (0.53 เดิม + 0.88 จาก E11-S06/S07/S08/S09/S12 ตาม `answers/m3-scope` 2026-12-01 "ย้าย Weight ไป S04 S05 S16")
 
 ## Context
@@ -46,6 +46,12 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
 - `E11-q-salary-payer` 2026-11-30 ถาม · ตอบ 2026-12-01T13:30:11.342Z: "ก · (แนะนำ) ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย ตามร่าง ยอดค้างไม่พอกทุกเดือน"
   → เงินเดือนผู้จัดการที่เจ้าของจ่ายจากเงินตัวเอง ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย (SAL-3 ทาง "ใครจ่าย = เงินสวน") · ยอด "ค้างใคร" ไม่พอกทุกเดือน
 
+- `E11-q-salary-paid-month-stays` 2026-12-02T01:34:17.547Z: "ก · (แนะนำ) เก็บเดือนที่จ่ายแล้วไว้ — เงินที่จ่ายไปแล้วไม่หาย (อาจเห็น 2 รายการ ให้คุณลบเอง)"
+  → เดือนที่กฎ mark "จ่ายแล้ว" ยังแสดงเสมอ แม้มีรายการหมวดเงินเดือนที่ลงเองในเดือนเดียวกัน
+- `E11-q-salary-skip-per-person` 2026-12-02T01:34:30.076Z: "ก · (แนะนำ) ข้ามเฉพาะผู้จัดการคนที่ลงเงินเดือนให้แล้ว"
+  → ข้ามเดือนเฉพาะของผู้จัดการคนนั้น คนอื่นยังมีแถว
+- `E11-q-salary-entry-recipient` 2026-12-02T02:23:47.552Z: "ก · (แนะนำ) หมวดเงินเดือนถาม "จ่ายให้ใคร" (เลือกผู้จัดการ) ใช้ช่องคนที่มีอยู่แล้ว · รายการเก่าที่ไม่มีชื่อ ข้ามเดือนนั้นของทุกคนเหมือนเดิม"
+  → ฟอร์มหมวดเงินเดือนถาม "จ่ายให้ใคร" (ช่อง `worker` เดิม เฉพาะผู้จัดการ) · รายการเก่าไม่มีชื่อ ข้ามเดือนนั้นของทุกคน
 - `E11-q-salary-change-from` 2026-12-02T01:35:31.655Z: "ก · (แนะนำ) ตั้งแต่เดือนของแถวที่แตะ และทุกเดือนหลังจากนั้น · เดือนที่จ่ายแล้วไม่เปลี่ยน"
   → เปลี่ยนยอดเงินเดือนมีผลตั้งแต่เดือนของแถวที่แตะเป็นต้นไป · เดือนที่จ่ายแล้วคงยอดที่จ่าย
 - `E11-q-salary-due-eom` 2026-12-02T01:33:23.359Z (08:33 น.): "ก · (แนะนำ) มี "สิ้นเดือน" — ทำ PR เล็กแก้รูปแบบข้อมูล ให้คุณกด merge"
@@ -87,6 +93,10 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
   - Known drift from pB1: the picked day tile is the app's navy fill (shared Style A, as on the aid form) where the mockup tints it; row pictures are FarmMate art (manager, calendar, coins) where the mockup draws line icons in tiles.
   - Two tests that picked เงินเดือนผู้จัดการ on a new expense as a sample category (`v2-money-icons`, `v2-numpad-money`) now seed a salary rule first (starting 2099-01, so no rows): with no rule the category opens the salary page. Their checks are unchanged.
   - Tests (jest, written first: the screen did not exist; the way-in and the recipient gate each fail when their code is taken out): `src/__tests__/v2-salary-setup.test.tsx` · Playwright `v2-money.spec.ts` "E11-S04 SAL-1" offline: the category opens the page, สิ้นเดือน, fits one 390×844 screen, nothing clipped, saved → this month's row dated on its last day.
+- 2026-12-02, dev team 10 (PR 292 `feature/e11-s04-manager-salary`, taken over from team 9; owner answers `E11-q-salary-paid-month-stays`, `E11-q-salary-skip-per-person`, `E11-q-salary-entry-recipient` above): **ข้ามเดือนต่อคน**. A typed salary expense (category เงินเดือนผู้จัดการ) asks "จ่ายให้ใคร": managers only (`PayerPicker onlyRoles={['manager']}`), saved in the existing `worker` field. The rule skips a month only for the manager it was typed for (`takenMonths` keys `worker id or * | month`); one with no name skips that month for everyone, as before; a month the rule already marked paid still shows. A person picked for aid is cleared when the category changes, so a tapper is never saved as a salary recipient. No new field or event.
+  - **การเลือกของลีด ไม่ใช่คำของเจ้าของ** (lead 10, 2026-12-02): ไม่บังคับเลือก "จ่ายให้ใคร" ก่อนบันทึก · รายการที่ไม่มีชื่อ = ข้ามเดือนนั้นของทุกคน ตามคำเจ้าของ
+  - Tests: vitest `plan.test.ts` two managers (red on the old code), no name skips everyone (the old behaviour kept), paid month stays · jest `v2-salary-setup.test.tsx` "a typed salary names who it was for" (3; clearing on category change, taken out, fails one) · Playwright "E11-S04 salary typed for one manager skips only their month" offline.
+  - Pictures: ก่อน `before/e11-s04-salary-entry.png` (ฟอร์มหมวดเงินเดือน ไม่ถามผู้รับ) · หลัง `after/e11-s04-salary-entry.png` ("จ่ายให้ใคร" เฉพาะผู้จัดการ ป้ายบรรทัดบน).
 - PR due-eom: #308 merged by the owner 2026-12-02 (`de277ba`), after an independent review on `a106d3a`.
 - เงื่อนไขไปขั้นถัดไป (PR SAL-1): CI เขียว → ผู้รีวิวอิสระผ่านที่ head → merge ตามกฎ (ไม่ critical)
 

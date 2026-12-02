@@ -949,6 +949,52 @@ test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary r
 });
 
 /**
+ * E11-S04 PR 292 (owner E11-q-salary-entry-recipient ก, E11-q-salary-skip-per-person ก): a typed salary asks
+ * "จ่ายให้ใคร", managers only; typed for one manager, it skips only that manager's month. Offline.
+ */
+test('E11-S04 salary typed for one manager skips only their month (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['manager'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-kamon', name: 'กมล', roles: ['manager'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+  ]);
+  const month = new Date().toISOString().slice(0, 7);
+  const rule: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000052a1',
+    groupId: FIXTURE_GROUP_ID,
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'salary-e2e-sw',
+    baseEventId: null,
+    payload: { t: 'salary_set', rule: { recipient: { id: 'p-somwang', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } },
+  };
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), [rule]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('expense-new').click();
+  await typeOnPad(page, 'expense-amount', '9000');
+  await page.getByTestId('expense-amount-done').click();
+  await page.getByTestId('expense-cat-more').click();
+  await page.getByTestId('expense-catall-cat-salary').click();
+  const section = page.getByTestId('salary-entry-section');
+  await expect(section).toContainText('จ่ายให้ใคร');
+  await expect(page.getByTestId('salary-entry-worker-p-somwang')).toBeVisible();
+  await expect(page.getByTestId('salary-entry-worker-p-red')).toHaveCount(0);
+  await expect(page.getByTestId('salary-entry-worker-farm')).toHaveCount(0);
+  await page.getByTestId('salary-entry-worker-p-kamon').click();
+  await expect(page.getByTestId('salary-entry-worker-p-kamon')).toHaveAttribute('aria-selected', 'true');
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-entry.png');
+  await page.getByTestId('expense-save').click();
+  // สมหวัง's month is still made by the rule; the typed one is กมล's.
+  await expect(page.getByTestId(`expense-salary-e2e-sw:${month}`)).toBeVisible();
+});
+
+/**
  * E11-S04 SAL-4 (owner E11-q-salary-change-from ก · mockup pB3 draws the link; the edit view is lead 10's pick):
  * an unpaid month's sheet changes the salary from that month on; this month keeps its amount. Offline.
  */
