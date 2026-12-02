@@ -1,0 +1,211 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { projectFinance } from '../core/finance/ledger';
+import { todayIso } from '../core/finance/money';
+import { FARM_FUNDS, type FinanceEvent, type SalaryRule } from '../core/finance/types';
+import { financeStore as mockFinance } from '../store/finance';
+import { peopleStore as mockPeople } from '../store/people';
+import { wrap } from '../test/render';
+import { ExpenseFormScreen } from '../v2/money/expense-form-screen';
+import { SalaryScreen } from '../v2/money/salary-screen';
+
+/**
+ * E11-S04 SAL-1 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pB1): set the manager's salary once.
+ * Way in (lead 10's pick, not the owner's words): the เงินเดือนผู้จัดการ category on a new expense, while no rule exists.
+ */
+
+jest.mock('../store/finance', () => {
+  const { MemoryFinanceStore } = jest.requireActual('../store/finance-memory');
+  const holder = { current: new MemoryFinanceStore() };
+  return {
+    get financeStore() {
+      return holder.current;
+    },
+    __reset: () => {
+      holder.current = new MemoryFinanceStore();
+    },
+  };
+});
+jest.mock('../store/people', () => {
+  const { MemoryPeopleStore } = jest.requireActual('../store/people-memory');
+  const holder = { current: new MemoryPeopleStore() };
+  return {
+    get peopleStore() {
+      return holder.current;
+    },
+    __reset: () => {
+      holder.current = new MemoryPeopleStore();
+    },
+  };
+});
+jest.mock('../store/store', () => {
+  const { MemoryStore } = jest.requireActual('../store/memory-store');
+  return { store: new MemoryStore() };
+});
+jest.mock('expo-router', () => {
+  const params: { current: Record<string, string> } = { current: {} };
+  return {
+    Link: ({ children }: { children: ReactNode }) => children,
+    useFocusEffect: () => undefined,
+    useLocalSearchParams: () => params.current,
+    router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    __params: params,
+  };
+});
+const { router: mockRouter, __params: mockParams } = jest.requireMock('expo-router') as {
+  router: { replace: jest.Mock; push: jest.Mock; back: jest.Mock };
+  __params: { current: Record<string, string> };
+};
+
+async function flush() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+const press = async (id: string) => {
+  await act(async () => fireEvent.press(screen.getByTestId(id)));
+  await flush();
+};
+
+const THIS_MONTH = todayIso().slice(0, 7);
+function monthsBack(n: number) {
+  let [y, m] = THIS_MONTH.split('-').map(Number);
+  for (let i = 0; i < n; i++) [y, m] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+async function rules(): Promise<{ targetId: string; rule: SalaryRule }[]> {
+  return (await mockFinance.load())
+    .filter((e: FinanceEvent) => e.payload.t === 'salary_set')
+    .map((e: FinanceEvent) => ({ targetId: e.targetId, rule: (e.payload as { rule: SalaryRule }).rule }));
+}
+
+beforeEach(() => {
+  (jest.requireMock('../store/finance') as { __reset: () => void }).__reset();
+  (jest.requireMock('../store/people') as { __reset: () => void }).__reset();
+  mockParams.current = {};
+  for (const fn of [mockRouter.replace, mockRouter.push, mockRouter.back]) fn.mockClear();
+});
+
+describe('เงินเดือนผู้จัดการ — set once (SAL-1, pB1)', () => {
+  it('opens on 15,000 a month, วันที่ 1, this month, paid by เงินสวน; the only manager is picked', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await mockPeople.create('แดง', ['tapper']);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-recipient-row')).toHaveTextContent(/อาจารย์สมหวัง/);
+    expect(screen.getByTestId('salary-amount')).toHaveTextContent(/15,000/);
+    expect(screen.getByTestId('salary-day-1').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('salary-day-15').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByTestId('salary-day-eom')).toHaveTextContent('สิ้นเดือน');
+    expect(screen.getByTestId('salary-month-row')).toHaveTextContent(new RegExp(String(Number(THIS_MONTH.slice(0, 4)) + 543)));
+    expect(screen.getByTestId('salary-payer-row')).toHaveTextContent(/เงินสวน/);
+    expect(screen.getByTestId('salary-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await press('salary-save');
+    expect(await rules()).toEqual([
+      { targetId: expect.stringMatching(/^salary-/), rule: { recipient: { id: somwang.id, name: 'อาจารย์สมหวัง' }, payer: { id: FARM_FUNDS, name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: THIS_MONTH, dueDay: 1 } },
+    ]);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/v2/expenses');
+  });
+
+  it('the label sits on its own line above the day tiles (owner rule 13)', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(within(screen.getByTestId('salary-day')).queryByText('จ่ายทุกวันที่')).toBeNull();
+    expect(screen.getByText('จ่ายทุกวันที่')).toBeTruthy();
+  });
+
+  it('สิ้นเดือน saves dueDay 28 and dueEom; วันที่ 15 saves 15 — dueDay is always a whole 1–28', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    for (const [tile, want] of [['eom', { dueDay: 28, dueEom: true }], ['15', { dueDay: 15 }], ['1', { dueDay: 1 }]] as const) {
+      (jest.requireMock('../store/finance') as { __reset: () => void }).__reset();
+      const view = wrap(<SalaryScreen />);
+      await flush();
+      await press(`salary-day-${tile}`);
+      await press('salary-save');
+      const [{ rule }] = await rules();
+      expect(rule).toMatchObject(want);
+      if (!('dueEom' in want)) expect(rule).not.toHaveProperty('dueEom');
+      expect(Number.isInteger(rule.dueDay) && rule.dueDay >= 1 && rule.dueDay <= 28).toBe(true);
+      view.unmount();
+    }
+  });
+
+  it('with two managers nobody is picked and บันทึก stays off until one is', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const kamon = await mockPeople.create('กมล', ['manager']);
+    await mockPeople.create('แดง', ['tapper']);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await press('salary-save');
+    expect(await rules()).toEqual([]);
+    await press('salary-recipient-row');
+    // A list that grows with data is a page (rule 12): managers only.
+    expect(screen.queryByTestId('salary-recipient-farm')).toBeNull();
+    expect(screen.queryByText('แดง')).toBeNull();
+    await press(`salary-recipient-${kamon.id}`);
+    await press('salary-recipient-done');
+    expect(screen.getByTestId('salary-recipient-row')).toHaveTextContent(/กมล/);
+    expect(screen.getByTestId('salary-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('เริ่มเดือน opens month tiles, 3 a row, this month picked; an earlier month can be chosen', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-month-row');
+    expect(screen.getByTestId(`salary-month-${THIS_MONTH}`).props.accessibilityState).toMatchObject({ selected: true });
+    // Tapping the month already picked closes the sheet.
+    await press(`salary-month-${THIS_MONTH}`);
+    expect(screen.queryByTestId('salary-month-sheet')).toBeNull();
+    await press('salary-month-row');
+    await press(`salary-month-${monthsBack(2)}`);
+    expect(screen.queryByTestId('salary-month-sheet')).toBeNull();
+    await press('salary-save');
+    expect((await rules())[0].rule.startMonth).toBe(monthsBack(2));
+  });
+
+  it('the saved rule makes this month a committed salary row', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-save');
+    const st = projectFinance(await mockFinance.load(), undefined, THIS_MONTH);
+    expect(st.expenses.find((x) => x.date.startsWith(THIS_MONTH))).toMatchObject({ stage: 'committed', amountSatang: 1_500_000, categoryId: 'cat-salary' });
+  });
+});
+
+describe('the way in (lead 10)', () => {
+  it('a new expense on เงินเดือนผู้จัดการ with no rule yet goes to the salary page', async () => {
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(mockRouter.replace).toHaveBeenCalledWith('/v2/salary');
+  });
+
+  it('with a rule already set the category stays on the expense form', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await mockFinance.append({
+      id: 'sal-seed-1',
+      groupId: 'group-1',
+      deviceSeq: 1,
+      ts: 1,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: 'salary-x',
+      baseEventId: null,
+      payload: { t: 'salary_set', rule: { recipient: { id: somwang.id, name: 'อาจารย์สมหวัง' }, payer: { id: FARM_FUNDS, name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: THIS_MONTH, dueDay: 1 } },
+    });
+    mockParams.current = { id: 'new' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(mockRouter.replace).not.toHaveBeenCalledWith('/v2/salary');
+    expect(screen.getByTestId('expense-save')).toBeTruthy();
+  });
+});

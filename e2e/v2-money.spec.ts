@@ -899,6 +899,50 @@ test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้�
 });
 
 /**
+ * E11-S04 SAL-1 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pB1): with no salary rule, the เงินเดือนผู้จัดการ
+ * category opens the salary page (the way in is lead 10's pick); สิ้นเดือน saves the month on its last day. Offline.
+ */
+test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary row (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [
+    { t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['manager'], otherRoles: [] },
+    { t: 'person_added', personId: 'p-red', name: 'แดง', roles: ['tapper'], otherRoles: [] },
+  ]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId('expense-new').click();
+  await page.getByTestId('expense-cat-more').click();
+  await page.getByTestId('expense-catall-cat-salary').click();
+  await expect(page).toHaveURL(/\/v2\/salary/);
+  await expect(page.getByTestId('salary-recipient-row')).toContainText('อาจารย์สมหวัง');
+  await expect(page.getByTestId('salary-amount')).toContainText('15,000');
+  await page.getByTestId('salary-day-eom').click();
+  await expect(page.getByTestId('salary-day-eom')).toHaveAttribute('aria-selected', 'true');
+  // SAL-5: one phone screen, nothing cut off.
+  const ratio = await page.evaluate(() => {
+    const s = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
+    return Math.max(document.documentElement.scrollHeight / innerHeight, ...s.map((el) => el.scrollHeight / el.clientHeight));
+  });
+  expect(ratio).toBeLessThanOrEqual(1);
+  expect(await textFit(page)).toEqual([]);
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-setup.png');
+  await page.getByTestId('salary-month-row').click();
+  await expect(page.getByTestId('salary-month-sheet')).toBeVisible();
+  expect(await tileSpill(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-month-sheet.png');
+  const month = new Date().toISOString().slice(0, 7);
+  await page.getByTestId(`salary-month-${month}`).click();
+  await expect(page.getByTestId('salary-month-sheet')).toHaveCount(0);
+  await page.getByTestId('salary-save').click();
+  await expect(page).toHaveURL(/\/v2\/expenses/);
+  const [y, m] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  await expect(page.locator(`[data-testid^="expense-salary-"][data-testid$=":${month}"]`)).toContainText(`${last} `);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-row.png');
+});
+
+/**
  * E11-S05 AID-1 / AID-5 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC1): the worker aid section offers
  * workers and tappers only (never เงินสวน), plain pick-one tiles, no loan choice; it saves offline.
  */

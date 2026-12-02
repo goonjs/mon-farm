@@ -13,7 +13,22 @@ import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
 import { AppText, CTA, PinnedActions, ScreenHeader } from '../../ui';
 
-export function PayerPage({ onBack, hint, picker, owed }: { onBack: () => void; hint?: string; picker: ReactNode; owed?: ReactNode }) {
+export function PayerPage({
+  onBack,
+  hint,
+  picker,
+  owed,
+  title,
+  testID = 'expense-payer',
+}: {
+  onBack: () => void;
+  hint?: string;
+  picker: ReactNode;
+  owed?: ReactNode;
+  /** Defaults to "ใครจ่ายไปก่อน"; the salary page asks "จ่ายให้ใคร" and "ใครจ่าย" (E11-S04 SAL-1). */
+  title?: string;
+  testID?: string;
+}) {
   const t = useTheme();
   const msg = useT();
   const sync = useSyncStatus();
@@ -28,15 +43,15 @@ export function PayerPage({ onBack, hint, picker, owed }: { onBack: () => void; 
   }, [onBack]);
 
   return (
-    <View testID="expense-payer-page" style={{ flex: 1, backgroundColor: t.color.surface }}>
-      <ScreenHeader title={msg('fin.form.payerQ')} back={{ label: msg('v2.back'), onPress: onBack, testID: 'expense-payer-back' }} sync={sync} />
+    <View testID={`${testID}-page`} style={{ flex: 1, backgroundColor: t.color.surface }}>
+      <ScreenHeader title={title ?? msg('fin.form.payerQ')} back={{ label: msg('v2.back'), onPress: onBack, testID: `${testID}-back` }} sync={sync} />
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space.xl }}>
         {hint ? <AppText variant="caption">{hint}</AppText> : null}
         {picker}
         {owed ?? null}
       </ScrollView>
       <PinnedActions>
-        <CTA testID="expense-payer-done" onPress={onBack}>{msg('fert.done')}</CTA>
+        <CTA testID={`${testID}-done`} onPress={onBack}>{msg('fert.done')}</CTA>
       </PinnedActions>
     </View>
   );

@@ -41,6 +41,7 @@ import { NotRecordedPill, PayerPicker, SectionLabel } from './pieces';
 import { CategoryShareSheet, draftOf, shareOf, ShareSheet, type ShareDraft } from './share-sheet';
 
 const FERTILIZER = 'cat-fertilizer';
+const SALARY = 'cat-salary';
 
 const STAGES: readonly Stage[] = ['actual', 'committed', 'planned'];
 const AID_KINDS: readonly AidKind[] = ['accident', 'general', 'food', 'other'];
@@ -240,6 +241,11 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
         pathname: ORDER_NEW,
         params: { date, ...(stage === 'committed' || stage === 'actual' ? { stage } : {}), payerId: payer?.id ?? 'none', payerName: payer?.name ?? '', amount },
       } as never);
+      return;
+    }
+    // E11-S04 SAL-1 (lead 10): the manager's salary is set once on its own page, while no rule exists yet.
+    if (id === SALARY && !existing && !(fin.events ?? []).some((e) => e.payload.t === 'salary_set')) {
+      router.replace('/v2/salary');
       return;
     }
     if (id !== categoryId) setShareDraft((d) => ({ ...d, pct: String(state.categories.find((c) => c.id === id)?.workerPct ?? d.pct) }));
