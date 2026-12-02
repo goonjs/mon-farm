@@ -83,7 +83,8 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
   - Known drift from pB1: the picked day tile is the app's navy fill (shared Style A, as on the aid form) where the mockup tints it; row pictures are FarmMate art (manager, calendar, coins) where the mockup draws line icons in tiles.
   - Two tests that picked เงินเดือนผู้จัดการ on a new expense as a sample category (`v2-money-icons`, `v2-numpad-money`) now seed a salary rule first (starting 2099-01, so no rows): with no rule the category opens the salary page. Their checks are unchanged.
   - Tests (jest, written first: the screen did not exist; the way-in and the recipient gate each fail when their code is taken out): `src/__tests__/v2-salary-setup.test.tsx` · Playwright `v2-money.spec.ts` "E11-S04 SAL-1" offline: the category opens the page, สิ้นเดือน, fits one 390×844 screen, nothing clipped, saved → this month's row dated on its last day.
-- เงื่อนไขไปขั้นถัดไป (PR due-eom): CI เขียว → ผู้รีวิวอิสระผ่านที่ head → เจ้าของกด merge เอง (critical: schema)
+- PR due-eom: #308 merged by the owner 2026-12-02 (`de277ba`), after an independent review on `a106d3a`.
+- เงื่อนไขไปขั้นถัดไป (PR SAL-1): CI เขียว → ผู้รีวิวอิสระผ่านที่ head → merge ตามกฎ (ไม่ critical)
 
 ## Code review
 

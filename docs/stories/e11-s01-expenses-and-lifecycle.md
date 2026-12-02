@@ -25,7 +25,7 @@ Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · �
 - [x] หมวดตั้งต้น: ปุ๋ย · ค่าแรง · น้ำมันตัดหญ้า · ยาฆ่าหญ้า · เดินทาง · เงินเดือนผู้จัดการ · ช่วยเหลือคนงาน · ซ่อมแซม/อุปกรณ์ · อื่น ๆ — แก้ชื่อ/เพิ่มได้ (D-62) — ✓ ledger.test "default categories are the nine from D-62, renamable and extendable"; v2-expenses.test "adds a category from the form" on dev f7b42ac
 - [x] ยอด "เกิดจริง" ไม่รวมรายการ วางแผน เด็ดขาด (FIN-2) — ✓ ledger.test "totals per stage: planned never enters actual; unknown planned is counted, not zero" on dev f7b42ac
 - [x] ค่าใช้จ่าย "ผูกพันแล้ว" เป็นส่วนหนึ่งของการ์ด "รายการที่ต้องจ่าย" บนหน้าแรก (ร่วมกับเงินที่สวนต้องคืน — E11-S02; ตัวการ์ดอยู่ E13-S01) (D-65) — ✓ ledger.test ""to pay" card = remaining owed back + committed expenses"; การ์ด `mod-payables` ใน `src/v2/home-screen.tsx` on dev f7b42ac
-- [ ] แสดงผล: เกิดจริง = ทึบ, ผูกพันแล้ว = มีกรอบ, วางแผน = กรอบเส้นประ ทุกแบบมีป้ายคำ (design-system §12.9 ข้อ 9); วันที่แสดง พ.ศ. แตะสลับได้ (D-65)
+- [x] แสดงผล: เกิดจริง = ทึบ, ผูกพันแล้ว = มีกรอบ, วางแผน = กรอบเส้นประ ทุกแบบมีป้ายคำ (design-system §12.9 ข้อ 9); วันที่แสดง พ.ศ. แตะสลับได้ (D-65)
 - [x] เงินเก็บเป็นสตางค์จำนวนเต็ม; ลบแบบกู้คืนได้ (NFR-3, SYNC-10) — ✓ ledger.test "money must be whole satang, never a float or negative", "soft delete hides from totals and restore brings it back" on dev f7b42ac
 - [ ] ข้อมูลการเงินเห็นเฉพาะสมาชิกกลุ่ม (NFR-5)
   หมายเหตุ M1: ข้อมูลเงินยังไม่ sync (E01-S28 รอบ 1: "a money write stays local", e2e/v2-money.spec.ts) — ตรวจได้เมื่อ sync เงินรอบ 2 (#253) เสร็จ
@@ -66,7 +66,8 @@ Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · �
 ## Dev notes
 
 - 2026-12-02, dev team 9 (`feature/e11-s01-stage-card-test`): the stage part of AC "แสดงผล" is now tested in `src/__tests__/v2-expense-stage.test.tsx` (expense list rows: เกิดจริง = filled, no edge · ผูกพันแล้ว = solid outline on white · วางแผน = dashed outline · each with its word · the three never look alike). The code was already right, so the tests pass on dev; two mutations of `stageCard` (swap dashed to committed, drop the actual fill) each fail them.
-- The AC line stays unticked: its date half ("วันที่แสดง พ.ศ. แตะสลับได้", D-65; app-wide era switch in device settings, D-74 F14) is not met in the list. `Day` in `src/v2/money/pieces.tsx` calls `formatDate(iso)` without the era, so expense dates stay พ.ศ. when the switch is set to ค.ศ. Raised to the lead; not fixed here.
+- ~~The AC line stays unticked~~ (fixed since, see below): its date half ("วันที่แสดง พ.ศ. แตะสลับได้", D-65; app-wide era switch in device settings, D-74 F14) is not met in the list. `Day` in `src/v2/money/pieces.tsx` calls `formatDate(iso)` without the era, so expense dates stay พ.ศ. when the switch is set to ค.ศ. Raised to the lead; not fixed here.
+- 2026-12-02, dev team 10 (`chore/e11-s01-era-display`): AC "แสดงผล" ticked. The date half was done in #303 (`3aad367`: every v2 money date passes the device era). Checked the farm pages too: `thaiDayInput` (`src/core/master.ts`) keeps a d/m/พ.ศ. string in state only and is never shown; the area date (สวน), the share start (ส่วนแบ่ง) and the plan start (จุดชั่ง) show through DateField → `formatDate(value, era)`, and `parseThaiDay(thaiDayInput(iso))` gives the same day back. Lead 10 chose not to change it (YAGNI). Guard test `src/__tests__/v2-farm-dates-era.test.tsx` (3 pages in ค.ศ.): passes on dev, fails on all 3 when DateField is forced to พ.ศ. The e2e "expense dates follow the device era" seeds the payer as เงินสวน, so its picture no longer reads "ผู้จ่าย:" with nothing after it.
 
 ## Code review
 
