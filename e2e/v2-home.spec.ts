@@ -456,3 +456,106 @@ test.describe('E01-S29 วิธีใช้', () => {
     });
   });
 });
+
+/**
+ * E03-S09 home cover scene — the script tests left by the M1 sweep (owner rule 2026-11-30: test by script).
+ * The clock is pinned in Bangkok, so the picture's hour is known; the hour is read from where the sun is drawn.
+ */
+test.describe('E03-S09 · the home cover scene', () => {
+  test.use({ timezoneId: 'Asia/Bangkok' });
+
+  const cover = (page: Page) => page.getByTestId('home-cover').filter({ visible: true });
+  /** Where the sun is drawn (x in the scene), or null when it is under the horizon (night). */
+  const sunX = async (page: Page) => {
+    const sun = page.locator('[data-testid="cover-sun"]');
+    return (await sun.count()) ? Number(await sun.first().getAttribute('cx')) : null;
+  };
+  const scrollTop = (page: Page) => page.getByTestId('v2-home').evaluate((el) => el.scrollTop);
+
+  /** A finger on the cover's middle, moved by (dx, dy) in 10 steps — real touch events, as on a phone. */
+  async function swipe(page: Page, dx: number, dy: number) {
+    const cdp = await page.context().newCDPSession(page);
+    const b = (await cover(page).boundingBox())!;
+    const [x0, y0] = [b.x + b.width / 2, b.y + b.height / 2];
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await send('touchStart', x0, y0);
+    for (let i = 1; i <= 10; i++) {
+      await send('touchMove', x0 + (dx * i) / 10, y0 + (dy * i) / 10);
+      await page.waitForTimeout(16);
+    }
+    await send('touchEnd', x0 + dx, y0 + dy);
+    await page.waitForTimeout(400);
+    await cdp.detach();
+  }
+
+  // CS-3: a short screen, so the home has something to scroll.
+  test('CS-3: an up/down swipe on the cover scrolls the page; a sideways one moves the time, not the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 520 });
+    await page.clock.install({ time: new Date('2026-12-02T12:00:00+07:00') });
+    await page.goto('/v2');
+    await expect(cover(page)).toBeVisible();
+    const noon = (await sunX(page))!;
+    expect(noon).toBeGreaterThan(0);
+
+    // Sideways first, on a still page. 40 px ≈ 2.7 h earlier: the sun still up, further left (120 px would reach
+    // the night, no sun drawn).
+    await swipe(page, -40, 0);
+    expect(await scrollTop(page), 'a sideways drag does not scroll the page').toBe(0);
+    const earlier = (await sunX(page))!;
+    expect(earlier, 'the sun follows the finger to the left').toBeLessThan(noon - 20);
+
+    await swipe(page, 0, -200);
+    expect(await scrollTop(page), 'the page scrolled under an upward swipe on the cover').toBeGreaterThan(100);
+    expect(await sunX(page), 'an up/down swipe leaves the time alone').toBe(earlier);
+    await evidence(page, `${SHOTS}/cover-scene/cs3-after-sideways.png`);
+  });
+
+  // CS-8: text S, M, L at 390×844, at the six times the story drew; nothing cut, nothing past the edge, no text on the picture.
+  const TIMES = [['1-morning', '07:00'], ['2-late-morning', '10:00'], ['3-noon', '12:00'], ['4-afternoon', '15:00'], ['5-evening', '17:30'], ['6-night', '20:00']] as const;
+  for (const size of ['s', 'm', 'l'] as const) {
+    test(`CS-8: text ${size.toUpperCase()} at 390×844, six times of day — nothing cut, nothing over the picture`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.addInitScript((s) => localStorage.setItem('mon-farm:text-size', s), size);
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      const suns: (number | null)[] = [];
+      const sunY: number[] = [];
+      for (const [name, hhmm] of TIMES) {
+        await page.clock.install({ time: new Date(`2026-12-02T${hhmm}:00+07:00`) });
+        await page.goto('/v2');
+        await expect(cover(page)).toBeVisible();
+        await expect(page.getByTestId('home-cover-classic')).toHaveCount(0);
+        suns.push(await sunX(page));
+        sunY.push(Number(await page.locator('[data-testid="cover-sun"]').first().getAttribute('cy')));
+        const box = (await cover(page).boundingBox())!;
+        expect(box.height, `${name}: 148 tall`).toBe(148);
+        expect(box.x >= 0 && box.x + box.width <= 390, `${name}: inside the screen`).toBe(true);
+        expect(await textFit(page), `${name} at ${size}`).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways scroll`).toBe(true);
+        // Any element with its own text whose box overlaps the picture.
+        const over = await page.evaluate(() => {
+          const c = [...document.querySelectorAll('[data-testid="home-cover"]')].find((e) => (e as HTMLElement).offsetParent) as HTMLElement;
+          const r = c.getBoundingClientRect();
+          return [...document.querySelectorAll<HTMLElement>('body *')]
+            .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
+            .filter((e) => {
+              const b = e.getBoundingClientRect();
+              return b.width > 0 && b.height > 0 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+            })
+            .map((e) => (e.textContent ?? '').trim().slice(0, 24));
+        });
+        expect(over, `${name} at ${size}: no text on the picture`).toEqual([]);
+        if (size === 'm') await evidence(page, `${SHOTS}/cover-scene/cs8-${name}.png`);
+      }
+      await evidence(page, `${SHOTS}/cover-scene/cs8-text-${size}-night.png`);
+      // The picture really followed each pinned time: the sun moves left to right through the day, and at 20:00 it
+      // is lower than at any daytime hour (set; the night sky shows the moon).
+      const day = suns.slice(0, 5) as number[];
+      expect(day.every((x, i) => typeof x === 'number' && (i === 0 || x > day[i - 1])), `sun x by time: ${JSON.stringify(suns)}`).toBe(true);
+      expect(Math.max(...sunY.slice(0, 5)), `sun y by time: ${JSON.stringify(sunY)}`).toBeLessThan(sunY[5]);
+      expect(errors).toEqual([]);
+    });
+  }
+});
