@@ -59,6 +59,28 @@ async function addExpense(page: Page, o: { amount?: string; date: string; stage?
 }
 
 /** Taps digits on a NumberPad field: opens its sheet, presses the keys (testID `<field>-pad-key-<k>`). */
+/**
+ * E11-S04 SAL-5: content height ÷ scroll-area height, the largest on the page (or inside one sheet). A sheet's
+ * scroll area grows with its content up to the sheet's height cap, so there it is measured at that cap: the
+ * content over the room the sheet could give it. Fails when no scroll area is found, so nothing passes unmeasured.
+ */
+async function fitRatio(page: Page, sheet?: string): Promise<number> {
+  const ratios = await page.evaluate((sid) => {
+    const root: ParentNode = sid ? (document.querySelector(`[data-testid="${sid}-panel"]`) as HTMLElement | null) ?? document.createElement('div') : document;
+    const areas = [...root.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
+    return areas.map((el) => {
+      const content = (el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight;
+      if (!sid) return content / el.clientHeight;
+      const panel = root as HTMLElement;
+      const max = getComputedStyle(panel).maxHeight;
+      const cap = max.endsWith('%') ? (parseFloat(max) / 100) * (panel.parentElement?.clientHeight ?? innerHeight) : parseFloat(max) || innerHeight;
+      return content / (cap - (panel.offsetHeight - el.clientHeight));
+    });
+  }, sheet);
+  expect(ratios.length, 'a scroll area to measure').toBeGreaterThan(0);
+  return Math.max(...ratios);
+}
+
 async function typeOnPad(page: Page, field: string, digits: string) {
   await page.getByTestId(field).click();
   await expect(page.getByTestId(`${field}-pad`)).toBeVisible();
@@ -888,6 +910,8 @@ test('E11-S04 SAL-2: tap a salary month → pay sheet → จ่ายแล้�
   const sheet = page.getByTestId('salary-pay-sheet');
   await expect(sheet).toContainText('อาจารย์สมหวัง');
   await expect(page.getByTestId('salary-pay')).toContainText('จ่ายแล้ว ฿ 15,000');
+  // SAL-5: the pay sheet fits with room to spare (≤ 0.9: CI fonts differ, lead-handover §4).
+  expect(await fitRatio(page, 'salary-pay-sheet')).toBeLessThanOrEqual(0.9);
   expect(await textFit(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-pay-sheet.png');
   await page.getByTestId('salary-pay').click();
@@ -986,6 +1010,8 @@ test('E11-S04 salary typed for one manager skips only their month (offline)', as
   await expect(page.getByTestId('salary-entry-worker-farm')).toHaveCount(0);
   await page.getByTestId('salary-entry-worker-p-kamon').click();
   await expect(page.getByTestId('salary-entry-worker-p-kamon')).toHaveAttribute('aria-selected', 'true');
+  // SAL-5: the salary expense form fits one screen with room to spare.
+  expect(await fitRatio(page)).toBeLessThanOrEqual(0.9);
   expect(await textFit(page)).toEqual([]);
   expect(await tileSpill(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-entry.png');
@@ -1025,6 +1051,8 @@ test('E11-S04 SAL-4: change the salary from next month; this month stays (offlin
   await expect(page.getByText(/^เดือนละ ตั้งแต่ /)).toBeVisible();
   await typeOnPad(page, 'salary-change-amount', '18000');
   await page.getByTestId('salary-change-amount-done').click();
+  // SAL-5: the change view fits the sheet with room to spare.
+  expect(await fitRatio(page, 'salary-pay-sheet')).toBeLessThanOrEqual(0.9);
   expect(await textFit(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-change.png');
   await page.getByTestId('salary-change-save').click();

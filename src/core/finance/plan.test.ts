@@ -64,6 +64,16 @@ describe('E11-S04 manager salary', () => {
     ]);
   });
 
+  it('paid from เงินสวน: a paid month is a farm cost, never money the farm owes back (SAL-3, owner E11-q-salary-payer ก)', () => {
+    const s = ev('salary-f', { t: 'salary_set', rule: { recipient: SOMWANG, payer: FARM, amountSatang: 1_500_000, startMonth: '2026-09', dueDay: 1 } });
+    const paid = ev('salary-f:2026-09', { t: 'salary_paid', month: '2026-09', amountSatang: 1_500_000, date: '2026-09-01' });
+    const repair = expense('x1', { payer: SOMWANG, amountSatang: 40000 });
+    const st = projectFinance([s, paid, repair], undefined, '2026-09');
+    expect(st.expenses.find((x) => x.id === 'salary-f:2026-09')?.stage).toBe('actual');
+    // Only the repair the manager paid for is owed back; the salary month adds nothing.
+    expect(st.reimbursements.map((r) => [r.to.id, r.expenseId])).toEqual([['p-somwang', 'x1']]);
+  });
+
   it('tapping paid on two devices counts once', () => {
     const s = salary();
     const a = ev('salary-1:2026-09', { t: 'salary_paid', month: '2026-09', amountSatang: 1_500_000, date: '2026-09-28' }, null, 'dev-a');
