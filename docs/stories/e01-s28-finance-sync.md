@@ -101,6 +101,7 @@ story นี้ย้ายข้อมูลเงินเข้า `EventStor
 - [ ] **S28-AC15 (รอบสาม — โหลดหน้าใหม่หลัง deploy)** (`answers/s28-reload-after-deploy` 2026-11-29T13:08:25Z "ก · โหลดใหม่ทุกแท็บอีกครั้ง แล้วยืนยัน (แนะนำ) … Better than you can force a reload by showing badge to update by reload the page") หลังรอบสาม deploy dev เจ้าของโหลดหน้าใหม่ทุกแท็บทุกเครื่องตอนออนไลน์
   แล้วยืนยันด้วยคำของตัวเองตอนสั่ง merge/หลัง deploy · ความคิดเจ้าของเรื่อง "badge ให้โหลดหน้าใหม่" และปุ่มโหลดหน้าใหม่ = งานถัดไป (`answers/s28-reload-button` 2026-11-29T13:08:43Z "ก · ทำเป็นงานถัดไป (แนะนำ)") ร่าง story + mockup ก่อน ไม่อยู่ในรอบนี้ (= E01-S31 บน `docs/e01-s31-reload-badge`)
 - [x] **S28-AC13** อยู่ใน free tier: ไม่มีบริการใหม่ ไม่มี listener สดเพิ่ม (pull ตาม trigger เดิม); บันทึกปริมาณ read/write ต่อวันโดยประมาณใน Dev notes
+  **superseded by owner answer `E01-q-live-update`** (ส่วน "ไม่มี listener สดเพิ่ม") — `answers/E01-q-live-update` saved_at 2026-12-01T04:40:32.432Z คำต่อคำ: "ก · (แนะนำ) อัปเดตเองทันทีขณะเปิดแอปอยู่ และดึงใหม่ทุกครั้งที่สลับกลับมาที่แอป" (ข้อ AC นี้ไม่แก้คำ · งานอัปเดตสดยังไม่สร้าง)
 
 **หลักฐานรอบสอง (branch `feature/e01-s28-r2-finance-sync`):**
 
