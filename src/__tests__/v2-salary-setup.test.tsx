@@ -70,9 +70,11 @@ const press = async (id: string) => {
 };
 
 const THIS_MONTH = todayIso().slice(0, 7);
+/** `n` months before this one; a negative `n` is months ahead. */
 function monthsBack(n: number) {
   let [y, m] = THIS_MONTH.split('-').map(Number);
   for (let i = 0; i < n; i++) [y, m] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  for (let i = 0; i > n; i--) [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
   return `${y}-${String(m).padStart(2, '0')}`;
 }
 async function rules(): Promise<{ targetId: string; rule: SalaryRule }[]> {
@@ -168,6 +170,15 @@ describe('เงินเดือนผู้จัดการ — set once (S
     expect((await rules())[0].rule.startMonth).toBe(monthsBack(2));
   });
 
+  it('the month tiles run next month, this month, then eleven months back', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-month-row');
+    const ids = screen.getAllByTestId(/^salary-month-\d{4}-\d{2}$/).map((n) => n.props.testID.slice('salary-month-'.length));
+    expect(ids).toEqual([monthsBack(-1), ...Array.from({ length: 12 }, (_, i) => monthsBack(i))]);
+  });
+
   it('the saved rule makes this month a committed salary row', async () => {
     await mockPeople.create('อาจารย์สมหวัง', ['manager']);
     wrap(<SalaryScreen />);
@@ -212,6 +223,27 @@ describe('a one-off salary instead (lead 10, review of PR 310)', () => {
 });
 
 describe('the way in (lead 10)', () => {
+  it('editing an existing expense onto เงินเดือนผู้จัดการ stays on the form (only a new one goes to the salary page)', async () => {
+    await mockFinance.append({
+      id: 'x-seed-1',
+      groupId: 'group-1',
+      deviceSeq: 1,
+      ts: 1,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: 'x-fuel',
+      baseEventId: null,
+      payload: { t: 'expense_created', fields: { amountSatang: 64_000, date: todayIso(), stage: 'actual', categoryId: 'cat-fuel', propertyId: null, item: '', note: '', payer: { id: FARM_FUNDS, name: 'เงินสวน' } } },
+    });
+    mockParams.current = { id: 'x-fuel' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(mockRouter.replace).not.toHaveBeenCalledWith('/v2/salary');
+    expect(screen.getByTestId('expense-cat-cat-salary').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it('a new expense on เงินเดือนผู้จัดการ with no rule yet goes to the salary page', async () => {
     mockParams.current = { id: 'new' };
     wrap(<ExpenseFormScreen />);
