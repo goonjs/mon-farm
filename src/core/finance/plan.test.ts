@@ -107,6 +107,27 @@ describe('E11-S04 manager salary', () => {
     expect(st.expenses.find((x) => x.id === 'salary-e:2027-03')).toMatchObject({ date: '2027-03-31', stage: 'committed' });
   });
 
+  // Owner E11-q-salary-change-from ก: "ตั้งแต่เดือนของแถวที่แตะ และทุกเดือนหลังจากนั้น · เดือนที่จ่ายแล้วไม่เปลี่ยน"
+  it('a new amount from a middle month leaves the unpaid months before it alone (SAL-4)', () => {
+    const raise = ev('salary-1', { t: 'salary_amount_set', fromMonth: '2026-10', amountSatang: 1_800_000 });
+    const amounts = projectFinance([salary(), raise], undefined, '2026-11').expenses.filter((x) => x.id.startsWith('salary-1:')).map((x) => [x.id, x.amountSatang]);
+    expect(amounts).toEqual([
+      ['salary-1:2026-09', 1_500_000],
+      ['salary-1:2026-10', 1_800_000],
+      ['salary-1:2026-11', 1_800_000],
+      ['salary-1:2026-12', 1_800_000],
+    ]);
+  });
+
+  it('two phones changing the same month offline: every phone ends on the same amount, whatever order it got them in (SAL-4)', () => {
+    const s = salary();
+    const a = ev('salary-1', { t: 'salary_amount_set', fromMonth: '2026-10', amountSatang: 1_800_000 }, s.id, 'dev-a');
+    const b = ev('salary-1', { t: 'salary_amount_set', fromMonth: '2026-10', amountSatang: 1_700_000 }, s.id, 'dev-b');
+    const at = (events: FinanceEvent[]) => projectFinance(events, undefined, '2026-10').expenses.find((x) => x.id === 'salary-1:2026-10')?.amountSatang;
+    expect(at([s, a, b])).toBe(at([s, b, a]));
+    expect(at([b, s, a])).toBe(at([s, a, b]));
+  });
+
   it('without an as-of month no salary months are made', () => {
     expect(projectFinance([salary()]).expenses).toEqual([]);
   });

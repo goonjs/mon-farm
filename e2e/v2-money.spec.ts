@@ -949,6 +949,45 @@ test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary r
 });
 
 /**
+ * E11-S04 SAL-4 (owner E11-q-salary-change-from ก · mockup pB3 draws the link; the edit view is lead 10's pick):
+ * an unpaid month's sheet changes the salary from that month on; this month keeps its amount. Offline.
+ */
+test('E11-S04 SAL-4: change the salary from next month; this month stays (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const month = new Date().toISOString().slice(0, 7);
+  const [y, m] = month.split('-').map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  const rule: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000054a1',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'salary-e2e4',
+    baseEventId: null,
+    payload: { t: 'salary_set', rule: { recipient: { id: 'p-somwang', name: 'อาจารย์สมหวัง' }, payer: { id: 'farm', name: 'เงินสวน' }, amountSatang: 1_500_000, startMonth: month, dueDay: 1 } },
+  };
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), [rule]);
+  await page.goto('/v2/expenses');
+  await context.setOffline(true);
+  await page.getByTestId(`expense-salary-e2e4:${next}`).click();
+  await expect(page.getByTestId('salary-change')).toContainText('เปลี่ยนเงินเดือนตั้งแต่เดือนนี้');
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-pay-sheet-change-link.png');
+  await page.getByTestId('salary-change').click();
+  await expect(page.getByText(/^เดือนละ ตั้งแต่ /)).toBeVisible();
+  await typeOnPad(page, 'salary-change-amount', '18000');
+  await page.getByTestId('salary-change-amount-done').click();
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-change.png');
+  await page.getByTestId('salary-change-save').click();
+  await expect(page.getByTestId('salary-pay-sheet')).toHaveCount(0);
+  await expect(page.getByTestId(`expense-salary-e2e4:${next}`)).toContainText('18,000');
+  await expect(page.getByTestId(`expense-salary-e2e4:${month}`)).toContainText('15,000');
+});
+
+/**
  * E11-S05 AID-1 / AID-5 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC1): the worker aid section offers
  * workers and tappers only (never เงินสวน), plain pick-one tiles, no loan choice; it saves offline.
  */
