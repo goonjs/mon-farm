@@ -74,6 +74,7 @@ Weight: 2 (1 เดิม + 1 จาก E05-S03 ที่ไปหลัง 1.0 
 - [ ] Sandbox run:
 - [ ] Screenshots (UI) — golden path:
 - [ ] Screenshots (UI) — edge cases:
+- [ ] UP-1 ม็อกอัพ (2026-12-02, dev team 13, ยังไม่มีโค้ด รอเจ้าของดู): `docs/ux/mockups/e05-up1-unpay-confirm.html` U1–U5 (ติ๊กแล้ว · หน้ายืนยันยอดเท่าเดิม · ยอดลดหลังแก้การขาย · มีคืนหนี้คู่กัน A20 · หลังยกเลิก) · `check:mockup` ok · PNG + หน้าจริงก่อนทำ (dev 27e3194, 390×844: แตะแถวที่ติ๊กแล้วยกเลิกทันที) ใน `docs/ux/screenshots/e05-up1/` · การจัดหน้าและคำเป็นทีมเลือก
 
 ## Dev notes
 
