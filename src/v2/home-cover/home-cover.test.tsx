@@ -119,6 +119,24 @@ describe('HomeCover', () => {
     expect(flowOffset()).toBe(b);
   });
 
+  it('moves about 10 times a second, and only the water and clouds: the sun and the time stay put (CS-5)', async () => {
+    await mount();
+    const sun = () => screen.getByTestId('cover-sun').props.cx as number;
+    const [sunAt, timeAt] = [sun(), shown()];
+    // One second in 10 ms steps: count how often the water moves.
+    let moves = 0;
+    let last = flowOffset();
+    for (let i = 0; i < 100; i++) {
+      await tick(10);
+      if (flowOffset() !== last) moves += 1;
+      last = flowOffset();
+    }
+    expect(moves).toBeGreaterThanOrEqual(9);
+    expect(moves).toBeLessThanOrEqual(11);
+    expect(sun()).toBe(sunAt);
+    expect(shown()).toBe(timeAt);
+  });
+
   it('keeps water and clouds still with reduce motion on (CS-5)', async () => {
     await mount(true);
     const a = flowOffset();
