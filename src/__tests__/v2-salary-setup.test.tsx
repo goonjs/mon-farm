@@ -6,6 +6,7 @@ import { todayIso } from '../core/finance/money';
 import { FARM_FUNDS, type FinanceEvent, type SalaryRule } from '../core/finance/types';
 import { financeStore as mockFinance } from '../store/finance';
 import { peopleStore as mockPeople } from '../store/people';
+import { TextLink } from '../ui';
 import { wrap } from '../test/render';
 import { ExpenseFormScreen } from '../v2/money/expense-form-screen';
 import { SalaryScreen } from '../v2/money/salary-screen';
@@ -174,6 +175,39 @@ describe('เงินเดือนผู้จัดการ — set once (S
     await press('salary-save');
     const st = projectFinance(await mockFinance.load(), undefined, THIS_MONTH);
     expect(st.expenses.find((x) => x.date.startsWith(THIS_MONTH))).toMatchObject({ stage: 'committed', amountSatang: 1_500_000, categoryId: 'cat-salary' });
+  });
+});
+
+describe('a one-off salary instead (lead 10, review of PR 310)', () => {
+  it('the underlined link opens a plain expense on เงินเดือนผู้จัดการ', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-once')).toHaveTextContent(/ลงเป็นรายการเดียว ไม่ตั้งประจำ/);
+    // An underlined text link (owner rule 11: no round outlined word button).
+    expect(screen.UNSAFE_getAllByType(TextLink).some((l) => l.props.testID === 'salary-once')).toBe(true);
+    await press('salary-once');
+    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/v2/expense/[id]', params: { id: 'new', category: 'cat-salary' } });
+    expect(await rules()).toEqual([]);
+  });
+
+  it('that form starts on เงินเดือนผู้จัดการ, stays on the form and saves a plain expense', async () => {
+    mockParams.current = { id: 'new', category: 'cat-salary' };
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    expect(screen.getByTestId('expense-cat-cat-salary').props.accessibilityState).toMatchObject({ selected: true });
+    // Unpicked and picked again from อื่น ๆ, it still does not send them back to the salary page.
+    await press('expense-cat-cat-salary');
+    await press('expense-cat-more');
+    await press('expense-catall-cat-salary');
+    expect(mockRouter.replace).not.toHaveBeenCalledWith('/v2/salary');
+    fireEvent.press(screen.getByTestId('expense-amount'));
+    for (const k of '15000') fireEvent.press(screen.getByTestId(`expense-amount-pad-key-${k}`));
+    fireEvent.press(screen.getByTestId(screen.queryByTestId('expense-amount-done') ? 'expense-amount-done' : 'expense-amount-pad-key-done'));
+    await press('expense-save');
+    const st = projectFinance(await mockFinance.load(), undefined, THIS_MONTH);
+    expect(st.expenses).toEqual([expect.objectContaining({ categoryId: 'cat-salary', amountSatang: 1_500_000 })]);
+    expect(await rules()).toEqual([]);
   });
 });
 

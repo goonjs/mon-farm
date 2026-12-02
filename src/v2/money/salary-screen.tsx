@@ -23,7 +23,7 @@ import type { MessageId } from '../../i18n/messages';
 import { newId } from '../../lib/id';
 import { useSyncStatus } from '../../sync/use-sync-status';
 import { useTheme } from '../../theme';
-import { AppText, BottomSheet, Card, Check, ChevronRight, ChoiceTile, ChoiceTiles, CTA, FarmMateArt, type FarmMateArtId, MoneyField, PinnedActions, ScreenHeader, TileGrid } from '../../ui';
+import { AppText, BottomSheet, Card, Check, ChevronRight, ChoiceTile, ChoiceTiles, CTA, FarmMateArt, type FarmMateArtId, MoneyField, PinnedActions, ScreenHeader, TextLink, TileGrid } from '../../ui';
 import { FieldLabel } from '../../ui/form';
 import { useMaster } from '../farm/pieces';
 import { PayerPage } from './payer-page';
@@ -34,6 +34,7 @@ const DAYS: readonly Day[] = ['1', '15', 'eom'];
 const DEFAULT_SATANG = 1_500_000;
 const LIST = '/v2/expenses' as Href;
 const ROW_ART = 28;
+const SALARY = 'cat-salary';
 
 /** "2026-12" → the month before / after. */
 function shift(month: string, by: number): string {
@@ -137,6 +138,10 @@ export function SalaryScreen() {
           <Row testID="salary-month-row" art="farmwork.calendar" label={msg('salary.start')} value={longMonth(startMonth)} onPress={() => setMonthSheet(true)} />
           <Row testID="salary-payer-row" art="finance.expense" label={msg('salary.payer')} value={payer.name} onPress={() => setPage('payer')} divided />
         </Card>
+        {/* Lead 10 (review of PR 310): a salary can still be typed once as a plain expense. */}
+        <TextLink testID="salary-once" onPress={() => router.replace({ pathname: '/v2/expense/[id]', params: { id: 'new', category: SALARY } })}>
+          {msg('salary.once')}
+        </TextLink>
       </ScrollView>
       <PinnedActions testID="salary-actions">
         <CTA testID="salary-save" icon={(c) => <Check color={c} />} disabled={!canSave || inFlight.busy} onPress={() => void inFlight.run(save)}>

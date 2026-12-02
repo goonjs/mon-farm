@@ -101,7 +101,10 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
   const [unknownWanted, setUnknown] = useState(existing ? existing.amountSatang === null : false);
   const [date, setDate] = useState(existing?.date ?? todayIso());
   const [stage, setStage] = useState<Stage>(existing?.stage ?? 'actual');
-  const [categoryId, setCategoryId] = useState<string | null>(existing?.categoryId ?? null);
+  // From the salary page's "ลงเป็นรายการเดียว" link: a plain expense on that category, never sent back there (lead 10).
+  const { category: startCategory } = useLocalSearchParams<{ category?: string }>();
+  const oneOffSalary = !existing && startCategory === SALARY;
+  const [categoryId, setCategoryId] = useState<string | null>(existing?.categoryId ?? (oneOffSalary ? SALARY : null));
   const [propertyId, setPropertyId] = useState<string | null>(existing?.propertyId ?? null);
   const [payer, setPayer] = useState<Payer | null>(initialPayer);
   const [item, setItem] = useState(existing?.item ?? '');
@@ -244,7 +247,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
       return;
     }
     // E11-S04 SAL-1 (lead 10): the manager's salary is set once on its own page, while no rule exists yet.
-    if (id === SALARY && !existing && !(fin.events ?? []).some((e) => e.payload.t === 'salary_set')) {
+    if (id === SALARY && !existing && !oneOffSalary && !(fin.events ?? []).some((e) => e.payload.t === 'salary_set')) {
       router.replace('/v2/salary');
       return;
     }

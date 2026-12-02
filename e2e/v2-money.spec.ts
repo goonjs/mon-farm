@@ -921,11 +921,15 @@ test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary r
   await expect(page.getByTestId('salary-day-eom')).toHaveAttribute('aria-selected', 'true');
   // SAL-5: one phone screen with room to spare (CI fonts differ: ≤ 0.9, lead-handover §4), nothing cut off.
   // Content height over the scroll area's height: scrollHeight alone never drops below 1.
-  const ratio = await page.evaluate(() => {
+  const ratios = await page.evaluate(() => {
     const s = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
-    return Math.max(...s.map((el) => (el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight).map((h, i) => h / s[i].clientHeight));
+    return s.map((el) => ((el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight) / el.clientHeight);
   });
-  expect(ratio).toBeLessThanOrEqual(0.9);
+  // No scroll area found means nothing was measured: fail rather than pass on Math.max() = -Infinity (review of PR 310).
+  expect(ratios.length).toBeGreaterThan(0);
+  expect(Math.max(...ratios)).toBeLessThanOrEqual(0.9);
+  // Lead 10: a salary can still be typed once as a plain expense — an underlined link, not a button.
+  await expect(page.getByTestId('salary-once')).toContainText('ลงเป็นรายการเดียว ไม่ตั้งประจำ');
   expect(await textFit(page)).toEqual([]);
   expect(await tileSpill(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-setup.png');
