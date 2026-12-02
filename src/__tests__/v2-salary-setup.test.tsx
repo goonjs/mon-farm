@@ -414,14 +414,28 @@ describe('the setup page warns which months are skipped', () => {
     expect(screen.getByTestId('salary-skip')).toHaveTextContent(/^ข้าม .* · ลงเงินเดือนไว้แล้ว$/);
   });
 
-  it('two months or more: a count with the first and last month, even with a gap between them', async () => {
+  // Fixed months so both branches run in any month (review of PR 313): one year written once, two years written twice.
+  it('two months or more in one year: a count, the first month and the last with its year, even with a gap', async () => {
     const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
-    await typed(THIS_MONTH, { id: somwang.id, name: 'อาจารย์สมหวัง' });
-    await typed(monthsBack(-2), { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    const y = THIS_MONTH.slice(0, 4);
+    await typed(`${y}-01`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(`${y}-03`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
     wrap(<SalaryScreen />);
     await flush();
-    const last = monthsBack(-2);
-    const range = be(THIS_MONTH) === be(last) ? `${shortMonth(THIS_MONTH)} – ${shortMonth(last)} ${be(last)}` : `${shortMonth(THIS_MONTH)} ${be(THIS_MONTH)} – ${shortMonth(last)} ${be(last)}`;
-    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (${range})`);
+    if (THIS_MONTH !== `${y}-01`) {
+      await press('salary-month-row');
+      await press(`salary-month-${y}-01`);
+    }
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (ม.ค. – มี.ค. ${Number(y) + 543})`);
+  });
+
+  it('two months or more across years: both ends carry their year', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const y = Number(THIS_MONTH.slice(0, 4));
+    await typed(`${y}-12`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(`${y + 1}-01`, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (ธ.ค. ${y + 543} – ม.ค. ${y + 544})`);
   });
 });
