@@ -163,13 +163,20 @@ export class MasterStore implements PeopleStore {
   }
 
   async addBuyer(name: string): Promise<Buyer> {
+    const trimmed = name.trim();
+    if (!trimmed) throw new InvalidInputError('A buyer needs a name.');
     const buyerId = uuidv7();
-    await this.write({ t: 'buyer_added', buyerId, name: name.trim() });
+    await this.write({ t: 'buyer_added', buyerId, name: trimmed });
     return (await this.state()).buyers.find((b) => b.id === buyerId)!;
   }
 
+  /** Refuses a blank name; writes nothing for a buyer never added or a name that did not change. */
   async renameBuyer(id: string, name: string): Promise<void> {
-    await this.write({ t: 'buyer_edited', buyerId: id, name: name.trim() });
+    const trimmed = name.trim();
+    if (!trimmed) throw new InvalidInputError('A buyer needs a name.');
+    const cur = (await this.state()).buyers.find((b) => b.id === id);
+    if (!cur || cur.name === trimmed) return;
+    await this.write({ t: 'buyer_edited', buyerId: id, name: trimmed });
   }
 
   /**
