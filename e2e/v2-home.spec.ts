@@ -400,6 +400,41 @@ test.describe('E01-S29 วิธีใช้', () => {
     }
   }
 
+  // TU-6 on the smallest phone, frame by frame: a topic's picture must never be drawn wider than its column, not
+  // even for the one frame before the column is measured. The check runs in a MutationObserver, as the picture is
+  // put on the page and before any layout callback, so a too-wide first draw is caught every time, not only when the
+  // TU-6 textFit above happens to land on that frame (that made TU-6 at 320 px fail now and then).
+  test('TU-6: at 320 px, an opened picture is never drawn past the screen, even before it is measured', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.addInitScript(() => localStorage.setItem('mon-farm:help-ask', 'ask'));
+    await page.goto('/v2/help');
+    await expect(helpOn(page)('help-topic-1')).toBeVisible();
+    for (let i = 1; i <= 5; i++) {
+      await page.evaluate((n) => {
+        const w = window as unknown as { widest: number; seen: boolean; watch?: MutationObserver };
+        w.widest = 0;
+        w.seen = false;
+        w.watch?.disconnect();
+        const check = () => {
+          const pic = [...document.querySelectorAll<HTMLElement>(`[data-testid="help-picture-${n}"]`)].find((e) => e.offsetParent);
+          if (!pic) return;
+          w.seen = true;
+          w.widest = Math.max(w.widest, pic.getBoundingClientRect().right);
+        };
+        w.watch = new MutationObserver(check);
+        w.watch.observe(document.body, { childList: true, subtree: true, attributes: true });
+      }, i);
+      await helpOn(page)(`help-topic-${i}`).click();
+      await expect(helpOn(page)(`help-picture-${i}`)).toBeVisible();
+      const { widest, seen } = await page.evaluate(() => {
+        const w = window as unknown as { widest: number; seen: boolean };
+        return { widest: w.widest, seen: w.seen };
+      });
+      expect(seen, `topic ${i}: the picture was watched`).toBe(true);
+      expect(widest, `topic ${i}: the picture's right edge at its widest`).toBeLessThanOrEqual(320);
+    }
+  });
+
   test.describe('help pictures from the real app (HELP_PICTURES=1)', () => {
     test.skip(process.env.HELP_PICTURES !== '1', 'writes assets/help/; run on purpose when the sale screens change');
     // 1.5× keeps the five pictures small in the app (about 75 kB each) and still sharp on a phone.

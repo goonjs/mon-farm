@@ -219,6 +219,8 @@ _Tests below are written to fail first (TDD), then implemented to green._
   - รูป 5 รูป = ภาพจาก build จริง 360×740 ที่ 1.5× (`assets/help/`, ~75 kB/รูป) ทำซ้ำได้ด้วย `HELP_PICTURES=1` ใน `e2e/v2-home.spec.ts` · ต้องถ่ายใหม่เมื่อหน้าขายเปลี่ยน
   - ต่างจาก mockup (ตั้งใจ): ข้อความหัวข้อ 2 แก้ตามปุ่มจริง (ปุ่มจริงเป็นแถบวิ่ง ไม่ใช่วง) · "☰ →" เป็น "เมนู →" เพราะ ☰ ไม่อยู่ในชุดอักษรที่ catalogue อนุญาต (`resolve.test.ts`) · ไอคอนแถว "วิธีใช้" ใช้ FarmMate `nav.help` ตามแถวอื่นในเมนูจริง · e2e อยู่ใน `v2-home.spec.ts` เพื่อไม่แตะ `playwright.config.ts` (critical)
 
+- 2026-12-02 ทีม dev 11 (`fix/e01-s29-help-320`, แก้ตาม AC TU-6 "ไม่มีอะไรถูกตัด/ล้นจอ"): **รูปหัวข้อล้นจอ 320 px ชั่วขณะ** — `HelpPicture` วาดรูปกว้าง `PICTURE_MAX` (280) ก่อน `onLayout` บอกความกว้างคอลัมน์ ที่ 320 px คอลัมน์เริ่ม x≈65 กว้าง 226 รูปจึงยื่นไปถึง x 345 หนึ่งเฟรมแล้วหดเป็น 226 · เทสต์ TU-6 ที่ 320 px จึงล้มบ้างไม่ล้มบ้าง (2–3 ใน 12) ตามจังหวะที่ `textFit` ไปตรงเฟรมนั้น · แก้: รูปไม่มีขนาด (0) จนวัดคอลัมน์ได้ ไม่วาดเกิน ไม่มีอะไรยื่น · เทสต์ใหม่ Playwright "TU-6: at 320 px, an opened picture is never drawn past the screen, even before it is measured" วัดใน MutationObserver ตอนรูปถูกใส่ลงหน้า (ก่อน layout) แดงทุกครั้งบนโค้ดเดิม (5/5 ได้ 345) เขียวหลังแก้ (10/10) · TU-6 ที่ 320 px หลังแก้ 30/30 · jest `v2-help.test.tsx` ไม่ต้องแก้
+
 ## Code review
 
 - Reviewer (separate agent/session): independent review subagent (ไม่ได้เขียน story นี้) — https://github.com/goonjs/mon-farm/pull/250#pullrequestreview-6091230087
