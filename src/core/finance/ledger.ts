@@ -265,7 +265,7 @@ export function projectFinance(
   asOfMonth?: string,
 ): FinanceState {
   const base = [...events, ...ownerShareEvents(events)];
-  const salary = asOfMonth ? salaryEvents(events, asOfMonth, new Set(takenMonths(foldExpenses(base)))) : [];
+  const salary = asOfMonth ? salaryEvents(events, asOfMonth, takenMonths(foldExpenses(base))) : [];
   const expenses = foldExpenses(salary.length ? [...base, ...salary] : base);
 
   const repayments: Repayment[] = [];
@@ -407,19 +407,33 @@ function foldExpenses(all: readonly FinanceEvent[]): Expense[] {
   return expenses;
 }
 
-/** Months ("YYYY-MM") that hold a salary-category expense the user entered — the salary rule skips them. */
-function takenMonths(expenses: readonly Expense[]): string[] {
-  const months = expenses.filter((x) => x.categoryId === 'cat-salary' && !x.deleted && !isDerivedExpense(x.id)).map((x) => x.date.slice(0, 7));
-  return [...new Set(months)].sort();
+/** Who a typed salary expense was for; an older one with no name stands for everyone (owner, E11-q-salary-entry-recipient ก). */
+const ANYONE = '*';
+
+/** "<worker id or *>|YYYY-MM" for each salary-category expense the user entered — the salary rule skips those months. */
+function takenMonths(expenses: readonly Expense[]): Set<string> {
+  return new Set(
+    expenses
+      .filter((x) => x.categoryId === 'cat-salary' && !x.deleted && !isDerivedExpense(x.id))
+      .map((x) => `${x.worker?.id ?? ANYONE}|${x.date.slice(0, 7)}`),
+  );
+}
+
+/** Taken for this person: a salary typed for them, or one with no name (it skips everyone). */
+function isTaken(taken: ReadonlySet<string>, workerId: string, month: string): boolean {
+  return taken.has(`${workerId}|${month}`) || taken.has(`${ANYONE}|${month}`);
 }
 
 /**
- * Months the salary rule skips because a salary expense was already entered
- * for them (owner, E11-q-salary-past-months 2026-12-01: warn and skip that
- * month) — for the setup page's warning.
+ * Months the salary rule skips for `recipientId` because a salary expense was
+ * already entered for them, or with no name (owner, E11-q-salary-past-months
+ * 2026-12-01: warn and skip that month; E11-q-salary-entry-recipient
+ * 2026-12-02: per person) — for the setup page's warning.
  */
-export function salaryMonthsTaken(events: readonly FinanceEvent[]): string[] {
-  return takenMonths(foldExpenses([...events, ...ownerShareEvents(events)]));
+export function salaryMonthsTaken(events: readonly FinanceEvent[], recipientId: string): string[] {
+  const taken = takenMonths(foldExpenses([...events, ...ownerShareEvents(events)]));
+  const months = [...taken].map((k) => k.slice(k.indexOf('|') + 1)).filter((m) => isTaken(taken, recipientId, m));
+  return [...new Set(months)].sort();
 }
 
 /** Records the app makes from another record — edited at their source, not in the expense form. */
@@ -442,7 +456,7 @@ export function salaryDueDate(rule: SalaryRule, month: string): string {
 
 /**
  * Manager salary (E11-S04): each month from the rule's start up to the month
- * after `asOfMonth`, except months in `taken`, is an expense — committed until marked paid, then actual
+ * after `asOfMonth`, except the recipient's months in `taken`, is an expense — committed until marked paid, then actual
  * at the amount paid. Made from the rule on every device, never stored, so
  * syncing two devices cannot duplicate a month; "paid" is one record per
  * month, so two taps count once.
@@ -467,7 +481,7 @@ function salaryEvents(events: readonly FinanceEvent[], asOfMonth: string, taken:
       const mark = marks.find((e) => e.id === head)?.payload;
       const paid = mark?.t === 'salary_paid' ? mark : null;
       // A month with a salary expense already entered is skipped — unless the rule's month was paid, which stays (money recorded is never hidden).
-      if (taken.has(m) && !paid) continue;
+      if (isTaken(taken, rule.recipient.id, m) && !paid) continue;
       const effective = raises.filter((r) => r.fromMonth <= m).at(-1)?.amountSatang ?? rule.amountSatang;
       out.push({
         ...create,
