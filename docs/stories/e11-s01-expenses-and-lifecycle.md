@@ -1,6 +1,6 @@
 # Story E11-S01: ค่าใช้จ่ายและวงจร Actual / Committed / Planned
 
-Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
+Status: Review (ค) ต้องเขียนเทสต์เพิ่ม: AC วงจร เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ (`stageCard` มีโค้ดแต่ไม่มีเทสต์) · ช่องใบเสร็จ/รูปย้ายไปหลัง V1 (เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)") · เดิม: Review (ค) ต้องเขียนโค้ดเพิ่ม: ช่องใบเสร็จ/รูป ในฟอร์มค่าใช้จ่าย (AC ฟิลด์แยก) ยังไม่มีใน `src/v2/money/expense-form-screen.tsx` บน dev f7b42ac; AC เกิดจริง/ผูกพัน/วางแผน = ทึบ/กรอบ/เส้นประ มีโค้ด `stageCard` แต่ยังไม่มีเทสต์ · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · หน้าเงิน v2 บน dev · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ทดสอบ 2 เครื่อง (sync เงินรอ E01-S28 รอบ 2 #253))
 Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · ลีด 10 2026-12-02)
 
 ## Context
@@ -19,6 +19,7 @@ Weight: 1.00 (0.53 + 0.47 จาก E11-S16 ที่ไปหลัง 1.0 · �
 ## Acceptance criteria
 
 - [ ] ค่าใช้จ่ายมีฟิลด์แยกกัน: รายการ, หมวด, สวน (ไม่บังคับ), จำนวนเงิน, วันที่, วงจร, หมายเหตุ, ใบเสร็จ/รูป — ไม่รวมเป็นฟิลด์เดียว (FIN-1)
+  **ส่วน "ใบเสร็จ/รูป" ย้ายไปหลัง V1** — เจ้าของตอบ `answers/E11-q-receipt-photo-v1` saved_at 2026-12-02T02:24:13.372Z คำต่อคำ: "ก · (แนะนำ) หลัง V1 · รุ่นแรกจดในหมายเหตุแทน · ทั้งรูปใบเสร็จ (E11-S01) และไฟล์สัญญา (E03-S02)" · V1: จดเรื่องใบเสร็จในช่องหมายเหตุแทน · ฟิลด์อื่นในข้อนี้ยังอยู่ใน V1 (ข้อ AC นี้ไม่ลบ)
 - [x] ฟอร์ม **บังคับแค่จำนวนเงิน + วันที่**; ฟิลด์อื่นว่างได้ (D-62) — ✓ `src/core/finance/ledger.ts` + ledger.test "form needs only amount + date; stage defaults to actual"; v2-expenses.test "saves with only the amount" on dev f7b42ac; #79
 - [x] วงจร 3 แบบ: เกิดจริง · ผูกพันแล้ว · วางแผน; **ค่าเริ่มต้น = เกิดจริง**; เลื่อนวงจรได้โดยเก็บประวัติ (FIN-2, SYNC-9, D-62) — ✓ ledger.test "form needs only amount + date; stage defaults to actual", "moving stage keeps history" on dev f7b42ac
 - [x] รายการ **วางแผน** ใส่จำนวนเงินเป็น **"ไม่ทราบ"** ได้ (ไม่นับเป็น 0 เงียบ ๆ); เลื่อนเป็น ผูกพันแล้ว/เกิดจริง ต้องใส่จำนวนเงิน (D-62, SYNC-12) — ✓ ledger.test "planned may have an unknown amount; committed/actual may not", "planned→actual with unknown amount is refused"; v2-expenses.test "refuses committed without an amount; planned may be unknown" on dev f7b42ac
