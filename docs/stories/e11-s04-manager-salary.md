@@ -30,7 +30,7 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
 - [x] **SAL-1** หน้า "เงินเดือนผู้จัดการ": จ่ายให้ใคร (คนบทบาทผู้จัดการ), เดือนละ (แป้นตัวเลขของแอป, ค่าเริ่มต้น 15,000), จ่ายทุกวันที่ (กระเบื้อง วันที่ 1 / วันที่ 15 / สิ้นเดือน), เริ่มเดือน (ค่าเริ่มต้น เดือนนี้), ใครจ่าย (ตัวเลือกเดิม) → บันทึกเป็น `salary_set` (pB1) — เทสต์: jest หน้าตั้งเงินเดือน (บันทึก `salary_set` ครบช่อง, ค่าเริ่มต้น 15,000 + เดือนนี้)
 - [ ] **SAL-2** ทุกเดือนตั้งแต่เดือนเริ่ม ถึงเดือนหน้า มีแถว "เงินเดือน {ชื่อ}" สถานะผูกพันแล้ว (กรอบเส้น) ในค่าใช้จ่ายทั้งหมด · แตะแถว → sheet "จ่ายแล้ว ฿ X" + วันที่จ่าย (ค่าเริ่มต้นวันนี้) → เกิดจริง (pB2, pB3) — เทสต์: vitest `ledger.test.ts` (เดือนจากกฎ เริ่มกลางปี ข้ามปี) + Playwright แตะแถว → จ่ายแล้ว พร้อมภาพจาก script
 - [ ] **SAL-3** เงินเดือนไม่ปนกับเงินที่ต้องคืนผู้จัดการ: ใครจ่าย = เงินสวน ไม่สร้างเงินที่ต้องคืน · ใครจ่าย = คน → ขึ้นหน้า ค้างใคร ตามกฎเดิม (FIN-3/FIN-4) — เทสต์: vitest: payer เงินสวน ไม่มีเงินที่ต้องคืน · payer คน → มี
-- [ ] **SAL-4** เปลี่ยนยอด "ตั้งแต่เดือนนี้" (`salary_amount_set`) ไม่แก้เดือนที่จ่ายแล้ว · ยกเลิก "จ่ายแล้ว" ได้ (`salary_unpaid`) — เทสต์: vitest: `salary_amount_set` ไม่แก้เดือนที่จ่ายแล้ว · `salary_unpaid` กลับเป็นผูกพันแล้ว · สองเครื่องกดจ่ายเดือนเดียวกัน → แถวเดียว
+- [x] **SAL-4** เปลี่ยนยอด "ตั้งแต่เดือนนี้" (`salary_amount_set`) ไม่แก้เดือนที่จ่ายแล้ว · ยกเลิก "จ่ายแล้ว" ได้ (`salary_unpaid`) — เทสต์: vitest: `salary_amount_set` ไม่แก้เดือนที่จ่ายแล้ว · `salary_unpaid` กลับเป็นผูกพันแล้ว · สองเครื่องกดจ่ายเดือนเดียวกัน → แถวเดียว
 - [ ] **SAL-5** ทุกหน้าในสตอรี่นี้พอดี 1 จอที่ 390×844 · ไม่มีอะไรถูกตัด · ป้ายอยู่บรรทัดเหนือกระเบื้อง — เทสต์: Playwright วัด scrollHeight/innerHeight ≤ 1.0 ที่ 390×844 + ตรวจล้นด้านข้าง
 
 ข้อที่ยกไป E11-S08: แสดงในกระแสเงินสด (ข้อเดิม FIN-9) — ทำเมื่อมีหน้ากระแสเงินสด.
@@ -46,6 +46,8 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
 - `E11-q-salary-payer` 2026-11-30 ถาม · ตอบ 2026-12-01T13:30:11.342Z: "ก · (แนะนำ) ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย ตามร่าง ยอดค้างไม่พอกทุกเดือน"
   → เงินเดือนผู้จัดการที่เจ้าของจ่ายจากเงินตัวเอง ไม่ต้องคืน — ถือเป็นเงินสวนจ่าย (SAL-3 ทาง "ใครจ่าย = เงินสวน") · ยอด "ค้างใคร" ไม่พอกทุกเดือน
 
+- `E11-q-salary-change-from` 2026-12-02T01:35:31.655Z: "ก · (แนะนำ) ตั้งแต่เดือนของแถวที่แตะ และทุกเดือนหลังจากนั้น · เดือนที่จ่ายแล้วไม่เปลี่ยน"
+  → เปลี่ยนยอดเงินเดือนมีผลตั้งแต่เดือนของแถวที่แตะเป็นต้นไป · เดือนที่จ่ายแล้วคงยอดที่จ่าย
 - `E11-q-salary-due-eom` 2026-12-02T01:33:23.359Z (08:33 น.): "ก · (แนะนำ) มี "สิ้นเดือน" — ทำ PR เล็กแก้รูปแบบข้อมูล ให้คุณกด merge"
   → มีตัวเลือก "สิ้นเดือน" · PR เล็กแก้รูปแบบข้อมูล (critical: schema) เจ้าของกด merge เอง
 
@@ -87,6 +89,12 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S04 · `docs/ux/screenshots
   - Tests (jest, written first: the screen did not exist; the way-in and the recipient gate each fail when their code is taken out): `src/__tests__/v2-salary-setup.test.tsx` · Playwright `v2-money.spec.ts` "E11-S04 SAL-1" offline: the category opens the page, สิ้นเดือน, fits one 390×844 screen, nothing clipped, saved → this month's row dated on its last day.
 - PR due-eom: #308 merged by the owner 2026-12-02 (`de277ba`), after an independent review on `a106d3a`.
 - เงื่อนไขไปขั้นถัดไป (PR SAL-1): CI เขียว → ผู้รีวิวอิสระผ่านที่ head → merge ตามกฎ (ไม่ critical)
+
+- 2026-12-02, dev team 10 (`feature/e11-s04-salary-change`, owner answer `E11-q-salary-change-from` above): **SAL-4 เปลี่ยนเงินเดือนตั้งแต่เดือนนี้**. The pay sheet of an unpaid month has an underlined "เปลี่ยนเงินเดือนตั้งแต่เดือนนี้" (pB3). It turns the sheet into an edit view: "เดือนละ ตั้งแต่ <month>" on its own line, the app pad on that month's amount, "เดือนที่จ่ายแล้วไม่เปลี่ยน", ยกเลิก, and a pinned บันทึก (off while the amount is unchanged or 0). Saving writes the existing `salary_amount_set { fromMonth, amountSatang }` on the rule; no new event, no schema change. A paid month has no link (lead 10, as pB3).
+  - **การเลือกของลีด ไม่ใช่คำของเจ้าของ** (lead 10, 2026-12-02): หน้าแก้ยอด (ม็อกอัพ pB3 วาดแค่ลิงก์) ทำจากชิ้นส่วนเดิมใน sheet เดิม · แถวที่จ่ายแล้วไม่มีลิงก์
+  - Known drift from pB3: the link sits above the pinned pay button (the app pins sheet buttons at the bottom); the mockup draws it below.
+  - Tests: jest `v2-expenses.test.tsx` the link and edit view write `salary_amount_set` from the row's month (red first: no link); ยกเลิก writes nothing; a paid month has no link · vitest `plan.test.ts` a middle-month change leaves earlier unpaid months; two phones changing the same month end on the same amount in any order (both pass on the existing logic: guards) · Playwright "E11-S04 SAL-4" offline: next month 18,000, this month 15,000.
+  - Pictures: ก่อน `after/e11-s04-pay-sheet.png` (SAL-2, sheet without the link) · หลัง `after/e11-s04-pay-sheet-change-link.png`, `after/e11-s04-salary-change.png`.
 
 ## Code review
 
