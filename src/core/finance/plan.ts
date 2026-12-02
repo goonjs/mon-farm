@@ -12,7 +12,7 @@ import type { FinanceEvent, IncomeFields, LeaseFields, Payer, Trip } from './typ
 
 // ── E11-S05 ────────────────────────────────────────────────────────────────
 
-/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. Only aid already given (stage actual): planned or committed aid is not paid yet (review of #299, SYNC-12). */
+/** Special payments per worker within [from, to] (dates "YYYY-MM-DD"), biggest first. Only aid already given (stage actual): planned or committed aid is not paid yet (review of PR 299, SYNC-12). */
 export function aidByWorker(state: FinanceState, from: string, to: string): { worker: Payer; totalSatang: number; ids: string[] }[] {
   const by = new Map<string, { worker: Payer; totalSatang: number; ids: string[] }>();
   for (const x of state.expenses) {
