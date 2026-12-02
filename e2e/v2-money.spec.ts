@@ -918,12 +918,13 @@ test('E11-S04 SAL-1: set the salary once, month end; this month shows a salary r
   await expect(page.getByTestId('salary-amount')).toContainText('15,000');
   await page.getByTestId('salary-day-eom').click();
   await expect(page.getByTestId('salary-day-eom')).toHaveAttribute('aria-selected', 'true');
-  // SAL-5: one phone screen, nothing cut off.
+  // SAL-5: one phone screen with room to spare (CI fonts differ: ≤ 0.9, lead-handover §4), nothing cut off.
+  // Content height over the scroll area's height: scrollHeight alone never drops below 1.
   const ratio = await page.evaluate(() => {
     const s = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
-    return Math.max(document.documentElement.scrollHeight / innerHeight, ...s.map((el) => el.scrollHeight / el.clientHeight));
+    return Math.max(...s.map((el) => (el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight).map((h, i) => h / s[i].clientHeight));
   });
-  expect(ratio).toBeLessThanOrEqual(1);
+  expect(ratio).toBeLessThanOrEqual(0.9);
   expect(await textFit(page)).toEqual([]);
   expect(await tileSpill(page)).toEqual([]);
   await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-setup.png');
