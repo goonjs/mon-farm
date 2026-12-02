@@ -1,6 +1,6 @@
 # Story E11-S02: ผู้จ่ายจริงและเงินที่ต้องคืน
 
-Status: Review (ก) ต้องรีวิวอิสระ: AC ครบมีโค้ด+เทสต์บน dev f7b42ac แต่ยังไม่มีรีวิวอิสระที่ระบุ session และ commit (ค้น #79/#55 แล้ว) · หลังรีวิว ยังเหลือ test plan "สองเครื่องไม่เกิดเงินที่ต้องคืนซ้ำ" รอ sync เงิน #253 · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ยอดค้างไม่ซ้ำหลัง sync (รอ #253))
+Status: Review · ผ่านรีวิวอิสระ (ผู้รีวิว 2 session_01LA7pk6wz3D6FDc6svEdFFN, dev a113a21, 2026-12-02: AC ครบ ไม่มีข้อผิด, ขาดเทสต์ 2 ข้อ → เติมใน `chore/e11-s02-e03-s07-tests`) · Done เมื่อ #253 (สองเครื่อง) เสร็จ · เดิม: Review (ก) ต้องรีวิวอิสระ: AC ครบมีโค้ด+เทสต์บน dev f7b42ac แต่ยังไม่มีรีวิวอิสระที่ระบุ session และ commit (ค้น #79/#55 แล้ว) · หลังรีวิว ยังเหลือ test plan "สองเครื่องไม่เกิดเงินที่ต้องคืนซ้ำ" รอ sync เงิน #253 · เดิม: Review (สร้างใน #79 `89ad883` 2026-10-10 · AC agreed by owner 2026-10-03 · คัดแยก 2026-11-30 ขาด: รีวิวอิสระเทียบ AC, ติ๊ก AC, ยอดค้างไม่ซ้ำหลัง sync (รอ #253))
 Weight: 0.53
 
 ## Context
@@ -42,10 +42,10 @@ Weight: 0.53
 
 ## Test plan
 
-- [ ] Unit: ค่าใช้จ่าย → เงินที่ต้องคืน (เงินสวน = ไม่สร้าง, ผู้จ่ายแต่ละแบบ, ผูกพันแล้ว/วางแผน = ไม่สร้าง, เลื่อนเป็นเกิดจริง = สร้าง, เปลี่ยนผู้จ่าย, ลบค่าใช้จ่าย)
-- [ ] Unit: ผู้จ่ายเริ่มต้น = ครั้งก่อน
-- [ ] Unit: เงินยืมคนกรีดจากคนอื่น → ไม่มีเงินที่สวนต้องคืน (D-69)
-- [ ] Unit: ยอดการ์ด "รายการที่ต้องจ่าย" = คงเหลือที่ต้องคืน + ผูกพันแล้ว
+- [x] Unit: ค่าใช้จ่าย → เงินที่ต้องคืน (เงินสวน = ไม่สร้าง, ผู้จ่ายแต่ละแบบ, ผูกพันแล้ว/วางแผน = ไม่สร้าง, เลื่อนเป็นเกิดจริง = สร้าง, เปลี่ยนผู้จ่าย, ลบค่าใช้จ่าย)
+- [x] Unit: ผู้จ่ายเริ่มต้น = ครั้งก่อน
+- [x] Unit: เงินยืมคนกรีดจากคนอื่น → ไม่มีเงินที่สวนต้องคืน (D-69)
+- [x] Unit: ยอดการ์ด "รายการที่ต้องจ่าย" = คงเหลือที่ต้องคืน + ผูกพันแล้ว
 - [ ] Offline: บันทึกสองเครื่องแล้ว sync — ไม่เกิดเงินที่ต้องคืนซ้ำ
 
 ## คำถามเจ้าของ
@@ -63,6 +63,8 @@ Weight: 0.53
 ## Verification
 
 ## Dev notes
+
+- 2026-12-02, dev team 9 (`chore/e11-s02-e03-s07-tests`): the two tests the independent review found missing, in `src/__tests__/v2-expense-payer-owed.test.tsx`. (1) A new expense starts on the payer of this device's last expense, marked เหมือนครั้งก่อน; another phone's later expense does not count. (2) An item on the owed page opens `/v2/expense/[id]`. Mutations each fail a test: ignoring the last payer, dropping the per-device filter in `defaultPayer`, and removing the owed item's link. Test plan units 1–4 ticked as lead 10 asked after the review; the offline two-phone line waits on #253.
 
 ## Code review
 

@@ -1,6 +1,6 @@
 # Story E03-S07: ค่าตั้งต้นเข่ง และตั้งค่าวันขาย
 
-Status: Review (ทีม dev 8 ปิดสตอรี่ 2026-12-01 · รอรีวิวอิสระ + CI) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ตามหน้าที่ทำแล้วบน dev + คำตอบเจ้าของ 2026-10-03 ในไฟล์นี้ · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
+Status: Done (ผ่านรีวิวอิสระ ผู้รีวิว 2 session_01LA7pk6wz3D6FDc6svEdFFN บน dev a113a21 2026-12-02: AC ครบ ไม่มีข้อผิด · เทสต์ที่ขาด 2 ข้อเติมใน `chore/e11-s02-e03-s07-tests` · ลีด 10 สั่งตั้ง Done) · เดิม: Review (ทีม dev 8 ปิดสตอรี่ 2026-12-01 · รอรีวิวอิสระ + CI) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ตามหน้าที่ทำแล้วบน dev + คำตอบเจ้าของ 2026-10-03 ในไฟล์นี้ · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
 Weight: 1.34 (0.67 เดิม + 0.67 จาก E03-S04 ที่ย้ายไปหลัง 1.0 ตาม `answers/m3-scope` 2026-12-01 · กฎ Weight ข้อ 4 · ผู้รับ Weight: ลีดเลือก 2026-12-01 ไม่ใช่เจ้าของเลือก)
 
 ## Context
@@ -72,6 +72,9 @@ AC ข้างบนไม่ได้แก้ข้อความ แต่�
 - ไม่ได้ตรวจ: การขายที่เริ่มแล้วใช้ค่าเดิม (snapshot, หัวข้อ Offline / sync) ไม่อยู่ใน AC และไม่ได้ทดสอบในรอบนี้ · e2e ทั้งชุดไม่ได้รัน (รันเฉพาะข้อของสตอรี่นี้ ที่เหลือรอ CI)
 
 ## Dev notes
+
+- 2026-12-02, dev team 9 (`chore/e11-s02-e03-s07-tests`), the review gaps: (1) `src/core/sale-move.test.ts`: with nothing picked and no point yet, a new sale takes the group default pair (`builtin-60` set as default), not `pairs[0]`; fails if `pairForNewPoint` drops `isDefault` or `saleSettings` ignores `defaultPairId`. (2) `src/__tests__/v2-hold-device-time.test.tsx`: a hold counts after this device's own time (0.9 s: nothing at 0.7 s; 0.5 s: counts at 0.5 s); fails if `hold.tsx` uses a fixed 700 ms.
+- `dupWindowS` (ช่วงจับนับซ้ำ) is stored and editable but has no effect yet: nothing reads it until E04-S14 builds the duplicate-count check (SYNC-6).
 
 ## Code review
 
