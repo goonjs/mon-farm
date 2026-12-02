@@ -57,9 +57,11 @@ export function ExpenseFormScreen() {
   const existing = id && id !== 'new' ? fin.state?.expenses.find((x) => x.id === id) ?? null : null;
   const ready = fin.state !== null && (id === 'new' || existing !== null) && fin.deviceId !== null;
 
-  const header = () => (
+  // pC1 (E11-S05): worker aid names its category under the title.
+  const header = (subtitle?: string) => (
     <ScreenHeader
       title={msg(existing ? 'fin.form.titleEdit' : 'fin.form.titleNew')}
+      subtitle={subtitle}
       back={{ label: msg('v2.back'), onPress: leave, testID: 'expense-back' }}
       sync={sync}
     />
@@ -77,7 +79,7 @@ export function ExpenseFormScreen() {
   );
 }
 
-function Form({ existing, fin, header }: { existing: Expense | null; fin: ReturnType<typeof useFinance>; header: () => ReactNode }) {
+function Form({ existing, fin, header }: { existing: Expense | null; fin: ReturnType<typeof useFinance>; header: (subtitle?: string) => ReactNode }) {
   const t = useTheme();
   const msg = useT();
   const state = fin.state!;
@@ -315,7 +317,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
 
   return (
     <>
-      {header()}
+      {header(isAid ? state.categories.find((c) => c.id === categoryId)?.name : undefined)}
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md, paddingBottom: t.space.lg }}>
         {existing?.deleted ? (
           <Card style={{ backgroundColor: t.color.warnSunk }}>
