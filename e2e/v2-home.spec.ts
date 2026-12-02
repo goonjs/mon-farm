@@ -533,17 +533,18 @@ test.describe('E03-S09 · the home cover scene', () => {
     const noon = (await sunX(page))!;
     expect(noon).toBeGreaterThan(0);
 
-    // Sideways first, on a still page. 40 px ≈ 2.7 h earlier: the sun still up, further left (120 px would reach
-    // the night, no sun drawn).
-    await swipe(page, -40, 0);
+    // Sideways first, on a still page, and a little diagonal as a real thumb is (review of PR 328 N1): 40 px ≈ 2.7 h
+    // earlier, the sun still up and further left (120 px would reach the night, no sun drawn); 12 px of it upward.
+    await swipe(page, -40, -12);
     expect(await scrollTop(page), 'a sideways drag does not scroll the page').toBe(0);
     const earlier = (await sunX(page))!;
     expect(earlier, 'the sun follows the finger to the left').toBeLessThan(noon - 20);
+    // Taken right after the sideways swipe (review N4): the moved sun on a page that did not scroll.
+    await evidence(page, `${SHOTS}/cover-scene/cs3-after-sideways.png`);
 
     await swipe(page, 0, -200);
     expect(await scrollTop(page), 'the page scrolled under an upward swipe on the cover').toBeGreaterThan(100);
     expect(await sunX(page), 'an up/down swipe leaves the time alone').toBe(earlier);
-    await evidence(page, `${SHOTS}/cover-scene/cs3-after-sideways.png`);
   });
 
   // CS-8: text S, M, L at 390×844, at the six times the story drew; nothing cut, nothing past the edge, no text on the picture.

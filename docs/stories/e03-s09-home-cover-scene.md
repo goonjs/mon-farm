@@ -37,7 +37,7 @@ Weight: 0.67
   **ไม่ต้องวัดบน Android ก่อนปิดงาน — พฤติกรรม CS-5 ยังต้องมีหลักฐาน** (ตามรีวิว N1 ของ #314) — เจ้าของตอบ `answers/E03-q-cover-close` saved_at 2026-12-01T07:01:10.290Z คำต่อคำ: "ก · (แนะนำ) ปิดงานได้ ถ้าลองบน Android แล้วกระตุกหรือกินแบต ค่อยแจ้งเป็นงานแก้" (ข้อ AC นี้ไม่แก้คำ · CS-3 และ CS-8 ยังต้องทำ · CS-5 ส่วนพฤติกรรม (ขยับแค่น้ำกับเมฆ ~10 ครั้ง/วินาที หยุดเมื่อออกจากหน้า) ต้องมีเทสต์ script)
 - [x] **CS-6** ใช้ได้ออฟไลน์: ไม่มีรูปหรือฟอนต์จากเน็ต ทุกอย่างวาดในโค้ด
 - [x] **CS-7** ถ้าฉากเกิด JS error ภาพเดิม (ภาพปกแบบ View เดิม) แสดงแทน ส่วนอื่นของหน้าแรกใช้ได้ปกติ
-- [x] **CS-8** ตัวอักษรเล็ก/กลาง/ใหญ่ ที่ 390×844: ไม่มีอะไรถูกตัดหรือล้นด้านข้าง ภาพไม่มีตัวอักษรทับ — M1 sweep 2026-11-30: e2e `e2e/v2-text-size.spec.ts:268` เปิดหน้าแรก 390×844 ที่ L และยืนยัน `textFit` ว่าง (บน dev `f7b42ac`) · ที่ S/M (`:273`) ยืนยันแค่ปุ่ม ≥ 48 ส่วน `textFit` แค่พิมพ์ log · `textFit` ข้ามภาพวาด svg ("ภาพไม่มีตัวอักษรทับ" ยังไม่มีเทสต์) จึงยังไม่ติ๊ก
+- [x] **CS-8** ตัวอักษรเล็ก/กลาง/ใหญ่ ที่ 390×844: ไม่มีอะไรถูกตัดหรือล้นด้านข้าง ภาพไม่มีตัวอักษรทับ — M1 sweep 2026-11-30: e2e `e2e/v2-text-size.spec.ts:268` เปิดหน้าแรก 390×844 ที่ L และยืนยัน `textFit` ว่าง (บน dev `f7b42ac`) · ที่ S/M (`:273`) ยืนยันแค่ปุ่ม ≥ 48 ส่วน `textFit` แค่พิมพ์ log · `textFit` ข้ามภาพวาด svg ("ภาพไม่มีตัวอักษรทับ" ยังไม่มีเทสต์) จึงยังไม่ติ๊ก → ติ๊กแล้ว 2026-12-02 ดู Verification
 - [x] **CS-9** ผู้ใช้โปรแกรมอ่านจอได้ยินชื่อภาพ "ภาพปก: สวนยางริมลำธาร" และคำแนะนำ "แตะเพื่อเล่นภาพทั้งวัน"
   การสั่งเปิดใช้ (activate) สลับเล่น/หยุดเหมือนการแตะ
 
@@ -69,11 +69,13 @@ N/A — ไม่มีข้อมูลหรือเครือข่าย
   Existing e2e `v2-home`, `v2-text-size`, `v2-pending-repay`: 7 passed.
 - [x] Screenshots — golden path: `docs/ux/screenshots/ui-v2/home/cover-scene/cover-{1-morning..6-night}.png`, `home-morning.png`
 - [x] Screenshots — edge cases: `home-text-l.png` (largest text), `drag-left.png`, `play-7s.png`
-- [ ] Not measured: frame rate and battery on a real Android phone (no device here); vertical swipe on a real touch
-  screen (web emulation only checks the `pan-y` style)
+- [ ] Not measured: frame rate and battery on a real Android phone (no device here; not needed to close, owner `E03-q-cover-close`)
+  — the swipe part is now scripted: 2026-12-02 Playwright CS-3 sends real touch events (CDP `Input.dispatchTouchEvent`) on the
+  web build: a slightly diagonal sideways swipe moves the time and not the page, an up swipe scrolls the page (see below). Still
+  not tried on a real phone's touch screen.
 
 - [x] ปิดสตอรี่ 2026-12-02 (dev team 11, `chore/e03-s09-tests`), เทสต์ script บน web build 390×844 นาฬิกาตรึงเวลากรุงเทพ:
-  - **CS-3** Playwright `e2e/v2-home.spec.ts` "CS-3: an up/down swipe on the cover scrolls the page; a sideways one moves the time, not the page": นิ้วจริงผ่าน touch events (CDP `Input.dispatchTouchEvent`) จอ 390×520 ให้หน้ามีที่เลื่อน · ปัดซ้าย 40 px บนภาพ → ดวงอาทิตย์ไปทางซ้าย หน้าไม่เลื่อน · ปัดขึ้น 200 px บนภาพ → หน้าเลื่อน (> 100 px) เวลาไม่เปลี่ยน · แดงเมื่อเปลี่ยน `touch-action: pan-y` เป็น `none` และเมื่อการลากแนวนอนไม่ทำอะไร (ลองแล้วเอาออก) · รัน 40 รอบ 6 workers ผ่านทุกรอบ · ภาพ `cover-scene/cs3-after-sideways.png`
+  - **CS-3** Playwright `e2e/v2-home.spec.ts` "CS-3: an up/down swipe on the cover scrolls the page; a sideways one moves the time, not the page": นิ้วจริงผ่าน touch events (CDP `Input.dispatchTouchEvent`) จอ 390×520 ให้หน้ามีที่เลื่อน · ปัดซ้าย 40 px (เฉียงขึ้น 12 px แบบนิ้วจริง ตามรีวิว PR 328 N1) บนภาพ → ดวงอาทิตย์ไปทางซ้าย หน้าไม่เลื่อน · ปัดขึ้น 200 px บนภาพ → หน้าเลื่อน (> 100 px) เวลาไม่เปลี่ยน · แดงเมื่อเปลี่ยน `touch-action: pan-y` เป็น `none` และเมื่อการลากแนวนอนไม่ทำอะไร (ลองแล้วเอาออก) · รัน 40 รอบ 6 workers ผ่านทุกรอบ · ภาพ `cover-scene/cs3-after-sideways.png`
   - **CS-5** (พฤติกรรม ไม่วัดบน Android ตามคำเจ้าของ): jest `home-cover.test.tsx` "moves the water, and stops when the app goes to the background" (พับแอป), "stops moving when the home loses focus…" (ออกจากหน้าแรก), "keeps water and clouds still with reduce motion on" (ลดการเคลื่อนไหว) และใหม่ "moves about 10 times a second, and only the water and clouds: the sun and the time stay put" (นับได้ 10 ครั้งใน 1 วินาที ดวงอาทิตย์และเวลาไม่ขยับ · แดงเมื่อตั้ง `FRAME_MS` เป็น 33)
   - **CS-8** Playwright "CS-8: text S/M/L at 390×844, six times of day — nothing cut, nothing over the picture": 07:00 10:00 12:00 15:00 17:30 20:00 ทุกขนาดตัวอักษร: `textFit` ว่าง · หน้าไม่เลื่อนด้านข้าง · ภาพสูง 148 อยู่ในจอ · ไม่มีภาพเดิม (fallback) · ไม่มีข้อความใดทับภาพ (แดงเมื่อใส่ข้อความในภาพ ลองแล้วเอาออก) · ดวงอาทิตย์เลื่อนซ้ายไปขวาตามเวลาและต่ำสุดตอน 20:00 (ยืนยันว่าตั้งเวลาได้จริง) · ภาพ `cover-scene/cs8-{1-morning..6-night}.png` (M), `cs8-text-{s,m,l}-night.png`
 
