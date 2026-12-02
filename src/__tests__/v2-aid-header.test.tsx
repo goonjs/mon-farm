@@ -47,4 +47,17 @@ describe('expense form header (E11-S05 pC1)', () => {
     await flush();
     expect(within(titleBlock()).getByText('ช่วยเหลือคนงาน')).toBeTruthy();
   });
+
+  it('another category shows no subtitle (review of PR 300, N2)', async () => {
+    wrap(<ExpenseFormScreen />);
+    await flush();
+    const titleBlock = () => {
+      let n = screen.getByText('บันทึกค่าใช้จ่าย').parent;
+      while (n && (n.type as unknown) !== 'View') n = n.parent;
+      return n!;
+    };
+    fireEvent.press(screen.getByTestId('expense-cat-cat-fuel'));
+    await flush();
+    expect(within(titleBlock()).queryByText('น้ำมันตัดหญ้า')).toBeNull();
+  });
 });
