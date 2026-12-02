@@ -278,6 +278,32 @@ describe('v2 expense form (E11-S01, E11-S02 · D-82)', () => {
     for (const p of [daeng, nat, boss]) await mockPeople.remove(p.id);
   });
 
+  it('worker aid: บันทึก stays off until "ให้ใคร" is picked (owner E11-q-aid-recipient-required ก)', async () => {
+    const daeng = await mockPeople.create('แดง', ['tapper']);
+    wrap(<ExpenseScreen />);
+    await flush();
+    typeOnPad('expense-amount', '500');
+    fireEvent.press(screen.getByTestId('expense-cat-more'));
+    fireEvent.press(screen.getByTestId('expense-catall-cat-worker-aid'));
+    await flush();
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await act(async () => fireEvent.press(screen.getByTestId('expense-save')));
+    const aid = async () => (await state()).expenses.filter((x) => x.categoryId === 'cat-worker-aid');
+    expect(await aid()).toHaveLength(0);
+    fireEvent.press(screen.getByTestId(`aid-worker-${daeng.id}`));
+    expect(screen.getByTestId('expense-save').props.accessibilityState).toMatchObject({ disabled: false });
+    await act(async () => fireEvent.press(screen.getByTestId('expense-save')));
+    await flush();
+    const saved = await aid();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].worker?.id).toBe(daeng.id);
+    // The shared store keeps rows between tests: delete this one again.
+    seq += 1;
+    await mockFinance.append({ id: `seed-${seq}`, groupId: 'group-1', deviceSeq: seq, ts: seq, actor: { userId: 'u', deviceId: 'dev-other' }, source: 'app', targetId: saved[0].id, baseEventId: saved[0].headEventId, payload: { t: 'expense_changed', patch: { deleted: true } } });
+    expect((await aid()).every((x) => x.deleted)).toBe(true);
+    await mockPeople.remove(daeng.id);
+  });
+
   it('worker aid: a person added from "ให้ใคร" is a worker and is picked (AID-1)', async () => {
     wrap(<ExpenseScreen />);
     await flush();

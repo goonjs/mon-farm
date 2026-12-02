@@ -174,9 +174,12 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
     return [...seen.values()];
   }, [state.expenses]);
 
+  // Aid always names who received it, so the per-worker page adds up (owner E11-q-aid-recipient-required ก, 2026-12-02).
+  const needsWorker = isAid && !worker;
+
   const save = async () => {
     setShowErrors(true);
-    if (fertLocked || problems.length || tripProblems.length || shareProblems.length || badDiscount) return;
+    if (needsWorker || fertLocked || problems.length || tripProblems.length || shareProblems.length || badDiscount) return;
     setFailed(false);
     const fields: ExpenseFields = {
       amountSatang: share ? share.billSatang - share.discountSatang : (unsharedNet ?? amountSatang),
@@ -497,7 +500,7 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
       </ScrollView>
       {fertLocked ? null : (
         <PinnedActions testID="expense-actions">
-          <CTA testID="expense-save" icon={(c) => <Check color={c} />} disabled={inFlight.busy} onPress={() => void inFlight.run(save)}>{msg('fin.form.save')}</CTA>
+          <CTA testID="expense-save" icon={(c) => <Check color={c} />} disabled={inFlight.busy || needsWorker} onPress={() => void inFlight.run(save)}>{msg('fin.form.save')}</CTA>
         </PinnedActions>
       )}
 
