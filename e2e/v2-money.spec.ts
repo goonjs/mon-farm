@@ -88,7 +88,8 @@ test('v2 expenses, owed and repay — offline, end to end', async ({ page, conte
   await addExpense(page, { amount: '800', date: '2026-09-15', cat: 'cat-herbicide', payer: 'none' });
   await closePayer(page);
   await page.getByTestId('expense-save').click();
-  await addExpense(page, { amount: '15000', date: '2026-10-31', stage: 'committed', cat: 'cat-salary', payer: 'farm' });
+  // A committed 15,000 in อื่น ๆ: with no salary rule, เงินเดือนผู้จัดการ now opens the salary page (E11-S04 SAL-1, PR 310).
+  await addExpense(page, { amount: '15000', date: '2026-10-31', stage: 'committed', cat: 'cat-other', payer: 'farm' });
   await closePayer(page);
   await page.getByTestId('expense-save').click();
   // ปุ๋ย opens the shop order screen now (E11-S11); a planned unknown amount is shown with another category.
