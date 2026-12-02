@@ -102,7 +102,8 @@ export function V2Help() {
 
 /**
  * One picture at an exact size in pixels: as wide as the text column, at most PICTURE_MAX, and as tall as its
- * ratio says. (A percentage width with `aspectRatio` drew a box taller than the picture on the web.)
+ * ratio says. (A percentage width with `aspectRatio` drew a box taller than the picture on the web.) Until the
+ * column is measured it has no size: drawn at PICTURE_MAX first, it stuck out past a 320 px screen for a frame.
  */
 function HelpPicture({ n, title }: { n: number; title: string }) {
   const t = useTheme();
@@ -117,8 +118,8 @@ function HelpPicture({ n, title }: { n: number; title: string }) {
         accessibilityLabel={msg('help.pictureA11y', { title })}
         resizeMode="contain"
         style={{
-          width: width || PICTURE_MAX,
-          height: (width || PICTURE_MAX) / HELP_PICTURE_RATIO,
+          width,
+          height: width / HELP_PICTURE_RATIO,
           borderRadius: t.radius.md,
           borderWidth: t.border.hair,
           borderColor: t.color.ruleStrong,
