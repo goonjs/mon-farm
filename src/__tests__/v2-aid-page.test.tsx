@@ -7,6 +7,8 @@ import { todayIso } from '../core/finance/money';
 import type { ExpenseFields, FinanceEvent, Payer } from '../core/finance/types';
 import { FARM_FUNDS } from '../core/finance/types';
 import { financeStore as mockFinance } from '../store/finance';
+import { peopleStore as mockPeople } from '../store/people';
+import { FarmMateArt } from '../ui';
 import { expectChoiceTile } from '../test/choice-shape';
 import { wrap } from '../test/render';
 
@@ -133,6 +135,24 @@ describe('ช่วยเหลือคนงาน per worker (E11-S05 AID-4, 
     expect(screen.getByTestId('aid-sum')).toHaveTextContent(/1,700/);
     fireEvent.press(items[0]);
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/v2/expense/[id]', params: { id: 'n1' } });
+  });
+
+  it("a worker's items show that worker's picture by role, as the list does (review N3)", async () => {
+    const tom = await mockPeople.create('ต้อม', ['worker']);
+    const lek = await mockPeople.create('เล็ก', ['tapper']);
+    await seed('t1', { worker: { id: tom.id, name: 'ต้อม' }, aidKind: 'general', amountSatang: 1000 });
+    await seed('l1', { worker: { id: lek.id, name: 'เล็ก' }, aidKind: 'general', amountSatang: 1000 });
+    const artOf = (row: ReturnType<typeof screen.getByTestId>) => within(row).UNSAFE_getByType(FarmMateArt).props.id;
+    mockParams.current = { worker: tom.id };
+    const view = wrap(<AidScreen />);
+    await flush();
+    expect(artOf(screen.getByTestId('aid-item-t1'))).toBe('nav.profile');
+    view.unmount();
+    mockParams.current = { worker: lek.id };
+    wrap(<AidScreen />);
+    await flush();
+    expect(artOf(screen.getByTestId('aid-item-l1'))).toBe('people.tapper');
+    for (const p of [tom, lek]) await mockPeople.remove(p.id);
   });
 
   it('nothing in the period says so instead of rows', async () => {
