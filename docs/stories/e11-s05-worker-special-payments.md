@@ -1,6 +1,6 @@
 # Story E11-S05: เงินช่วยเหลือพิเศษคนงาน
 
-Status: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ให้เปล่าเสมอ เงินยืมใช้บัญชีหนี้คนงาน E06-S03 ที่มีแล้ว · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
+Status: In Progress (PR 1 of 2: AID-1, AID-5 · AID-2/3/4 next) · Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน)) · เดิม: Draft (AC ทีมเลือก: ให้เปล่าเสมอ เงินยืมใช้บัญชีหนี้คนงาน E06-S03 ที่มีแล้ว · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด "ถามเจ้าของให้น้อยที่สุด" · รอลีดตั้ง Ready — M3 2026-11-30)
 Weight: 1.41 (0.53 เดิม + 0.88 จาก E11-S06/S07/S08/S09/S12 ตาม `answers/m3-scope` 2026-12-01 "ย้าย Weight ไป S04 S05 S16")
 
 ## Context
@@ -26,11 +26,11 @@ Weight: 1.41 (0.53 เดิม + 0.88 จาก E11-S06/S07/S08/S09/S12 ตา�
 ของที่มีแล้วบน dev (#79): หมวด "ช่วยเหลือคนงาน" ในฟอร์มค่าใช้จ่าย มีช่อง คนงานที่ได้รับ + ประเภท และ `aidByWorker` ใน `src/core/finance/plan.ts` · ปัญหาที่เห็นบนแอปจริง (`docs/ux/screenshots/v2/m3/before/e11-s05-aid-form.png`): ตัวเลือกคนมี "เงินสวน" ปนอยู่ · ประเภทเป็นช่องติ๊กแบบเลือกหลายอัน · ยังไม่มีหน้ารวมต่อคน.
 Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S05 · `docs/ux/screenshots/v2/m3/mockup/pC1..pC2.png`
 
-- [ ] **AID-1** เลือกหมวด "ช่วยเหลือคนงาน" แล้วมี "ให้ใคร" (คนงาน/คนกรีดยางเท่านั้น ไม่มี "เงินสวน", + คนอื่น) และ "เรื่องอะไร" กระเบื้องเลือกได้ 1 อย่าง: อุบัติเหตุ / ช่วยทั่วไป / อาหาร / ของ / อื่น ๆ (pC1) — เทสต์: jest ฟอร์มค่าใช้จ่ายหมวดช่วยเหลือคนงาน (ไม่มี "เงินสวน" ในตัวเลือกคน, เรื่องเลือกได้ 1 อย่าง)
+- [x] **AID-1** เลือกหมวด "ช่วยเหลือคนงาน" แล้วมี "ให้ใคร" (คนงาน/คนกรีดยางเท่านั้น ไม่มี "เงินสวน", + คนอื่น) และ "เรื่องอะไร" กระเบื้องเลือกได้ 1 อย่าง: อุบัติเหตุ / ช่วยทั่วไป / อาหาร / ของ / อื่น ๆ (pC1) — เทสต์: jest ฟอร์มค่าใช้จ่ายหมวดช่วยเหลือคนงาน (ไม่มี "เงินสวน" ในตัวเลือกคน, เรื่องเลือกได้ 1 อย่าง)
 - [ ] **AID-2** ไม่หักหรือเพิ่มในสรุปเงินของการขาย (E05) ส่วนแบ่งคนกรีดยางเท่าเดิม (เทสต์ใน core) — เทสต์: vitest: บันทึกช่วยเหลือแล้วสรุปเงินการขาย (closeout) เท่าเดิม
 - [ ] **AID-3** ใครจ่ายไปก่อน = คน → เงินที่ต้องคืนตาม E11-S02 (FIN-4) — เทสต์: vitest `ledger.test.ts`: ผู้จ่ายเป็นคน → มีเงินที่ต้องคืน
 - [ ] **AID-4** หน้า "ช่วยเหลือคนงาน" รวมต่อคน ช่วง เดือนนี้ / ปีนี้ / ทั้งหมด · บรรทัดละคน · Σ รวมบรรทัดของตัวเอง · แตะคน → รายการของคนนั้น (pC2, กฎบรรทัดสรุป) — เทสต์: vitest `plan.test.ts` (`aidByWorker` ตามช่วง) + Playwright หน้ารวมต่อคน พร้อมภาพจาก script
-- [ ] **AID-5** เงินช่วยเหลือเป็นการให้เปล่าเสมอ ถ้าเป็นเงินยืม ให้บันทึกที่บัญชีหนี้คนงาน (E06-S03) ไม่ใช่ที่นี่ (ทีมเลือก ตาม E06-S03 บัญชีหนี้คนงานมีแล้ว) — เทสต์: jest: ไม่มีตัวเลือก "ยืม" ในฟอร์มนี้
+- [x] **AID-5** เงินช่วยเหลือเป็นการให้เปล่าเสมอ ถ้าเป็นเงินยืม ให้บันทึกที่บัญชีหนี้คนงาน (E06-S03) ไม่ใช่ที่นี่ (ทีมเลือก ตาม E06-S03 บัญชีหนี้คนงานมีแล้ว) — เทสต์: jest: ไม่มีตัวเลือก "ยืม" ในฟอร์มนี้
 
 ## คำตอบเจ้าของ 2026-12-01 (แดชบอร์ด `answers/…`)
 
@@ -55,6 +55,11 @@ Mockup: `docs/ux/mockups/m3-e03-e11-spec.html` §E11-S05 · `docs/ux/screenshots
 ## Verification
 
 ## Dev notes
+
+- PR 1 (`feature/e11-s05-aid-form`, dev team 9, 2026-12-01): AID-1 + AID-5. `PayerPicker` gets `workersOnly`: people with role `worker` or `tapper` only, no "เงินสวน", plain Style A tiles 3 to a row; a person added there gets role `worker`. Kind tiles are Style A pick-one with pC1's words; labels "ให้ใคร" / "เรื่องอะไร"; the note reads "ให้เปล่า ไม่หักจากส่วนแบ่งวันขาย"; the section moved above "ใครจ่ายไปก่อน" as in pC1. No event or field change (`aidKind` keeps its four values).
+- Known drift from pC1: a picked tile is navy fill (the app's shared Style A, E01-S25), where the mockup draws a light tint; pC1 also leaves out the category tiles, which stay on the real form.
+- Tests: jest `v2-expenses.test.tsx` (3 aid cases, red on dev first) · Playwright `v2-money.spec.ts` "E11-S05 AID-1" offline, screenshot `docs/ux/screenshots/v2/m3/after/e11-s05-aid-form.png`.
+- Next PR: AID-4 per-worker page (pC2) with AID-2/AID-3 tests.
 
 ## Code review
 

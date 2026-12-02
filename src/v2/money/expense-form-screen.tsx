@@ -381,6 +381,19 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
               </View>
             </View>
 
+            {/* pC1 (E11-S05): ให้ใคร and เรื่องอะไร come before ใครจ่ายไปก่อน. */}
+            {isAid ? (
+              <Card testID="aid-section">
+                <SectionLabel>{msg('aid.worker')}</SectionLabel>
+                <PayerPicker testID="aid-worker" role="worker" workersOnly value={worker} onChange={setWorker} />
+                <SectionLabel>{msg('aid.kind')}</SectionLabel>
+                <TileGrid columns={2}>
+                  {AID_KINDS.map((k) => <ChoiceTile key={k} kind="fill" testID={`aid-kind-${k}`} label={msg(`aid.kind.${k}`)} selected={aidKind === k} onPress={() => setAidKind(k)} />)}
+                </TileGrid>
+                <AppText variant="caption">{msg('aid.note')}</AppText>
+              </Card>
+            ) : null}
+
             <Card style={{ gap: 0, paddingVertical: t.space.xs }}>
               <Pressable testID="expense-payer-row" accessibilityRole="button" onPress={() => setPayerSheet(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, minHeight: t.target.comfortable }}>
                 <FarmMateArt id="finance.expense" size={ROW_ART} />
@@ -416,17 +429,6 @@ function Form({ existing, fin, header }: { existing: Expense | null; fin: Return
               ) : null}
             </Card>
 
-            {isAid ? (
-              <Card testID="aid-section">
-                <SectionLabel>{msg('aid.worker')}</SectionLabel>
-                <PayerPicker testID="aid-worker" role="worker" value={worker} onChange={setWorker} />
-                <SectionLabel>{msg('aid.kind')}</SectionLabel>
-                <TileGrid columns={2}>
-                  {AID_KINDS.map((k) => <ChoiceTile key={k} kind="check" testID={`aid-kind-${k}`} label={msg(`aid.kind.${k}`)} selected={aidKind === k} onPress={() => setAidKind(k)} />)}
-                </TileGrid>
-                <AppText variant="caption">{msg('aid.note')}</AppText>
-              </Card>
-            ) : null}
 
             {isTrip ? (
               <Card testID="trip-section">

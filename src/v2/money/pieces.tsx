@@ -10,6 +10,8 @@
  * - UnknownPill (dashed "ไม่ทราบ", SYNC-12) and NotRecordedPill (grey
  *   "ไม่ได้บันทึก") — the two field-state labels of mockup screen 28.
  * - PayerPicker: farm funds first, then people; "+ คนอื่น" adds a person.
+ *   `workersOnly` (E11-S05 AID-1): workers and tappers only, no farm funds,
+ *   plain pick-one tiles (pC1).
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -138,6 +140,8 @@ export function Day({ iso, testID }: { iso: string; testID?: string }) {
   return <DateText testID={testID} value={formatDate(iso)} />;
 }
 
+const WORKER_ROLES: readonly BuiltinRole[] = ['worker', 'tapper'];
+
 /**
  * Farm funds first, then people, then payers seen in the ledger; "+ คนอื่น"
  * adds a person to the shared people list and picks them. `allowNone`
@@ -158,6 +162,7 @@ export function PayerPicker({
   extra = [],
   allowNone,
   role,
+  workersOnly,
   testID = 'payer',
 }: {
   value: Payer | null;
@@ -166,11 +171,14 @@ export function PayerPicker({
   allowNone?: boolean;
   /** The role a person added here gets, when the caller knows it; otherwise the user picks one. */
   role?: BuiltinRole;
+  /** Who gets worker aid: workers and tappers only, never farm funds (E11-S05 AID-1). */
+  workersOnly?: boolean;
   testID?: string;
 }) {
   const t = useTheme();
   const msg = useT();
   const [people, setPeople] = useState<Payer[]>([]);
+  const kind = workersOnly ? 'fill' : 'mark';
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<BuiltinRole | null>(null);
@@ -178,12 +186,12 @@ export function PayerPicker({
 
   useEffect(() => {
     peopleStore.list().then(
-      (list) => setPeople(list.map((p) => ({ id: p.id, name: p.name }))),
+      (list) => setPeople(list.filter((p) => !workersOnly || p.roles.some((r) => WORKER_ROLES.includes(r))).map((p) => ({ id: p.id, name: p.name }))),
       () => setPeople([]),
     );
-  }, []);
+  }, [workersOnly]);
 
-  const all: Payer[] = [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
+  const all: Payer[] = workersOnly ? [...people] : [{ id: FARM_FUNDS, name: msg('fin.payer.farm') }, ...people];
   for (const p of extra) if (p.id !== FARM_FUNDS && !all.some((q) => q.id === p.id)) all.push(p);
   if (value && !all.some((q) => q.id === value.id)) all.push(value);
 
@@ -202,12 +210,13 @@ export function PayerPicker({
   return (
     <View style={{ gap: t.space.sm }}>
       {/* Style I (E01-S25 CT-6): pick one, tapping another switches at once; "+ คนอื่น" is a dashed add tile. */}
-      <TileGrid columns={2}>
+      {/* pC1: short worker names sit three to a row. */}
+      <TileGrid columns={workersOnly ? 3 : 2}>
         {all.map((p) => (
-          <ChoiceTile key={p.id} kind="mark" testID={`${testID}-${p.id}`} label={p.name} selected={value?.id === p.id} onPress={() => onChange(p)} />
+          <ChoiceTile key={p.id} kind={kind} testID={`${testID}-${p.id}`} label={p.name} selected={value?.id === p.id} onPress={() => onChange(p)} />
         ))}
-        {allowNone ? <ChoiceTile kind="mark" testID={`${testID}-none`} label={msg('fin.form.payerLater')} selected={value === null} onPress={() => onChange(null)} /> : null}
-        {!adding ? <ChoiceTile dashed kind="mark" testID={`${testID}-add`} label={msg('fin.form.addPerson')} onPress={() => setAdding(true)} /> : null}
+        {allowNone ? <ChoiceTile kind={kind} testID={`${testID}-none`} label={msg('fin.form.payerLater')} selected={value === null} onPress={() => onChange(null)} /> : null}
+        {!adding ? <ChoiceTile dashed kind={kind} testID={`${testID}-add`} label={msg('fin.form.addPerson')} onPress={() => setAdding(true)} /> : null}
       </TileGrid>
       {adding ? (
         <View style={{ gap: t.space.sm }}>
