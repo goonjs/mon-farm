@@ -65,6 +65,13 @@ async function seed(id: string, over: Partial<ExpenseFields>) {
     },
   };
   await mockFinance.append(e);
+  return e;
+}
+
+/** Deletes a row seeded by one test so the shared store is as the other tests expect. */
+async function drop(created: FinanceEvent) {
+  seq += 1;
+  await mockFinance.append({ ...created, id: `aid-seed-${seq}`, deviceSeq: seq, ts: seq, baseEventId: created.id, payload: { t: 'expense_changed', patch: { deleted: true } } });
 }
 
 const RED: Payer = { id: 'p-red', name: 'แดง' };
@@ -140,8 +147,8 @@ describe('ช่วยเหลือคนงาน per worker (E11-S05 AID-4, 
   it("a worker's items show that worker's picture by role, as the list does (review N3)", async () => {
     const tom = await mockPeople.create('ต้อม', ['worker']);
     const lek = await mockPeople.create('เล็ก', ['tapper']);
-    await seed('t1', { worker: { id: tom.id, name: 'ต้อม' }, aidKind: 'general', amountSatang: 1000 });
-    await seed('l1', { worker: { id: lek.id, name: 'เล็ก' }, aidKind: 'general', amountSatang: 1000 });
+    const t1 = await seed('t1', { worker: { id: tom.id, name: 'ต้อม' }, aidKind: 'general', amountSatang: 1000 });
+    const l1 = await seed('l1', { worker: { id: lek.id, name: 'เล็ก' }, aidKind: 'general', amountSatang: 1000 });
     const artOf = (row: ReturnType<typeof screen.getByTestId>) => within(row).UNSAFE_getByType(FarmMateArt).props.id;
     mockParams.current = { worker: tom.id };
     const view = wrap(<AidScreen />);
@@ -153,6 +160,7 @@ describe('ช่วยเหลือคนงาน per worker (E11-S05 AID-4, 
     await flush();
     expect(artOf(screen.getByTestId('aid-item-l1'))).toBe('people.tapper');
     for (const p of [tom, lek]) await mockPeople.remove(p.id);
+    for (const e of [t1, l1]) await drop(e);
   });
 
   it('nothing in the period says so instead of rows', async () => {
