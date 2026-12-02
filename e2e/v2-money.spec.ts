@@ -847,7 +847,7 @@ test('expense dates follow the device era (ค.ศ.)', async ({ page, context })
     source: 'app',
     targetId: 'era-x1',
     baseEventId: null,
-    payload: { t: 'expense_created', fields: { amountSatang: 120000, date: '2026-09-28', stage: 'actual', categoryId: 'cat-repair', propertyId: null, item: '', note: '', payer: { id: 'farm', name: '' } } } as FinancePayload,
+    payload: { t: 'expense_created', fields: { amountSatang: 120000, date: '2026-09-28', stage: 'actual', categoryId: 'cat-repair', propertyId: null, item: '', note: '', payer: { id: 'farm', name: 'เงินสวน' } } } as FinancePayload,
   };
   await page.addInitScript((e) => {
     localStorage.setItem('mon-farm:finance-events', JSON.stringify(e));
