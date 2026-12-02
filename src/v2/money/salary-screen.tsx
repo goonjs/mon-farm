@@ -14,6 +14,7 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { salaryMonthsTaken } from '../../core/finance/ledger';
 import { formatMonth, todayIso } from '../../core/finance/money';
 import { FARM_FUNDS, type Payer, type SalaryRule } from '../../core/finance/types';
 import { useFinance } from '../../finance/use-finance';
@@ -71,6 +72,19 @@ export function SalaryScreen() {
     const [y, m] = month.split('-').map(Number);
     return `${msg(`datepick.monthName${m}` as MessageId)} ${era === 'be' ? y + 543 : y}`;
   };
+
+  // Owner E11-q-salary-past-months: months already entered for this person are skipped, and the page says which.
+  // The wording (one month, or a count with the first and last) is lead 10's pick.
+  const skipped = recipient && fin.events ? salaryMonthsTaken(fin.events, recipient.id).filter((m) => m >= startMonth) : [];
+  const skipText = (() => {
+    if (!skipped.length) return null;
+    if (skipped.length === 1) return msg('salary.skipOne', { month: formatMonth(skipped[0], era) });
+    const first = skipped[0];
+    const last = skipped[skipped.length - 1];
+    const sameYear = first.slice(0, 4) === last.slice(0, 4);
+    const from = sameYear ? formatMonth(first, era).split(' ')[0] : formatMonth(first, era);
+    return msg('salary.skipMany', { n: skipped.length, from, to: formatMonth(last, era) });
+  })();
 
   const ready = fin.state !== null && fin.deviceId !== null;
   const canSave = ready && recipient !== null && satang !== null && satang > 0;
@@ -138,6 +152,11 @@ export function SalaryScreen() {
           <Row testID="salary-month-row" art="farmwork.calendar" label={msg('salary.start')} value={longMonth(startMonth)} onPress={() => setMonthSheet(true)} />
           <Row testID="salary-payer-row" art="finance.expense" label={msg('salary.payer')} value={payer.name} onPress={() => setPage('payer')} divided />
         </Card>
+        {skipText ? (
+          <AppText testID="salary-skip" variant="caption" style={{ color: t.color.warn }}>
+            {skipText}
+          </AppText>
+        ) : null}
         {/* Lead 10 (review of PR 310): a salary can still be typed once as a plain expense. */}
         <TextLink testID="salary-once" onPress={() => router.replace({ pathname: '/v2/expense/[id]', params: { id: 'new', category: SALARY } })}>
           {msg('salary.once')}

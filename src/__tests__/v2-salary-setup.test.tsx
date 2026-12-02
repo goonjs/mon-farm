@@ -357,3 +357,71 @@ describe('a typed salary names who it was for (PR 292)', () => {
     expect(typed?.worker ?? null).toBeNull();
   });
 });
+
+/**
+ * Owner answers/E11-q-salary-past-months 2026-12-01: "ก · (แนะนำ) เริ่มเดือนที่ยังไม่ได้ลงเท่านั้น ถ้าเดือนนั้นมีรายการหมวดเงินเดือนอยู่แล้ว แอปเตือนและข้ามเดือนนั้น"
+ * The words are lead 10's pick: one month, or a count with the first and last month. บันทึก stays on.
+ */
+describe('the setup page warns which months are skipped', () => {
+  let n = 0;
+  async function typed(month: string, worker: { id: string; name: string } | null) {
+    n += 1;
+    await mockFinance.append({
+      id: `typed-seed-${n}`,
+      groupId: 'group-1',
+      deviceSeq: n,
+      ts: n,
+      actor: { userId: 'u', deviceId: 'dev-other' },
+      source: 'app',
+      targetId: `typed-${n}`,
+      baseEventId: null,
+      payload: { t: 'expense_created', fields: { amountSatang: 1_500_000, date: `${month}-05`, stage: 'actual', categoryId: 'cat-salary', propertyId: null, item: '', note: '', payer: { id: FARM_FUNDS, name: 'เงินสวน' }, ...(worker ? { worker } : {}) } },
+    });
+  }
+  const shortMonth = (m: string) => {
+    const names = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    return names[Number(m.slice(5, 7)) - 1];
+  };
+  const be = (m: string) => Number(m.slice(0, 4)) + 543;
+
+  it('one month typed for this manager: "ข้าม <month> · ลงเงินเดือนไว้แล้ว", and บันทึก still works', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await typed(THIS_MONTH, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม ${shortMonth(THIS_MONTH)} ${be(THIS_MONTH)} · ลงเงินเดือนไว้แล้ว`);
+    expect(screen.getByTestId('salary-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('typed for another manager, or before the start month: no warning', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    const kamon = await mockPeople.create('กมล', ['manager']);
+    await typed(monthsBack(1), { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(THIS_MONTH, { id: kamon.id, name: 'กมล' });
+    wrap(<SalaryScreen />);
+    await flush();
+    await press('salary-recipient-row');
+    await press(`salary-recipient-${somwang.id}`);
+    await press('salary-recipient-done');
+    expect(screen.queryByTestId('salary-skip')).toBeNull();
+  });
+
+  it('one with no name skips that month for everyone', async () => {
+    await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await typed(THIS_MONTH, null);
+    wrap(<SalaryScreen />);
+    await flush();
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(/^ข้าม .* · ลงเงินเดือนไว้แล้ว$/);
+  });
+
+  it('two months or more: a count with the first and last month, even with a gap between them', async () => {
+    const somwang = await mockPeople.create('อาจารย์สมหวัง', ['manager']);
+    await typed(THIS_MONTH, { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    await typed(monthsBack(-2), { id: somwang.id, name: 'อาจารย์สมหวัง' });
+    wrap(<SalaryScreen />);
+    await flush();
+    const last = monthsBack(-2);
+    const range = be(THIS_MONTH) === be(last) ? `${shortMonth(THIS_MONTH)} – ${shortMonth(last)} ${be(last)}` : `${shortMonth(THIS_MONTH)} ${be(THIS_MONTH)} – ${shortMonth(last)} ${be(last)}`;
+    expect(screen.getByTestId('salary-skip')).toHaveTextContent(`ข้าม 2 เดือนที่ลงเงินเดือนไว้แล้ว (${range})`);
+  });
+});

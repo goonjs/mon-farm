@@ -995,6 +995,40 @@ test('E11-S04 salary typed for one manager skips only their month (offline)', as
 });
 
 /**
+ * E11-S04 (owner E11-q-salary-past-months ก): the setup page says which months are skipped because a salary was
+ * already entered for that manager; the wording is lead 10's pick. Offline.
+ */
+test('E11-S04 setup page warns the month already entered is skipped (offline)', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedMaster(page, [{ t: 'person_added', personId: 'p-somwang', name: 'อาจารย์สมหวัง', roles: ['manager'], otherRoles: [] }]);
+  const month = new Date().toISOString().slice(0, 7);
+  const typed: FinanceEvent = {
+    id: '0192f0a0-0000-7000-8000-0000000055a1',
+    groupId: 'group-1',
+    deviceSeq: 1,
+    ts: Date.now() - 60_000,
+    actor: { userId: 'e2e-user', deviceId: 'dev-old' },
+    source: 'app',
+    targetId: 'typed-salary',
+    baseEventId: null,
+    payload: { t: 'expense_created', fields: { amountSatang: 1_500_000, date: `${month}-05`, stage: 'actual', categoryId: 'cat-salary', propertyId: null, item: '', note: '', payer: { id: 'farm', name: 'เงินสวน' }, worker: { id: 'p-somwang', name: 'อาจารย์สมหวัง' } } } as FinancePayload,
+  };
+  await page.addInitScript((ev) => localStorage.setItem('mon-farm:finance-events', JSON.stringify(ev)), [typed]);
+  await page.goto('/v2/salary');
+  await context.setOffline(true);
+  await expect(page.getByTestId('salary-skip')).toContainText('ลงเงินเดือนไว้แล้ว');
+  const ratios = await page.evaluate(() => {
+    const s = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => ['auto', 'scroll'].includes(getComputedStyle(el).overflowY) && el.clientHeight > 0);
+    return s.map((el) => ((el.firstElementChild as HTMLElement | null)?.offsetHeight ?? el.scrollHeight) / el.clientHeight);
+  });
+  expect(ratios.length).toBeGreaterThan(0);
+  expect(Math.max(...ratios)).toBeLessThanOrEqual(0.9);
+  expect(await textFit(page)).toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/v2/m3/after/e11-s04-salary-skip.png');
+  await expect(page.getByTestId('salary-save')).toBeEnabled();
+});
+
+/**
  * E11-S05 AID-1 / AID-5 (owner agreed AC 2026-12-01 · mockup m3-e03-e11-spec pC1): the worker aid section offers
  * workers and tappers only (never เงินสวน), plain pick-one tiles, no loan choice; it saves offline.
  */
