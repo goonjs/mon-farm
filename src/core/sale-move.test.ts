@@ -9,7 +9,7 @@ import type { MasterPayload, SaleEvent } from './types';
 const DAY = '2026-10-03';
 
 /** fA: p1, p2 → red; p4 → nat. */
-function master() {
+function master(extra: MasterPayload[] = []) {
   const payloads: MasterPayload[] = [
     { t: 'property_added', propertyId: 'fA', name: 'A', crop: 'rubber' },
     { t: 'point_added', pointId: 'p1', propertyId: 'fA', name: 'p1' },
@@ -18,6 +18,7 @@ function master() {
     { t: 'tapper_assigned', assignmentId: 'a1', pointId: 'p1', tapperId: 'red' },
     { t: 'tapper_assigned', assignmentId: 'a2', pointId: 'p2', tapperId: 'red' },
     { t: 'tapper_assigned', assignmentId: 'a4', pointId: 'p4', tapperId: 'nat' },
+    ...extra,
   ];
   return projectMaster(
     payloads.map((payload, i) => ({
@@ -87,6 +88,12 @@ describe('pairForNewPoint (MD-7)', () => {
     expect(pairForNewPoint([], settings, null)).toMatchObject({ netG: 50_000, basketG: 2_000 });
     const ev = new LogBuilder('s').sys({ t: 'pile_added', pileId: 'p1', zoneId: 'fA', name: 'p1', tareG: 3_000, stdNetG: 60_000 }).build();
     expect(pairForNewPoint(ev, settings, null)).toMatchObject({ netG: 60_000, basketG: 3_000 });
+  });
+
+  it('with nothing picked and no point yet, a new sale takes the group default, not the first pair (E03-S07 review, lead 10)', () => {
+    const withDefault = saleSettings(master([{ t: 'basket_pair_default', pairId: 'builtin-60' }]));
+    expect(withDefault.pairs[0].pairId).toBe('builtin-50');
+    expect(pairForNewPoint([], withDefault, null)).toMatchObject({ pairId: 'builtin-60', netG: 60_000, basketG: 3_000 });
   });
 
   it('the pair the sale started with is read from the log, not the URL (review #10)', () => {
