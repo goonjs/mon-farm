@@ -463,12 +463,15 @@ localStorage `mon-farm:events:*`, `mon-farm:sales`, `mon-farm:synced`, `mon-farm
    เพราะ schema เก่า
 2. ล้าง **เฉพาะ log การขายของ v0.4** ครั้งเดียว (ธง `legacy_cleanup_v1` ใน `meta` ของ store ใหม่): เว็บลบคีย์
    `mon-farm:events:*`, `mon-farm:sales`, `mon-farm:synced`; native ไม่แตะ `mon-farm.db`
-   เพราะ store farm/people ชั่วคราว (ข้อ 4) ยังใช้ไฟล์นั้นและคีย์ `mon-farm:farm-profile`/`mon-farm:people` อยู่ —
-   E03 เป็นผู้ลบ `mon-farm.db` และคีย์ farm/people ครั้งเดียวเมื่อแทนที่ด้วยข้อมูลหลักที่ sync ทุกขั้นครอบ
-   try/catch ล้มเหลว → log แล้วไปต่อ `mon-farm:speech-on` และ `mon-farm:locale` เป็นค่าตั้งของเครื่อง จึงเก็บไว้
+   ทุกขั้นครอบ try/catch ล้มเหลว → log แล้วไปต่อ `mon-farm:speech-on` และ `mon-farm:locale` เป็นค่าตั้งของเครื่อง
+   จึงเก็บไว้ · **ข้อมูล farm/people เก่าไม่ถูกลบ แค่ไม่มีใครอ่าน:** E03 แทนที่ด้วยข้อมูลหลักที่ sync แล้ว
+   ลบแค่โค้ด (E03-S01 people, E03-S03 farm profile #332) — คีย์ `mon-farm:farm-profile`/`mon-farm:people`
+   และตาราง farm/people ใน `mon-farm.db` ยังอยู่ในเครื่อง ไม่ถูกอ่าน (การล้างย้อนกลับไม่ได้ เจ้าของเป็นผู้ตัดสินว่าเมื่อไร)
+   · `mon-farm.db` ยังใช้อยู่: ตาราง `finance_events` ถูกคัดลอกเข้า store ใหม่ครั้งเดียวจากไฟล์นี้ (`finance.native.ts`)
 3. ขั้นนี้ **ย้อนกลับไม่ได้** ในทางปฏิบัติ ของเก่ามีแค่ localStorage บนเบราว์เซอร์ (native ยังไม่เคยรัน)
-4. ระหว่าง E01–E02 store farm/people แบบเครื่องเดียวของ v0.4 (ไม่มี group id) อยู่เป็นโครงชั่วคราวที่ไม่ sync
-   จนกว่า E03 จะแทนที่ด้วยข้อมูลหลักที่ sync; การใช้งานในสวนจริงเริ่มหลัง E03/E04
+4. ระหว่าง E01–E02 store farm/people แบบเครื่องเดียวของ v0.4 (ไม่มี group id) เป็นโครงชั่วคราวที่ไม่ sync
+   E03 แทนที่ด้วยข้อมูลหลักที่ sync แล้ว และโค้ด store เก่าถูกลบ (ข้อมูลในเครื่องยังอยู่ ดูข้อ 2);
+   การใช้งานในสวนจริงเริ่มหลัง E03/E04
 
 ### ฟิลด์ใหม่ที่แอปรุ่นเก่าไม่รู้จัก (E11-S17 RM-7, รีวิว #188 N4)
 

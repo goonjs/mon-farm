@@ -1,6 +1,6 @@
 /**
- * In-memory `AccountStore`, in its own file for the same jest-expo
- * platform-resolution reason as `farm-memory.ts`.
+ * In-memory `AccountStore`, in its own file so jest-expo's platform
+ * resolution (`.web`/`.native`) never picks a platform store for tests.
  */
 
 import type { CreateGroupOp, Membership } from '../core/group';

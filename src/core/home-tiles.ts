@@ -69,7 +69,7 @@ export type PrepTile = { readonly state: 'P0' } | { readonly state: 'P1'; readon
 export type StartTile = { readonly state: 'S0' | 'S1' | 'S2' | 'S3' | 'S5' } | { readonly state: 'S4'; readonly unpaid: number };
 
 export interface HomeTilesInput {
-  /** The prep as written, even when a sale has used it: `salePrep(events, null)`. */
+  /** The prep the home tile reads: `homePrep(events, lastSaleTs)` (E15-S06 HT-1). */
   readonly prep: SalePrep | null;
   /** Fertilizings still to split (the prep's fourth row). */
   readonly unsplit: number;
