@@ -17,8 +17,8 @@
  * is the outbox.
  *
  * A new file, `mon-farm-v1.db`: the v0.4 log is not migrated (owner
- * 2026-10-03). The old `mon-farm.db` is left alone — the interim farm/people
- * stores still use it until E03 replaces them.
+ * 2026-10-03). The old `mon-farm.db` is left alone: its farm/people tables
+ * are unread since E03, and `finance.native.ts` copies its finance log in.
  */
 
 import * as SQLite from 'expo-sqlite';
