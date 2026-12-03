@@ -50,7 +50,7 @@ interface Meta extends DeviceState {
  * localStorage keys E01-S02 used briefly on dev builds. S16's people list
  * (`mon-farm:people`) is no longer read since E03-S01 but is deliberately
  * left in place — clearing it is irreversible and the owner decides when;
- * the same goes for `mon-farm:farm-profile`, unread since E03-S03 (#332).
+ * the same goes for `mon-farm:farm-profile`, unread since E03-S03 (PR 332).
  * `mon-farm:locale` is NOT cleared: it is the live language setting
  * (device settings, E01-S19; owner 2026-10-31).
  */
