@@ -75,6 +75,8 @@ Weight: 2 (1 เดิม + 1 จาก E05-S03 ที่ไปหลัง 1.0 
 - [ ] Screenshots (UI) — golden path:
 - [ ] Screenshots (UI) — edge cases:
 - [ ] UP-1 ม็อกอัพ (2026-12-02, dev team 13, ยังไม่มีโค้ด รอเจ้าของดู): `docs/ux/mockups/e05-up1-unpay-confirm.html` U1–U5 (ติ๊กแล้ว · หน้ายืนยันยอดเท่าเดิม · ยอดลดหลังแก้การขาย · มีคืนหนี้คู่กัน A20 · หลังยกเลิก) · `check:mockup` ok · PNG + หน้าจริงก่อนทำ (dev 27e3194, 390×844: แตะแถวที่ติ๊กแล้วยกเลิกทันที) ใน `docs/ux/screenshots/e05-up1/` · การจัดหน้าและคำเป็นทีมเลือก
+- ม็อกอัพ UP-1 ผ่าน (2026-12-03) — เจ้าของตอบ `answers/E05-q-up1-mockup` saved_at 2026-12-03T01:31:47.954Z คำต่อคำ: "ก · (แนะนำ) ใช้ได้ตามม็อกอัพ เริ่มเขียนโค้ดได้"
+- UP-1 โค้ด (2026-12-03, ทีม 16, branch `feature/e05-s05-up1-unpay-confirm`, **critical: เงิน — เจ้าของกด merge**): `src/v2/sale/closeout/unpay-sheet.tsx` + `pay-screen.tsx` — แตะแถวเงินสดคนกรีดที่ติ๊กแล้ว → แผ่นยืนยัน (ชื่อ · จ่ายไปแล้ว · ยอดใหม่ เท่าเดิม/หลังแก้การขาย น้อยลง/มากขึ้น · ติ๊กคืนหนี้คู่กันยกเลิกไปด้วย · ผลหลังกด) · "ยกเลิกจ่าย" (ปุ่มแดงเต็ม `Button variant="danger"` ใหม่) เขียน `payment_mark_set done:false` event ใหม่ (PM-2) · "ปิด" ไม่เขียนอะไร · ติ๊กยังแตะครั้งเดียว · แถวคืนหนี้/โอนเจ้าของยกเลิกทันทีเหมือนเดิม · ไม่มีปุ่มลงหนี้ · ตัวเงิน CompactMoney แตะดูยอดเต็ม · ไม่เปลี่ยน schema/event · เทสต์: jest `src/__tests__/v2-closeout-unpay.test.tsx` (8), `unpay-sheet.test.tsx` (3), `button.test.tsx` danger · `v2-closeout-rules.test.tsx` "after close the ticks still tick, untick…" เพิ่มขั้นกดยืนยัน (ข้อตรวจเดิมครบ) · Playwright `e2e/v2-sale.spec.ts` story example: เปิดแผ่น ปิด ยังติ๊ก → ยืนยัน ไม่ติ๊ก → ติ๊กใหม่ · ภาพ `docs/ux/screenshots/e05-up1/after-u2-sheet.png`, `after-u5-unticked.png`
 
 ## Dev notes
 

@@ -65,6 +65,7 @@ import { SourcesPill } from './summary-cards';
 import { SourcesSheet } from './summary-sources-sheet';
 import { WarnMark } from './summary-parts';
 import { useShareSplit } from './cash-pieces';
+import { UnpaySheet } from './unpay-sheet';
 import { useCloseout } from './use-closeout';
 
 const baht = formatSatang;
@@ -111,6 +112,8 @@ function PayBody({ bump }: { bump: () => void }) {
   const [fixFor, setFixFor] = useState<{ workerId: string; mode: 'picked' | 'handed'; methods: readonly DebtPaymentMethod[] } | null>(null);
   /** The owner's transfer carried several workers' repayments: whom did the buyer hand it to? */
   const [chooseFix, setChooseFix] = useState(false);
+  // E05-S05 UP-1: the tapper whose ticked cash asks before it is unticked.
+  const [unpayFor, setUnpayFor] = useState<string | null>(null);
   const counts = useSaleCounts();
   // From the ledger (M10 / PR-19): `?fix=<workerId>&how=<transfer|cash|picked>` opens the fix sheet once.
   const params = useLocalSearchParams<{ fix?: string; how?: string; at?: string }>();
@@ -175,6 +178,18 @@ function PayBody({ bump }: { bump: () => void }) {
   const mark = async (id: string, amount: number, done: boolean) => {
     const cur = st(id);
     await fin.write(paymentTarget(saleId, id), cur.head, paymentMarkPayload(saleId, id, done, amount));
+  };
+  /** The repayment that unticks with this tapper's cash (A20), or undefined. */
+  const pairedRepay = (wid: string) => {
+    const repay = payees.find((p) => p.kind === 'repay' && p.tp.id === wid && p.picked);
+    return repay && st(repay.id).done && !st(repay.id).conflict ? repay : undefined;
+  };
+  /** Bangkok clock time of a tick, "03:19". */
+  const clock = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(11, 16);
+  /** A tap on a tick card: a tapper's ticked cash asks first (UP-1); everything else ticks at once. */
+  const tap = (row: Exclude<Row, { kind: 'info' }>) => {
+    if (row.kind === 'cash' && st(row.id).done) return setUnpayFor(row.id);
+    void tick(row, !st(row.id).done);
   };
   const tick = (row: Exclude<Row, { kind: 'info' }>, done: boolean) =>
     flight.run(async () => {
@@ -335,7 +350,7 @@ function PayBody({ bump }: { bump: () => void }) {
     if (ps.done && ps.at) {
       body.push(
         <IconLine key="at" icon={(c) => <ClockIcon color={c} size={12} />}>
-          {msg('cop.tickedAt', { time: new Date(ps.at + 7 * 3_600_000).toISOString().slice(11, 16) })}
+          {msg('cop.tickedAt', { time: clock(ps.at) })}
         </IconLine>,
       );
     }
@@ -359,7 +374,7 @@ function PayBody({ bump }: { bump: () => void }) {
         aria-checked={ps.done}
         disabled={off}
         accessibilityState={{ checked: ps.done, disabled: off }}
-        onPress={() => void tick(row, !ps.done)}
+        onPress={() => tap(row)}
         style={{
           ...cardStyle(t),
           minHeight: t.target.min,
@@ -412,6 +427,24 @@ function PayBody({ bump }: { bump: () => void }) {
         </View>
       }
       overlay={(() => {
+        const unpayRow = unpayFor ? payees.find((p) => p.id === unpayFor) : undefined;
+        if (unpayRow && unpayRow.kind === 'cash' && st(unpayRow.id).done) {
+          const ps = st(unpayRow.id);
+          return (
+            <UnpaySheet
+              name={unpayRow.tp.name}
+              paidSatang={ps.amountAtMarkSatang ?? unpayRow.satang}
+              nowSatang={unpayRow.satang}
+              paidAt={ps.at ? clock(ps.at) : ''}
+              repaySatang={pairedRepay(unpayRow.id)?.satang ?? 0}
+              onConfirm={() => {
+                setUnpayFor(null);
+                void tick(unpayRow, false);
+              }}
+              onClose={() => setUnpayFor(null)}
+            />
+          );
+        }
         if (sources) return <SourcesSheet src={src} plan={plan} saleTotalSatang={s.grossSatang} owes={owes} onClose={() => setSources(false)} />;
         const lessRow = lessFor ? payees.find((p) => p.id === lessFor) : undefined;
         if (lessRow && lessRow.kind !== 'cash') {

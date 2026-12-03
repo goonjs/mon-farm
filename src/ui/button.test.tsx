@@ -46,6 +46,12 @@ describe('Button / CTA (v1.1.0 pill buttons)', () => {
     expect(flat(screen.getByText('ลบ').props.style).color).toBe(c.reject);
   });
 
+  it('danger: red fill, white bold label (E05-S05 UP-1 confirm)', () => {
+    wrap(<Button testID="b" variant="danger">ยกเลิกจ่าย</Button>);
+    expect(flat(screen.getByTestId('b').props.style)).toMatchObject({ backgroundColor: c.reject, borderColor: c.reject });
+    expect(flat(screen.getByText('ยกเลิกจ่าย').props.style)).toMatchObject({ color: c.inkInverse, fontWeight: tokens.font.weight.bold });
+  });
+
   it('disabled: own fill, readable label, dashed border, not faded', () => {
     wrap(<Button testID="b" variant="primary" disabled>บันทึก</Button>);
     const s = flat(screen.getByTestId('b').props.style);
