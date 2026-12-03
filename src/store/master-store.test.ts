@@ -214,6 +214,27 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
     expect(shareOn(await master.state(), red.id, '2026-09-19')).toMatchObject({ tapperPct: 55, ownerPct: 45 });
   });
 
+  it('a closed point sale holds back the share of the tapper who owned the point that day (E03-S06, owner 2026-12-02)', async () => {
+    // Owner answer E03-q-share-backdate-gap: "กฎส่วนแบ่งนับการขายแบบจุดชั่งที่ปิดแล้วด้วย".
+    const red = await master.create('แดง', ['tapper']);
+    const nat = await master.create('นัด', ['tapper']);
+    const f = await master.addProperty({ name: 'ก', crop: 'rubber' });
+    const p = await master.addPoint(f.id, 'จุด 1');
+    await master.assignTapper(p.id, red.id, null);
+    const sale = new LogBuilder('sale-point', 'dev-other')
+      .sys({ t: 'sale_started', farmName: 'ก', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day: '2026-11-20' })
+      .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+      .acceptAt(p.id, 1)
+      .sys({ t: 'sale_status_set', status: 'completed' });
+    for (const e of sale.build()) await events.append(e);
+
+    expect(await master.lastClosedSaleDay(red.id)).toBe('2026-11-20');
+    expect(await master.lastClosedSaleDay(nat.id)).toBeNull();
+    await expect(master.setShare(red.id, 60, '2026-11-20')).rejects.toBeInstanceOf(ShareTooEarlyError);
+    await master.setShare(red.id, 60, '2026-11-21');
+    await master.setShare(nat.id, 60, '2026-11-01');
+  });
+
   it('a cancelled sale does not hold back a share; a completed one does (E04-S11)', async () => {
     const red = await master.create('แดง', ['tapper']);
     const cancelled = withZoneContract(setUpSale(new LogBuilder('sale-cancelled', 'dev-other')), 'zA', red.id, 'แดง', 50);

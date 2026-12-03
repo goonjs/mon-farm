@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { LogBuilder } from './fixtures';
-import { assignFromAllowed, earliestAssignDay, lastClosedSaleDayAtPoint } from './point-closed';
+import { MASTER_SCOPE, projectMaster } from './master';
+import { assignFromAllowed, earliestAssignDay, lastClosedSaleDayAtPoint, lastClosedSaleDayForTapper } from './point-closed';
 import { projectSale } from './project';
-import type { SaleEvent } from './types';
+import type { MasterPayload, SaleEvent } from './types';
 
 /** A point sale: started on `day` (or on its start event's Bangkok day), a basket at each point. */
 function pointSale(id: string, points: string[], end: 'completed' | 'closed' | 'cancelled' | 'open', day?: string) {
@@ -75,5 +76,45 @@ describe('lastClosedSaleDayAtPoint (E03-S05, owner E03-q-backdate-closed-sale 20
     // A blank start covers all of the past, so it is never allowed after a closed sale.
     expect(assignFromAllowed(null, '2026-11-20')).toBe(false);
     expect(assignFromAllowed(null, null)).toBe(true);
+  });
+});
+
+/** p1 → แดง until 19 Nov, นัด from 20 Nov; p2 → นัด. */
+function farm() {
+  const payloads: MasterPayload[] = [
+    { t: 'tapper_assigned', assignmentId: 'a1', pointId: 'p1', tapperId: 'red' },
+    { t: 'tapper_assigned', assignmentId: 'a2', pointId: 'p1', tapperId: 'nat', from: '2026-11-20' },
+    { t: 'tapper_assigned', assignmentId: 'a3', pointId: 'p2', tapperId: 'nat' },
+  ];
+  return projectMaster(
+    payloads.map((payload, i) => ({
+      id: `m${i}`, groupId: 'group-1', saleId: MASTER_SCOPE, seq: i + 1, deviceSeq: i + 1, ts: 0, mono: 0,
+      actor: { userId: 'u', deviceId: 'd' }, source: 'app', kind: 'master', payload,
+    }) as SaleEvent),
+  );
+}
+
+describe('lastClosedSaleDayForTapper (E03-S06, owner E03-q-share-backdate-gap 2026-12-02)', () => {
+  it('counts a closed point sale where the tapper owned a weighed point on the sale day', () => {
+    const sales = [
+      sale(pointSale('s1', ['p1'], 'completed', '2026-11-10'), 's1'),
+      sale(pointSale('s2', ['p1'], 'completed', '2026-11-25'), 's2'),
+      sale(pointSale('s3', ['p2'], 'closed', '2026-11-28'), 's3'),
+    ];
+    // แดง owned p1 on 10 Nov only; on 25 Nov p1 was นัด's.
+    expect(lastClosedSaleDayForTapper(sales, farm(), 'red')).toBe('2026-11-10');
+    expect(lastClosedSaleDayForTapper(sales, farm(), 'nat')).toBe('2026-11-28');
+    expect(lastClosedSaleDayForTapper(sales, farm(), 'nobody')).toBeNull();
+  });
+
+  it('ignores open, cancelled and deleted sales', () => {
+    const deleted = pointSale('s4', ['p2'], 'completed', '2026-11-29');
+    deleted.remove('s4');
+    const sales = [
+      sale(pointSale('s1', ['p2'], 'open', '2026-11-26'), 's1'),
+      sale(pointSale('s2', ['p2'], 'cancelled', '2026-11-27'), 's2'),
+      sale(deleted, 's4'),
+    ];
+    expect(lastClosedSaleDayForTapper(sales, farm(), 'nat')).toBeNull();
   });
 });

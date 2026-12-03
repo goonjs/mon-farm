@@ -194,11 +194,15 @@ function TapperShare({ tapperId }: { tapperId: string }) {
         required
         value={fromDay ?? ''}
         onChange={(iso) => setFrom(iso ? thaiDayInput(iso) : '')}
-        error={tried && !fromDay ? msg('share.badDate') : undefined}
+        error={
+          // E03-S06 (owner 2026-12-02): told as soon as the day is too early, like the tapper plan.
+          tooEarly && lastClosed && earliest
+            ? msg('share.tooEarly', { closed: day(lastClosed), earliest: day(earliest) })
+            : tried && !fromDay
+              ? msg('share.badDate')
+              : undefined
+        }
       />
-      {tried && tooEarly && lastClosed && earliest ? (
-        <FieldError testID="share-too-early">{msg('share.tooEarly', { closed: day(lastClosed), earliest: day(earliest) })}</FieldError>
-      ) : null}
 
       <RowCard testID="share-history" title={msg('share.history')}>
         {history.length === 0 ? (
