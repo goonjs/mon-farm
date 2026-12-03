@@ -74,6 +74,8 @@ AC ด้านล่าง **ตกลงแล้ว 2026-12-02 ตามร�
 ## Verification
 
 - ม็อกอัพ REL-2/REL-3 (2026-12-02, ทีม 14): `docs/ux/mockups/e01-s07-release-banner.html` — แถบเหลืองบนสุดเว็บทดสอบ/preview ทุกหน้า (A–C, 320 px ไม่ถูกตัด) · เว็บจริงไม่มีแถบ (D) · ไอคอน "mon-farm ทดสอบ" มีแถบ "ทดสอบ" (E) · REL-1/REL-4 ไม่มีหน้าจอ (กล่องข้อความท้ายหน้า) · ผ่าน `check:mockup` · ภาพ A–E และหน้าจริงก่อนทำ (dev 2260d14, 390 และ 320 px) ใน `docs/ux/screenshots/e01-s07/` · ขั้นถัดไป: เจ้าของตรวจข้อความแถบ ชื่อ และไอคอนบนแดชบอร์ด แล้วค่อยโค้ด (PR โค้ด critical)
+- ม็อกอัพผ่าน (2026-12-03) — เจ้าของตอบ `answers/E01-q-rel-mockup` saved_at 2026-12-03T01:37:34.057Z คำต่อคำ: "ก · (แนะนำ) ใช้ได้ตามม็อกอัพ เริ่มเขียนโค้ดได้\n\nเปลี่ยนคำนิดเดียว เขียนแค่ว่า “preview version” พอ" · ม็อกอัพเปลี่ยนข้อความแถบเป็น "preview version" แล้ว (ภาพ p-a–p-c ใหม่, check:mockup ผ่าน) · ชื่อ "mon-farm ทดสอบ" (REL-2) คงเดิม
+- REL-3 โค้ด (2026-12-03, ทีม 16, branch `feature/e01-s07-rel3-preview-banner`): `src/v2/preview-banner.tsx` เลือกตอนเปิดหน้าจากที่อยู่เว็บ — แสดงบน `mon-farm-dev` / `mon-farm-preview` (`.web.app`, `.firebaseapp.com`) และทุก preview channel `<site>--<channel>.web.app` · ไม่แสดงบนเว็บจริง `mon-farm-prod`, localhost, โดเมนอื่น และแอปบนเครื่อง (native) · ไม่แตะ build / env / deploy จึงไม่ critical · เทสต์: jest `src/v2/preview-banner.test.tsx` (17) · Playwright `e2e/v2-home.spec.ts` "E01-S07 REL-3 preview strip" (4: dev 390/320 อยู่บนสุดเต็มกว้าง ไม่ถูกตัด, preview channel หน้า "เครื่องนี้", เว็บจริงไม่มีแถบ) · ภาพหลังทำ `docs/ux/screenshots/e01-s07/after-*.png` · REL-2 (ชื่อ/ไอคอน, critical) เป็น PR แยกถัดไป
 
 ## Dev notes
 
