@@ -64,9 +64,9 @@ export const signedOut: Account = null;
  * cannot read the database before the account is in it. It writes only when
  * the database does not exist yet, so a reload keeps what the test changed.
  */
-export async function preloadAccount(context: BrowserContext, account: Account): Promise<void> {
+export async function preloadAccount(context: BrowserContext, account: Account, origin: string = BASE_URL): Promise<void> {
   if (!account) return;
-  await context.addInitScript(seedAccount, { origin: BASE_URL, name: DB_NAME, version: DB_VERSION, stores: STORES, ...account });
+  await context.addInitScript(seedAccount, { origin, name: DB_NAME, version: DB_VERSION, stores: STORES, ...account });
 }
 
 /** Runs in the page (serialised by Playwright): self-contained, no imports. */
