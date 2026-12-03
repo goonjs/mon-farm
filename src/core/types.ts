@@ -234,46 +234,15 @@ export type SysPayload =
    */
   | { readonly t: 'pair_set'; readonly netG: number; readonly basketG: number }
   /**
-   * FR-8.5: `settle()` refuses to run without a split resolvable for every
-   * zone — either this sale-level default or a `zone_contract_set` override
-   * (below). `ownerPct` is the DEFAULT for any zone with no contract of its
-   * own. The split is always on gross (D-12); the old `basis` field was inert
-   * and is gone (E03-S06) — no stored log carries it (owner: start fresh).
+   * FR-8.5: `settle()` refuses to run a pile sale without this split; every
+   * zone uses it. The split is always on gross (D-12); the old `basis` field
+   * was inert and is gone (E03-S06) — no stored log carries it (owner: start
+   * fresh). The per-zone `zone_contract_set` / `zone_contract_cleared` are gone
+   * too (E03-S06): an old log that holds them is read past, so its pile sale
+   * settles on this default.
    */
   | { readonly t: 'split_set'; readonly ownerPct: number }
   | { readonly t: 'zone_added'; readonly zoneId: ZoneId; readonly name: string }
-  /**
-   * Overrides the sale default for one zone. Workers are per zone (multiple
-   * zones can pay different people different percentages), which `split_set`
-   * alone cannot express.
-   *
-   * `personId` references the people store (src/store/people.ts) — that is
-   * what lets settlement group two zones paying the same worker into one
-   * total. `workerName` is a SNAPSHOT of that person's name at the moment the
-   * contract was agreed, for the same reason `accept` snapshots `netG`:
-   * renaming a person next month must not silently rewrite what a past
-   * settlement says. The reference groups; the snapshot records.
-   */
-  | {
-      readonly t: 'zone_contract_set';
-      readonly zoneId: ZoneId;
-      readonly personId: PersonId;
-      readonly workerName: string;
-      readonly ownerPct: number;
-    }
-  /**
-   * Drops a zone's own contract, putting it back on the sale-level default.
-   *
-   * Needed because the log is append-only: clearing the worker in the UI
-   * cannot un-write the `zone_contract_set` that came before it, so without
-   * this the old contract stayed authoritative for the payout while the
-   * screen showed no worker at all — the zone quietly kept paying someone
-   * the operator believed they had removed.
-   */
-  | {
-      readonly t: 'zone_contract_cleared';
-      readonly zoneId: ZoneId;
-    }
   | {
       readonly t: 'pile_added';
       readonly pileId: PileId;
@@ -566,19 +535,11 @@ export interface Pile {
   readonly locked: boolean;
 }
 
-export interface ZoneContract {
-  readonly personId: PersonId;
-  readonly workerName: string;
-  readonly ownerPct: number;
-}
-
 export interface Zone {
   readonly id: ZoneId;
   readonly name: string;
   readonly status: OpenClosed;
   readonly pileIds: readonly PileId[];
-  /** null when the zone has no override — settle() falls back to the sale default. */
-  readonly contract: ZoneContract | null;
 }
 
 export type SaleStatus = 'draft' | 'completed' | 'cancelled';

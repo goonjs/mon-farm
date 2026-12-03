@@ -28,7 +28,6 @@ import {
   validMaxInstallments,
   validPairKg,
   type StarterRow,
-  todayIso,
   planStarterPoints,
   pointNameTaken,
   type PointRecord,
@@ -38,7 +37,6 @@ import {
 } from '../core/master';
 import { assignFromAllowed, lastClosedSaleDayAtPoint, lastClosedSaleDayForTapper } from '../core/point-closed';
 import { projectSale } from '../core/project';
-import { statusCountsAsClosed } from '../core/sale-status';
 import type { BuiltinRole, Crop, Gps, MasterPayload, NumberingMode, PersonId, SaleEvent, ScaleType, ZeroCheckMode } from '../core/types';
 import { uuidv7 } from '../lib/id';
 import type { DeviceClock } from './device-clock';
@@ -321,25 +319,18 @@ export class MasterStore implements PeopleStore {
   /**
    * The day of the latest closed sale this tapper took part in, or null: a
    * closed point sale in which they owned a weighed point on the sale day
-   * (E03-S06; owner answer E03-q-share-backdate-gap, 2026-12-02), or an older
-   * pile sale whose zone contract names them (removed with zone contracts).
+   * (E03-S06; owner answer E03-q-share-backdate-gap, 2026-12-02). A pile sale
+   * names no tapper since zone contracts were removed (E03-S06), so it never
+   * counts here.
    */
   async lastClosedSaleDay(tapperId: string): Promise<string | null> {
     const master = await this.state();
     const sales = [];
-    let latest: string | null = null;
     for (const id of await this.events.listSales()) {
       const events = await this.events.load(id);
-      const sale = projectSale(events, id);
-      sales.push({ events, state: sale });
-      // Completed or closed counts; a Cancelled sale never does (E04-S11).
-      if (sale.deleted || !statusCountsAsClosed(sale) || sale.startedTs === null) continue;
-      if (!sale.zones.some((z) => z.contract?.personId === tapperId)) continue;
-      const day = sale.day ?? todayIso(sale.startedTs);
-      if (!latest || day > latest) latest = day;
+      sales.push({ events, state: projectSale(events, id) });
     }
-    const atPoints = lastClosedSaleDayForTapper(sales, master, tapperId);
-    return atPoints && (!latest || atPoints > latest) ? atPoints : latest;
+    return lastClosedSaleDayForTapper(sales, master, tapperId);
   }
 
 

@@ -20,7 +20,6 @@ import type {
   SaleState,
   SysEvent,
   Zone,
-  ZoneContract,
   ZoneId,
 } from './types';
 
@@ -62,7 +61,6 @@ interface MutZone {
   name: string;
   status: OpenClosed;
   pileIds: ZoneId[];
-  contract: ZoneContract | null;
 }
 
 /**
@@ -135,27 +133,8 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
           name: payload.name,
           status: 'open',
           pileIds: [],
-          contract: null,
         });
         break;
-
-      case 'zone_contract_set': {
-        const z = zones.get(payload.zoneId);
-        if (z) {
-          z.contract = {
-            personId: payload.personId,
-            workerName: payload.workerName,
-            ownerPct: payload.ownerPct,
-          };
-        }
-        break;
-      }
-
-      case 'zone_contract_cleared': {
-        const z = zones.get(payload.zoneId);
-        if (z) z.contract = null;
-        break;
-      }
 
       case 'pile_added': {
         piles.set(payload.pileId, {
@@ -276,7 +255,6 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
         name: z.name,
         status: z.status,
         pileIds: z.pileIds.filter((pid) => !deleted.has(pid)),
-        contract: z.contract,
       }),
     ),
     piles: [...piles.values()].filter((p) => !pileGone(p)).map(

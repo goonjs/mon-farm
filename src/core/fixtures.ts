@@ -209,9 +209,8 @@ export class LogBuilder {
 
 /**
  * Sale setup shared by most tests: two zones, three piles, price and a
- * SALE-LEVEL DEFAULT split of 50/50. No zone has its own contract — callers
- * that want per-zone variance add `zone_contract_set` on top (see
- * `withZoneContract`).
+ * sale-level split of 50/50, which every zone uses (per-zone contracts were
+ * removed in E03-S06).
  */
 export function setUpSale(b = new LogBuilder()): LogBuilder {
   return b
@@ -232,17 +231,6 @@ export function setUpSale(b = new LogBuilder()): LogBuilder {
     .sys({ t: 'pile_added', pileId: 'p3', zoneId: 'zB', name: 'กอง 3', tareG: 2_000, stdNetG: 50_000 });
 }
 
-/** Gives one zone its own worker contract, overriding the sale default. */
-export function withZoneContract(
-  b: LogBuilder,
-  zoneId: string,
-  personId: string,
-  workerName: string,
-  ownerPct: number,
-): LogBuilder {
-  return b.sys({ t: 'zone_contract_set', zoneId, personId, workerName, ownerPct });
-}
-
 /** Takes a pile from not-started to counting. */
 export function readyPile(b: LogBuilder, pileId: string, tareG = 2_000): LogBuilder {
   return b
@@ -258,17 +246,15 @@ export function readyPile(b: LogBuilder, pileId: string, tareG = 2_000): LogBuil
  * Zone A: กอง 1 = 87 standard + 2 short (41 kg, 38 kg);  กอง 2 = 62 standard + 1 short (44 kg)
  * Zone B: กอง 3 = 74 standard
  *
- * Each zone has ITS OWN contract, naming a different worker, both at 50/50 —
- * "same split for everyone today, but it has to vary" is proven by the fact
- * that these are two independent `zone_contract_set` events, not one sale-wide
- * split. `perZoneContractVariance` below is the fixture that actually varies
- * the percentage.
+ * Both zones settle on the sale-level 50/50 split. (Until E03-S06 each zone
+ * had its own 50/50 contract naming a worker; those contracts are removed and
+ * the figures are the same.)
  *
  * Expected, by hand:
  *   net    = (87+62+74) × 50 + 41 + 38 + 44 = 11,150 + 123 = 11,273 kg
  *   gross  = 11,273 × 26.50                                = ฿ 298,734.50   (unaffected by the split)
- *   zone A = 7,573 kg → ฿ 200,684.50   ประยุทธ 50%  → owner ฿ 100,342.25  worker ฿ 100,342.25
- *   zone B = 3,700 kg → ฿  98,050.00   มานพ    50%  → owner ฿  49,025.00  worker ฿  49,025.00
+ *   zone A = 7,573 kg → ฿ 200,684.50   50%  → owner ฿ 100,342.25  worker ฿ 100,342.25
+ *   zone B = 3,700 kg → ฿  98,050.00   50%  → owner ฿  49,025.00  worker ฿  49,025.00
  *   owner total = ฿ 149,367.25
  *
  * These figures are on a screen the owner has reviewed. If a change to the
@@ -284,8 +270,6 @@ export function workedExample(saleId?: string): SaleEvent[] {
 /** The worked example as a builder, for tests that keep appending to it. */
 export function workedExampleLog(saleId?: string): LogBuilder {
   const b = setUpSale(new LogBuilder(saleId));
-  withZoneContract(b, 'zA', 'person-prayuth', 'ประยุทธ', 50);
-  withZoneContract(b, 'zB', 'person-manop', 'มานพ', 50);
 
   readyPile(b, 'p1');
   for (let i = 0; i < 87; i++) b.accept('p1');
