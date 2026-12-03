@@ -6,10 +6,11 @@
  * `docs/epics/epic-1-run-and-settle-one-sale.md`. The `SettlementStep[]` shape
  * leaves room for both later without changing any caller.
  *
- * Workers ARE per zone (FR-8.6): each zone resolves its own owner/worker split
- * from a `zone_contract_set` event, falling back to the sale-level
- * `split_set` default when a zone has none of its own. The split is always
- * on gross (D-12).
+ * This settles an older pile sale: every zone uses the sale-level `split_set`
+ * (the per-zone contracts were removed in E03-S06; an old log that still holds
+ * them settles on this default). A sale weighed on points settles per tapper
+ * in `point-settle.ts`, which returns this same shape. The split is always on
+ * gross (D-12).
  *
  * FR-7.4 forbids a single opaque total, so this returns the DERIVATION, not
  * just the number. Each step is one arithmetic operation, rendered verbatim on
@@ -32,12 +33,12 @@ export interface SettlementStep {
 export interface ZoneSettlement {
   readonly zoneId: ZoneId;
   readonly zoneName: string;
-  /** null when the zone has no contract of its own and used the sale default. */
+  /** The tapper paid from this zone; null on a pile sale, which names none. */
   readonly personId: PersonId | null;
   readonly workerName: string | null;
   /** The percentage actually applied, after fallback. */
   readonly ownerPct: number;
-  /** True when this zone had no contract of its own. */
+  /** True when this zone used the sale-level split (every pile-sale zone). */
   readonly fromSaleDefault: boolean;
   readonly totals: Totals;
   readonly grossSatang: number;
@@ -45,12 +46,12 @@ export interface ZoneSettlement {
   readonly workerSatang: number;
 }
 
-/** One worker's total across every zone with a contract naming them. */
+/** One worker's total across every zone naming them. */
 export interface WorkerSettlement {
   readonly personId: PersonId;
   readonly workerName: string;
   readonly zoneIds: readonly ZoneId[];
-  /** The share, per the zone contract(s) naming this worker. */
+  /** The worker's share across those zones. */
   readonly workerSatang: number;
 }
 
@@ -61,7 +62,7 @@ export interface Settlement {
   readonly ownerSatang: number;
   readonly workerSatang: number;
   readonly perZone: readonly ZoneSettlement[];
-  /** Grouped by personId. Zones that fell back to the sale default are excluded — no worker was named to attribute them to. */
+  /** Grouped by personId (point sales). A pile sale names no worker, so it has none. */
   readonly perWorker: readonly WorkerSettlement[];
   readonly steps: readonly SettlementStep[];
 }
@@ -109,13 +110,12 @@ export function settle(events: readonly SaleEvent[], state: SaleState): Settleme
   const totals = saleTotals(events);
 
   const perZone: ZoneSettlement[] = state.zones.map((zone) => {
-    // FR-8.5: no safe default. A zone with neither its own contract nor a
-    // sale-level fallback cannot be settled — refusing here is what keeps
-    // that rule true per zone, not just per sale.
-    const ownerPct = zone.contract?.ownerPct ?? state.split?.ownerPct;
+    // FR-8.5: no safe default. A pile sale with no sale-level split cannot
+    // be settled.
+    const ownerPct = state.split?.ownerPct;
     if (ownerPct === undefined) {
       throw new SettlementUnavailable(
-        `${zone.name} has no split — no zone contract and no sale default. ` +
+        `${zone.name} has no split — the sale has no default split. ` +
           `FR-8.5: guessing whose share applies to what is exactly the ` +
           `assumption this app exists to remove.`,
       );
@@ -128,10 +128,10 @@ export function settle(events: readonly SaleEvent[], state: SaleState): Settleme
     return {
       zoneId: zone.id,
       zoneName: zone.name,
-      personId: zone.contract?.personId ?? null,
-      workerName: zone.contract?.workerName ?? null,
+      personId: null,
+      workerName: null,
       ownerPct,
-      fromSaleDefault: !zone.contract,
+      fromSaleDefault: true,
       totals: zt,
       grossSatang,
       ownerSatang,
@@ -142,23 +142,6 @@ export function settle(events: readonly SaleEvent[], state: SaleState): Settleme
   const grossSatang = perZone.reduce((sum, z) => sum + z.grossSatang, 0);
   const ownerSatang = perZone.reduce((sum, z) => sum + z.ownerSatang, 0);
   const workerSatang = perZone.reduce((sum, z) => sum + z.workerSatang, 0);
-
-  // Grouped so a worker paid from two zones sees one number, without losing
-  // the per-zone rows that make each contribution checkable by hand.
-  const byWorker = new Map<PersonId, { workerName: string; zoneIds: ZoneId[]; workerSatang: number }>();
-  for (const z of perZone) {
-    if (!z.personId) continue; // no worker was named; nothing to group under
-    const entry = byWorker.get(z.personId) ?? { workerName: z.workerName ?? '', zoneIds: [], workerSatang: 0 };
-    entry.zoneIds.push(z.zoneId);
-    entry.workerSatang += z.workerSatang;
-    byWorker.set(z.personId, entry);
-  }
-  const perWorker: WorkerSettlement[] = [...byWorker.entries()].map(([personId, w]) => ({
-    personId,
-    workerName: w.workerName,
-    zoneIds: w.zoneIds,
-    workerSatang: w.workerSatang,
-  }));
 
   const steps: SettlementStep[] = [
     {
@@ -209,7 +192,7 @@ export function settle(events: readonly SaleEvent[], state: SaleState): Settleme
     ownerSatang,
     workerSatang,
     perZone,
-    perWorker,
+    perWorker: [],
     steps,
   };
 }
