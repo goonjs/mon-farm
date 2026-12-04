@@ -5,6 +5,10 @@
 //        ac:[{text, done, proof}], evidence:[], tests:[], not_covered:[]}
 import { readFileSync } from 'node:fs';
 
+if (!process.argv[2]) {
+  console.error('usage: node scripts/pr-body.mjs <spec.json>');
+  process.exit(2);
+}
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const list = (a) => (a || []).map((x) => `- ${x}`).join('\n') || '- none';
 const ac = (spec.ac || [])

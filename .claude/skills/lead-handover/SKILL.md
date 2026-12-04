@@ -20,7 +20,7 @@ Run this at the start of every 5-hour usage window. It replaces the 2-hour heart
    - Set an item `status: "done"` as soon as the owner acts.
 2. **08:00–20:00 Bangkok:** if anything is open, post once to `#farm-ai-alerts` (`--need review`) with the number of pending PRs, the number of stories waiting on them, and the dashboard link. Wait 30 minutes, then go on with work that needs no owner.
 3. **Outside those hours:** no ping. Pile items up and send them in the first window after 08:00.
-4. **Budget:** at most 2 stories per window, or 20% of its tokens. Give teams one story at a time and keep team sessions short; a fresh team is cheaper than one with a huge context.
+4. **Budget:** at most 2 stories per window, or 20% of its tokens. Lead practice, not the owner's words: give teams one story at a time and keep team sessions short; a fresh team is cheaper than one with a huge context.
 5. **PR bodies:** English, built with `node scripts/pr-body.mjs spec.json` (template `.github/pull_request_template.md`). Cross out each met AC and say where it is proven.
 
 ## 1. The lead's job

@@ -371,11 +371,12 @@ question blocks the commit, and the commit is what a push is waiting on.
   "ถูก" and "ทำได้" to them in the same chat. The money/sync/schema/security
   list in (c) and the date in (d) are the lead's reading.
 - **Work budget and the owner queue (owner rule, 2026-12-05; replaces the
-  2-hour heartbeat).** Version 1 missed its date and the owner moved to a
-  smaller plan, so:
+  2-hour heartbeat, *lead's reading*).** Version 1 missed its date and the owner moved to a
+  smaller plan, so (wording marked *lead's reading* is not in the quote; the
+  owner can correct it):
   (a) **Budget.** At most 2 stories per 5-hour usage window, or 20% of that
-  window's tokens, whichever comes first. Stop and wait for the next window
-  rather than start a third.
+  window's tokens. *Lead's reading:* whichever comes first; stop and wait for
+  the next window rather than start a third.
   (b) **Start of every 5-hour window:** the lead first refreshes the
   dashboard's **รอคุณ** tab (collection `owner_items`, plus `board/owner_meta`
   `updated_at`). PRs waiting for the owner and action items waiting for the
@@ -383,8 +384,9 @@ question blocks the commit, and the commit is what a push is waiting on.
   the owner, what to consider, and how many stories and PRs wait on it
   (`blocks_stories`, `blocks_prs`, `blocked_list`). An action item also has
   its context, the expected result and the steps to do it.
-  (c) **Ping hours, 08:00–20:00 Bangkok.** At the start of a window, if
-  anything waits on the owner, post once to `#farm-ai-alerts` with the number
+  (c) **Ping hours, 08:00–20:00 Bangkok.** At the start of a window, if PRs
+  wait on the owner (*lead's reading:* or action items), post once to
+  `#farm-ai-alerts` (*lead's reading* of the channel) with the number
   of pending PRs, the number of stories that rely on them, and the dashboard
   link. Then wait 30 minutes for the owner before working on those items; if
   nothing comes, pick other work that does not depend on the owner.
