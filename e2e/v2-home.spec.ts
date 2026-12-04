@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
 
+import type { BrowserContext } from '@playwright/test';
+
 import { expect, test, type Page } from './test';
 
 import { FIXTURE_GROUP_ID, LogBuilder, readyPile, setUpSale } from '../src/core/fixtures';
@@ -7,7 +9,7 @@ import type { FinanceEvent } from '../src/core/finance/types';
 import type { BuiltinRole, MasterPayload } from '../src/core/types';
 import { evidence, seedEvents, seedFinance, seedMaster, splashEvidence, watchSplash } from './fixtures';
 import { smallTargets, textFit } from './text-fit';
-import { signedIn } from './session';
+import { BASE_URL, preloadAccount, signedIn } from './session';
 
 /**
  * The splash and the v2 home as drawn (e03-v2-splash-home): flow-v1 screens
@@ -626,5 +628,70 @@ test.describe('E15-S06 prep tile after a sale', () => {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/home-prep-tile.png` });
     await expect(tile).toHaveAttribute('aria-label', 'เหลือ 2 ข้อ');
     expect(await textFit(page), 'home: nothing cut or sticking out').toEqual([]);
+  });
+});
+
+/**
+ * E01-S07 REL-3 on the real web build: the test sites carry a thin
+ * "preview version" strip at the top of every page; the real site has none.
+ * The strip is decided from the address the page was opened at, so these
+ * tests open the same local build at each site's real address: the browser
+ * asks for https://<site>.web.app/… and the request is answered from the
+ * local server. Screenshots go to docs/ only with UPDATE_SCREENSHOTS=1.
+ */
+
+const REL_SHOTS = 'docs/ux/screenshots/e01-s07';
+const DEV = 'https://mon-farm-dev.web.app';
+const CHANNEL = 'https://mon-farm-dev--pr-12-ab12cd34.web.app';
+const PROD = 'https://mon-farm-prod.web.app';
+
+test.describe('E01-S07 REL-3 preview strip', () => {
+  // The service worker would fetch around the routing below.
+  test.use({ serviceWorkers: 'block' });
+
+  /** Serves `origin` from the local build, signed in to one farm group there. */
+  async function openAs(context: BrowserContext, origin: string) {
+    await preloadAccount(context, signedIn, origin);
+    await context.route(`${origin}/**`, async (route) => {
+      const url = new URL(route.request().url());
+      const response = await route.fetch({ url: `${BASE_URL}${url.pathname}${url.search}` });
+      await route.fulfill({ response });
+    });
+  }
+
+  const banner = (page: Page) => page.getByTestId('preview-banner');
+
+  for (const width of [390, 320]) {
+    test(`the dev site shows "preview version" on top of the home at ${width} px`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openAs(context, DEV);
+      await page.goto(`${DEV}/v2`);
+      await expect(page.getByTestId('v2-home')).toBeVisible();
+      await expect(banner(page)).toHaveText('preview version');
+      // The very top of the page, above the app bar, full width.
+      const box = (await banner(page).boundingBox())!;
+      expect(box.y).toBe(0);
+      expect(box.width).toBe(width);
+      // Not clipped at 320 px: the words fit inside the strip.
+      expect(await textFit(page)).toEqual([]);
+      await evidence(page, `${REL_SHOTS}/after-dev-home-${width}.png`);
+    });
+  }
+
+  test('a preview channel shows the strip on every page', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAs(context, CHANNEL);
+    await page.goto(`${CHANNEL}/v2/device`);
+    await expect(banner(page)).toHaveText('preview version');
+    await evidence(page, `${REL_SHOTS}/after-channel-device-390.png`);
+  });
+
+  test('the real site has no strip', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAs(context, PROD);
+    await page.goto(`${PROD}/v2`);
+    await expect(page.getByTestId('v2-home')).toBeVisible();
+    await expect(banner(page)).toHaveCount(0);
+    await evidence(page, `${REL_SHOTS}/after-prod-home-390.png`);
   });
 });

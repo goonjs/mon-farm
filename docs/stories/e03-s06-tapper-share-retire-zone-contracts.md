@@ -1,6 +1,7 @@
 # Story E03-S06: ส่วนแบ่งรายคนกรีด + เลิกใช้สัญญาต่อโซนและ `basis`
 
-Status: Review (ค) ต้องเขียนโค้ดเพิ่ม: ถอด `zone_contract_set`/`zone_contract_cleared` (ยังอยู่ใน `src/core/types.ts`, `project.ts`, `settle.ts`, `sale-status.ts`, `fixtures.ts`, `project.test.ts`, `settle.test.ts` บน dev f7b42ac) ตาม AC ลบสัญญาต่อโซน · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: ส่วนแบ่งรายคนสร้างแล้วใน #79 (`shares-screens.tsx`, `shareOn`) · ขาด: ถอด `zone_contract_*`/`Zone.contract`/`basis` (ยังอยู่ใน `src/core` 7 ไฟล์), ตรวจ AC, รีวิวอิสระ)
+Status: Review (ค ถอดสัญญาต่อโซนแล้วใน `fix/e03-s06-remove-zone-contract` ทีม dev 15 · เจ้าของตอบ `E03-q-zone-contract-legacy` 2026-12-02T14:28:43.268Z: "ข · ถอดหมด — ผมรู้ว่าไม่มีการขายแบบกองเก่าที่ใช้สัญญาต่อโซนในข้อมูลจริง (ถ้ามีจะคิดใหม่ตามค่าตั้งต้น)" · เปลี่ยน schema = PR สำคัญ เจ้าของกด merge เอง) · เดิม: Review (เจ้าของตกลง AC 2026-10-03 · คัดแยก 2026-11-30: ส่วนแบ่งรายคนสร้างแล้วใน #79 (`shares-screens.tsx`, `shareOn`) · ขาด: ตรวจ AC, รีวิวอิสระ)
+เงื่อนไขไปขั้นถัดไป: review → ready: รีวิวอิสระผ่านบน head + CI เขียว · ผู้รีวิว · ready → merged: เจ้าของบอก merge ใน chat (PR สำคัญ: event-log schema) · เจ้าของ
 Weight: 0.67
 
 ## Context
@@ -27,7 +28,7 @@ Weight: 0.67
 - [x] วันที่มีผล **ย้อนไปก่อนการขายที่ Completed ล่าสุดของคนกรีดนั้นไม่ได้** — ข้อความไทยบอกวันที่เร็วที่สุดที่ใช้ได้ (D-63) — ✓ `shareFromAllowed`/`earliestShareDay` + master.test "the start day must be after the tapper's latest closed sale"; v2-farm-settings.test "refuses a start on or before…naming the first day allowed" on dev f7b42ac
 - [x] ฟังก์ชัน "ส่วนแบ่งของคนกรีด X ณ วันที่ Y" คืนค่าที่มีผลวันนั้น; เปลี่ยนส่วนแบ่งไม่กระทบการขายก่อนวันที่มีผล — ✓ `shareOn` + master.test; point-settle.test "uses the share in force on the sale day", "a share starting after the sale day does not apply" on dev f7b42ac
 - [x] คิดจาก gross เสมอ; ไม่มีตัวเลือก `basis` ทั้งใน event, state และ UI (D-12) — ✓ `split_set` ไม่มี `basis` แล้ว (`src/core/types.ts`) on dev f7b42ac
-- [ ] ลบ `zone_contract_set` / `zone_contract_cleared` / `Zone.contract` และ test ที่เกี่ยวข้อง; `delete-guard.ts` และเทสต์ D-44 ถูกเอาออกแล้วใน E06-S07 (ลบสวน/จุดได้เสมอ — D-58)
+- [x] ลบ `zone_contract_set` / `zone_contract_cleared` / `Zone.contract` และ test ที่เกี่ยวข้อง; `delete-guard.ts` และเทสต์ D-44 ถูกเอาออกแล้วใน E06-S07 (ลบสวน/จุดได้เสมอ — D-58) — ✓ `fix/e03-s06-remove-zone-contract`: ไม่มี `zone_contract_*`/`ZoneContract`/`Zone.contract`/`withZoneContract` ใน `src/` แล้ว (เหลือแค่ในคอมเมนต์และ legacy test) · legacy-zone-contract-events.test "settles on the sale default split, the same figures as without them" (แดงก่อนแก้)
 - [x] หน้า setup ไม่มีการ์ด split และสัญญาต่อโซนอีก — ✓ ไม่มีหน้า setup เดิม (`src/app/sale/[id]/setup.tsx`) บน dev f7b42ac; หน้าเริ่มการขาย v2 `src/v2/sale/start-screen.tsx` ไม่มีการ์ด split/สัญญา
 - [x] หน้าคนงาน (E03-S01) แสดงส่วนแบ่งปัจจุบันและประวัติ — ✓ `people-screens.tsx` share-summary → `/v2/share/<id>` ที่ใช้ `shareHistory` (`shares-screens.tsx`); v2-farm-people.test "…the share" on dev f7b42ac
 - [x] วันที่มีผลของส่วนแบ่ง **ต้องหลังวันของการขายที่ปิดแล้ว** (วันเดียวกันไม่ได้ — ต้องเคลียร์กับคนกรีดเก่ายุ่ง) เริ่มได้วันถัดไป (F17) (D-74) — ✓ master.test "…the same day is not allowed (D-74 F17)"; v2-farm-settings.test "refuses a start on or before" on dev f7b42ac
@@ -63,6 +64,9 @@ Weight: 0.67
 ## Verification
 
 - 2026-12-02 (dev team 12, `fix/e03-s06-share-closed-point-sales`) — ช่องโหว่กฎส่วนแบ่ง: `lastClosedSaleDayForTapper` (`src/core/point-closed.ts`) + point-closed.test; master-store.test "a closed point sale holds back the share of the tapper who owned the point that day" (แดงก่อนแก้); v2-farm-settings.test "shows the closed sale and the first day allowed as soon as the day is too early" (แดงก่อนแก้); Playwright `e2e/v2-farm.spec.ts` "E03-S06 share after a closed point sale" ออฟไลน์ 390×844 → reload ยังอยู่ · ตรงกับ mockup farm v1.1.0 ภาพ 17 (ช่องวันที่ขอบแดง + ข้อความ) · การขายแบบกองยังอ่านจากสัญญาต่อโซนจนกว่า PR ถอดจะเข้า
+
+- 2026-12-03 (dev team 15, `fix/e03-s06-remove-zone-contract`) — ถอดสัญญาต่อโซน: เอา `zone_contract_set`/`zone_contract_cleared` ออกจาก `SysPayload`, `Zone.contract`/`ZoneContract` ออกจาก state, fold ใน `project.ts`, `MONEY_SYS` ใน `sale-status.ts`, ข้อความ `log.zoneContractSet/Cleared` (th/en) · `settle()` ของการขายแบบกองใช้ `split_set` ของการขายทุกโซน ไม่ระบุคนกรีด (`perWorker` ว่าง) · `MasterStore.lastClosedSaleDay` เหลือแค่การขายแบบจุดชั่ง · log เก่าที่ยังมี event สองตัวนี้ อ่านผ่านไม่ throw และคิดเงินเท่ากับ log ที่ไม่มี (`src/core/legacy-zone-contract-events.test.ts`, แดง 2/3 ก่อนแก้) · ผล: tsc ผ่าน, eslint 0, vitest 1795/1795, jest 1465/1465, Playwright phone-portrait ทั้งชุด 342 ผ่าน 6 ข้าม (ใช้ config ชั่วคราวไม่ commit ชี้ `/opt/pw-browsers/chromium`) · ไม่มีหน้าจอเปลี่ยน
+  - ช่องที่ยังเปิด: การขายแบบกองเก่าที่มีแต่สัญญาต่อโซน ไม่มี `split_set` → `settle()` ปฏิเสธ (FR-8.5) หน้าจอไม่แสดงเงิน แทนที่จะคิด 50/50 · แอปปัจจุบันไม่เขียน `split_set` แล้ว · เจ้าของบอกไม่มีข้อมูลแบบนี้ในของจริง
 
 ## Dev notes
 
