@@ -11,6 +11,7 @@
  */
 
 import { compareEvents } from './order';
+import { priceState } from './price';
 import { deletedIds } from './soft-delete';
 import type {
   OpenClosed,
@@ -36,6 +37,8 @@ export function emptySale(id: string): SaleState {
     day: null,
     parties: null,
     price: null,
+    priceConflict: null,
+    priceHead: null,
     split: null,
     zones: [],
     piles: [],
@@ -83,7 +86,6 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
   let startedTs: number | null = null;
   let day: string | null = null;
   let parties = base.parties;
-  let price = base.price;
   let saleStatus = base.saleStatus;
   let split = base.split;
   let clockSuspect = false;
@@ -120,7 +122,7 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
         break;
 
       case 'price_set':
-        price = { satangPerKg: payload.satangPerKg, indexRef: payload.indexRef };
+        // Worked out after the fold from every price_set (E04-S11 PC: heads, conflict).
         break;
 
       case 'split_set':
@@ -238,6 +240,7 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
   const deleted = deletedIds(events);
   const zoneGone = (zid: ZoneId) => deleted.has(zid);
   const pileGone = (p: MutPile) => deleted.has(p.id) || zoneGone(p.zoneId);
+  const prices = priceState(ordered);
 
   return {
     id,
@@ -247,7 +250,9 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
     startedTs,
     day,
     parties,
-    price,
+    price: prices.price,
+    priceConflict: prices.conflict,
+    priceHead: prices.head,
     split,
     zones: [...zones.values()].filter((z) => !zoneGone(z.id)).map(
       (z): Zone => ({

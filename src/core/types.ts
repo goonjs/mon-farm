@@ -224,7 +224,19 @@ export type SysPayload =
        */
       readonly day?: string;
     }
-  | { readonly t: 'price_set'; readonly satangPerKg: number; readonly indexRef: string }
+  | {
+      readonly t: 'price_set';
+      readonly satangPerKg: number;
+      readonly indexRef: string;
+      /**
+       * E04-S11 PC-1: the price_set this device saw as current when it set this
+       * one; null = no price yet. Absent on events recorded before PC (read as
+       * "supersedes every earlier price", the old last-wins rule, PC-4).
+       */
+      readonly base?: EventId | null;
+      /** PC-2: a choice between conflicting prices also names the others it settles. */
+      readonly also?: readonly EventId[];
+    }
   /** The sale's basket-numbering mode, chosen at start; the group setting is the default (D-53). */
   | { readonly t: 'numbering_set'; readonly numbering: NumberingMode }
   /**
@@ -519,6 +531,15 @@ export type BasketEvent = AcceptEvent | ShortEvent;
 // ── Projected state ─────────────────────────────────────────────────────────
 // None of this is stored. It is all derived from the log by `projectSale`.
 
+/** One price still standing (E04-S11 PC): who set what, when. */
+export interface PriceHead {
+  readonly id: EventId;
+  readonly satangPerKg: number;
+  readonly indexRef: string;
+  readonly ts: number;
+  readonly actor: Actor;
+}
+
 export type PileStatus = 'not-started' | 'counting' | 'closed';
 export type OpenClosed = 'open' | 'closed';
 
@@ -565,6 +586,13 @@ export interface SaleState {
     readonly where: 'farm' | 'buyer';
   } | null;
   readonly price: { readonly satangPerKg: number; readonly indexRef: string } | null;
+  /**
+   * E04-S11 PC: the prices set from the same base to different values on two
+   * devices ("ราคาขัดกัน"), or null. While set, `price` is null (PC-3: no guess).
+   */
+  readonly priceConflict: readonly PriceHead[] | null;
+  /** The price_set `price` comes from — the `base` of the next one; null with no price or in conflict. */
+  readonly priceHead: EventId | null;
   /** Always on gross (D-12) — see `split_set`. */
   readonly split: { readonly ownerPct: number } | null;
   readonly zones: readonly Zone[];

@@ -188,7 +188,8 @@ export function StartSaleScreen() {
     append({ kind: 'sys', payload: { t: 'numbering_set', numbering: mode } });
     // Kept in the log, so a reload before the first point still weighs with it (review #10).
     append({ kind: 'sys', payload: { t: 'pair_set', netG: pair.netG, basketG: pair.basketG } });
-    if (shownPrice !== null) append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: shownPrice, indexRef: '' } });
+    // A new sale: no price before this one (E04-S11 PC-1).
+    if (shownPrice !== null) append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: shownPrice, indexRef: '', base: null } });
     router.replace(`/v2/sale/${saleId}/point` as Href);
   };
 
