@@ -1059,6 +1059,11 @@ test('E04-S11 PC: two prices from two phones → ราคาขัดกัน 
   await expect(id('pc-use')).toHaveText('ใช้ ฿52.50 / กก.');
   expect(await textFit(page), 'C2b: nothing cut').toEqual([]);
   await evidence(page, `${shots}/after-c2b-sheet.png`);
+  // The tiles sit side by side: at the 320 px floor nothing is cut either.
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await textFit(page), 'C2b at 320: nothing cut').toEqual([]);
+  await evidence(page, `${shots}/after-c2b-sheet-320.png`);
+  await page.setViewportSize({ width: 412, height: 915 });
 
   // C3: one price, offline; it survives a reload.
   await id('pc-use').click();

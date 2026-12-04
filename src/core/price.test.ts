@@ -156,3 +156,50 @@ describe('pricePayload — what every writer records (PC-1, PC-2)', () => {
     expect(priceState(c.build())).toMatchObject({ price: { satangPerKg: 5300 }, conflict: null });
   });
 });
+
+describe('equal standing prices are all settled by the next edit (PR 357 B1, reviewer 2)', () => {
+  /** Records `p` on a device that has synced `log`, then reads the price back as projectSale does. */
+  const edit = (log: SaleEvent[], device: string, value: number) => {
+    const d = after(log, device);
+    d.sys(pricePayload(projectSale(log), value));
+    return projectSale(d.build());
+  };
+
+  it('the same value on two phones, then one edit: the new price, no conflict', () => {
+    const a = started();
+    const b = a.fork('device-b');
+    set(a, 5200, null);
+    set(b, 5200, null);
+    const s = edit(union(a.build(), b.build()), 'device-c', 5400);
+    expect(s.priceConflict).toBeNull();
+    expect(s.price?.satangPerKg).toBe(5400);
+  });
+
+  it('PC-5: the same choice on two phones, then an edit: no conflict', () => {
+    const a = started();
+    const b = a.fork('device-b');
+    const x = set(a, 5250, null);
+    const y = set(b, 5300, null);
+    const both = union(a.build(), b.build());
+    const c = after(both, 'device-c');
+    set(c, 5250, x, [y]);
+    const d = after(both, 'device-d');
+    set(d, 5250, x, [y]);
+    const s = edit(union(c.build(), d.build()), 'device-e', 5500);
+    expect(s.priceConflict).toBeNull();
+    expect(s.price?.satangPerKg).toBe(5500);
+  });
+
+  it('every standing price is exposed; the head is the same whatever order the log arrives in', () => {
+    const a = started();
+    const b = a.fork('device-b');
+    set(a, 5200, null);
+    set(b, 5200, null);
+    const log = union(a.build(), b.build());
+    const fwd = projectSale(log);
+    const rev = projectSale([...log].reverse());
+    expect(fwd.priceHeads).toHaveLength(2);
+    expect(rev.priceHead).toBe(fwd.priceHead);
+    expect(fwd.priceHead).toBe(fwd.priceHeads[fwd.priceHeads.length - 1]);
+  });
+});

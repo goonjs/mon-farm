@@ -16,7 +16,7 @@ import { saleRollup } from '../../core/sale-points';
 import type { PriceHead, SaleEvent } from '../../core/types';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AlertIcon, BottomSheet, Button, Check, ChevronRight } from '../../ui';
+import { AlertIcon, BottomSheet, Button, ChevronRight } from '../../ui';
 
 /** Each tapper's kg and points on the sale, without a price (C1, C4: the money waits for the pick). */
 export function conflictTappers(events: readonly SaleEvent[], master: MasterState, day: string): { id: string; netG: number; points: number }[] {
@@ -60,7 +60,6 @@ export function PriceConflictSheet({
     <BottomSheet
       open
       onClose={onClose}
-      title={msg('pc.title')}
       testID="pc-sheet"
       footer={
         <View style={{ gap: t.space.sm }}>
@@ -73,58 +72,58 @@ export function PriceConflictSheet({
         </View>
       }
     >
-      <View style={{ gap: t.space.sm }}>
+      <View style={{ gap: t.space.md }}>
+        {/* Mockup C2: the red warning tile beside the question. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <View aria-hidden style={{ width: 44, height: 44, borderRadius: t.radius.md, backgroundColor: t.color.rejectSunk, alignItems: 'center', justifyContent: 'center' }}>
+            <AlertIcon color={t.color.reject} size={20} />
+          </View>
+          <Text accessibilityRole="header" style={{ ...text, flex: 1, fontSize: t.font.size.headingMd, fontWeight: t.font.weight.bold }}>
+            {msg('pc.title')}
+          </Text>
+        </View>
         <Text style={{ ...text, fontSize: t.font.size.bodyMd, color: t.color.inkSoft }}>{msg('pc.count', { n: heads.length })}</Text>
-        {shown.map((h) => {
-          const on = h.id === picked;
-          return (
-            <Pressable
-              key={h.id}
-              testID={`pc-price-${h.id}`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              onPress={() => setPicked(h.id)}
-              style={{
-                minHeight: t.target.min,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: t.space.md,
-                padding: t.space.md,
-                borderRadius: t.radius.md,
-                borderWidth: t.border.thick,
-                borderColor: on ? t.color.action : t.color.ruleStrong,
-                backgroundColor: on ? t.color.actionSunk : t.color.surfaceRaised,
-              }}
-            >
-              <View style={{ flex: 1, gap: t.space.xxs }}>
-                <Text style={{ ...text, fontSize: t.font.size.headingLg, fontWeight: t.font.weight.black, fontVariant: ['tabular-nums'] }}>
-                  {`฿${formatSatang(h.satangPerKg)}`}
-                  <Text style={{ fontSize: t.font.size.bodyMd, fontWeight: t.font.weight.regular, color: t.color.inkSoft }}>{` ${msg('pc.perKg')}`}</Text>
-                </Text>
-                <Text style={{ ...text, fontSize: t.font.size.bodySm, color: t.color.inkSoft }}>
-                  {msg(h.actor.deviceId === deviceId ? 'pc.byMe' : 'pc.byOther', { time: clock(h.ts) })}
-                </Text>
-                <Text style={{ ...text, fontSize: t.font.size.bodySm, fontVariant: ['tabular-nums'] }}>{msg('pc.total', { amount: formatSatang(totalAt(h.satangPerKg)) })}</Text>
-              </View>
-              <View
-                aria-hidden
+        {/* Equal rounded tiles side by side (phone-form-ux: choices are equal tiles); more than two wrap. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+          {shown.map((h) => {
+            const on = h.id === picked;
+            const soft = on ? t.color.ink : t.color.inkSoft;
+            return (
+              <Pressable
+                key={h.id}
+                testID={`pc-price-${h.id}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => setPicked(h.id)}
                 style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: t.radius.sm,
+                  flexGrow: 1,
+                  flexBasis: 0,
+                  minWidth: 120,
+                  minHeight: t.target.min,
+                  gap: t.space.xxs,
+                  padding: t.space.md,
+                  borderRadius: t.radius.md,
                   borderWidth: t.border.thick,
                   borderColor: on ? t.color.action : t.color.ruleStrong,
-                  backgroundColor: on ? t.color.action : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  backgroundColor: on ? t.color.actionSunk : t.color.surfaceRaised,
                 }}
               >
-                {on ? <Check color={t.color.inkInverse} size={12} /> : null}
-              </View>
-            </Pressable>
-          );
-        })}
-        <Text style={{ ...text, fontSize: t.font.size.bodySm, color: t.color.inkSoft }}>{msg('pc.note')}</Text>
+                <Text style={{ ...text, fontSize: t.font.size.headingLg, fontWeight: t.font.weight.black, fontVariant: ['tabular-nums'] }}>
+                  {`฿${formatSatang(h.satangPerKg)}`}
+                  <Text style={{ fontSize: t.font.size.bodySm, fontWeight: t.font.weight.regular, color: t.color.inkSoft }}>{` ${msg('pc.perKg')}`}</Text>
+                </Text>
+                <Text style={{ ...text, fontSize: t.font.size.bodySm, color: soft }}>
+                  {msg(h.actor.deviceId === deviceId ? 'pc.byMe' : 'pc.byOther', { time: clock(h.ts) })}
+                </Text>
+                <Text style={{ ...text, fontSize: t.font.size.bodySm, color: soft, fontVariant: ['tabular-nums'] }}>{msg('pc.total', { amount: formatSatang(totalAt(h.satangPerKg)) })}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <Text aria-hidden style={{ ...text, color: t.color.inkSoft, fontSize: t.font.size.bodyLg }}>→</Text>
+          <Text style={{ ...text, flex: 1, fontSize: t.font.size.bodyMd }}>{msg('pc.note')}</Text>
+        </View>
       </View>
     </BottomSheet>
   );

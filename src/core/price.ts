@@ -20,6 +20,8 @@ export interface PriceState {
   readonly price: { readonly satangPerKg: number; readonly indexRef: string } | null;
   readonly conflict: readonly PriceHead[] | null;
   readonly head: EventId | null;
+  /** Every price still standing, in log order — several even when they agree (PR 357 B1). */
+  readonly heads: readonly PriceHead[];
 }
 
 export function priceState(ordered: readonly SaleEvent[]): PriceState {
@@ -39,23 +41,26 @@ export function priceState(ordered: readonly SaleEvent[]): PriceState {
     for (const id of p.also ?? []) named.add(id);
   }
   const heads = sets.filter((h, i) => i >= lastLegacy && !named.has(h.id));
-  if (!heads.length) return { price: null, conflict: null, head: null };
-  if (new Set(heads.map((h) => h.satangPerKg)).size > 1) return { price: null, conflict: heads, head: null };
-  // One value: the last head in log order stands, as the old fold did.
+  if (!heads.length) return { price: null, conflict: null, head: null, heads };
+  if (new Set(heads.map((h) => h.satangPerKg)).size > 1) return { price: null, conflict: heads, head: null, heads };
+  // One value: the last head in `compareEvents` order stands (deterministic, as the old fold was).
   const last = heads[heads.length - 1];
-  return { price: { satangPerKg: last.satangPerKg, indexRef: last.indexRef }, conflict: null, head: last.id };
+  return { price: { satangPerKg: last.satangPerKg, indexRef: last.indexRef }, conflict: null, head: last.id, heads };
 }
 
 type PricePayload = Extract<SaleEvent, { kind: 'sys' }>['payload'] & { t: 'price_set' };
 
 /**
  * The price_set a device records now: `base` is the price it replaces (null
- * with none). In a conflict it names every standing price (`base` + `also`),
- * so the new price settles them all (PC-2).
+ * with none). With more than one standing — a conflict, or the same value set
+ * on two phones — it names them all (`base` + `also`), so the new price
+ * settles every one (PC-2, PR 357 B1).
  */
-export function pricePayload(state: { readonly priceHead: EventId | null; readonly priceConflict: readonly PriceHead[] | null }, satangPerKg: number): PricePayload {
+export function pricePayload(state: { readonly priceHeads: readonly EventId[] }, satangPerKg: number): PricePayload {
   const base = { t: 'price_set' as const, satangPerKg, indexRef: '' };
-  const heads = state.priceConflict;
-  if (heads?.length) return { ...base, base: heads[0].id, also: heads.slice(1).map((h) => h.id) };
-  return { ...base, base: state.priceHead };
+  const heads = state.priceHeads;
+  if (!heads.length) return { ...base, base: null };
+  // Every standing price is named, equal or not, so none is left standing beside the new one (PR 357 B1).
+  if (heads.length > 1) return { ...base, base: heads[0], also: heads.slice(1) };
+  return { ...base, base: heads[0] };
 }

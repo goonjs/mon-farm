@@ -39,6 +39,7 @@ export function emptySale(id: string): SaleState {
     price: null,
     priceConflict: null,
     priceHead: null,
+    priceHeads: [],
     split: null,
     zones: [],
     piles: [],
@@ -253,6 +254,7 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
     price: prices.price,
     priceConflict: prices.conflict,
     priceHead: prices.head,
+    priceHeads: prices.heads.map((h) => h.id),
     split,
     zones: [...zones.values()].filter((z) => !zoneGone(z.id)).map(
       (z): Zone => ({

@@ -591,8 +591,13 @@ export interface SaleState {
    * devices ("ราคาขัดกัน"), or null. While set, `price` is null (PC-3: no guess).
    */
   readonly priceConflict: readonly PriceHead[] | null;
-  /** The price_set `price` comes from — the `base` of the next one; null with no price or in conflict. */
+  /** The price_set `price` comes from; null with no price or in conflict. */
   readonly priceHead: EventId | null;
+  /**
+   * Every price_set still standing, by id in fold order (equal ones too); the next price names
+   * them all (PR 357 B1). Ids only: no wall-clock field, so the projection stays clock-free.
+   */
+  readonly priceHeads: readonly EventId[];
   /** Always on gross (D-12) — see `split_set`. */
   readonly split: { readonly ownerPct: number } | null;
   readonly zones: readonly Zone[];
