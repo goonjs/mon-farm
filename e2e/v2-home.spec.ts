@@ -124,9 +124,11 @@ test('/ → splash → home: as drawn, empty, then live rows from the local log,
   await expect(page).toHaveURL(/\/v2\/sale\/e2e-old\/payment\/?$/);
   await page.goBack();
 
-  // Selling is one tap away: with a sale still open (one at a time), เริ่มการขาย resumes it
-  // where it was weighing instead of starting another; the sale list hangs off the home too.
+  // With a sale still open, เริ่มการขาย asks first (E04-V2 OS-2): its card resumes it where it was
+  // weighing instead of starting another; the sale list hangs off the home too.
   await page.getByTestId('home-sale-start').click();
+  await expect(page.getByTestId('sale-ask-title')).toHaveText('การขายที่ยังไม่ปิด 1 รายการ');
+  await page.getByTestId('sale-ask-e2e-now').click();
   await expect(page).toHaveURL(/\/v2\/sale\/e2e-now\/counter\?point=p1$/);
   await expect(page.getByTestId('sale-start')).toHaveCount(0);
   await page.goBack();

@@ -48,9 +48,15 @@ test('one open sale: เริ่มการขาย goes back to it; the ⋯ 
   await shot(page, '21-sale-info');
   await id('info-done').click();
 
-  // Home → เริ่มการขาย opens the sale still open, not a second one.
+  // Home → เริ่มการขาย with a sale still open asks first (E04-V2 OS-2, mockup A1); its card goes on with it.
   await page.goto('/v2');
   await id('home-sale-start').click();
+  await expect(id('sale-ask-title')).toHaveText('การขายที่ยังไม่ปิด 1 รายการ');
+  await expect(id('sale-ask-or')).toHaveText('หรือ');
+  await expect(id('sale-ask-new')).toContainText('เปิดการขายใหม่');
+  expect(await textFit(page), 'ask page: nothing cut or sticking out').toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/e04-os2/after-a1.png');
+  await page.locator('[data-testid^="sale-ask-sale-"]').first().click();
   await expect(id('pick')).toBeVisible();
   await expect(id('sale-start')).toHaveCount(0);
   await page.goto('/v2/sales');

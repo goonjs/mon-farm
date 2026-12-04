@@ -20,6 +20,8 @@ export interface SaleLine {
   readonly ts: number | null;
   /** The sale day picked at the start (E04-S19); null when none was picked. */
   readonly day: string | null;
+  /** The buyer named at the start; '' when none (E04-V2 OS-2: "วันที่ · คนรับซื้อ"). */
+  readonly buyer: string;
   readonly netG: number;
   readonly baskets: number;
   /** A pile is being counted right now ("กำลังชั่ง"), not just open. */
@@ -33,6 +35,8 @@ export interface HomeSales {
   readonly open: SaleLine | null;
   /** The newest finished (completed or closed) sale. */
   readonly latest: SaleLine | null;
+  /** Every sale not finished yet, newest first (E04-V2 OS-2); `open` is its first. */
+  readonly openAll: readonly SaleLine[];
 }
 
 /** One sale as a home row, and whether it counts as closed; null when it is deleted or cancelled. */
@@ -45,6 +49,7 @@ export function saleLineOf(id: string, events: readonly SaleEvent[]): { line: Sa
       id,
       ts: state.startedTs ?? events[0]?.ts ?? null,
       day: state.day,
+      buyer: state.parties?.buyer ?? '',
       netG: totals.netG,
       baskets: totals.baskets,
       weighing: state.piles.some((p) => p.status === 'counting'),
@@ -57,6 +62,7 @@ export function saleLineOf(id: string, events: readonly SaleEvent[]): { line: Sa
 export function homeSales(sales: readonly { id: string; events: readonly SaleEvent[] }[]): HomeSales {
   let open: SaleLine | null = null;
   let latest: SaleLine | null = null;
+  const openAll: SaleLine[] = [];
   const newer = (a: SaleLine, b: SaleLine | null) => !b || (a.ts ?? 0) > (b.ts ?? 0);
   for (const { id, events } of sales) {
     // A reserved scope is not a sale, whatever the caller hands in (E01-S28).
@@ -65,9 +71,12 @@ export function homeSales(sales: readonly { id: string; events: readonly SaleEve
     if (!one) continue;
     if (one.closed) {
       if (newer(one.line, latest)) latest = one.line;
-    } else if (newer(one.line, open)) {
-      open = one.line;
+    } else {
+      openAll.push(one.line);
+      if (newer(one.line, open)) open = one.line;
     }
   }
-  return { open, latest };
+  // Newest first; the same order `open` picks by (a tie keeps the log order).
+  openAll.sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0));
+  return { open, latest, openAll };
 }
