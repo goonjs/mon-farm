@@ -48,6 +48,8 @@ export class FakeRemote implements RemoteEvents, RemoteGroups, RemoteMemberships
   private failures: RemoteErrorCode[] = [];
   private loseAcks = 0;
   offline = false;
+  /** No signed-in session (E02 SO-1): every call answers `unauthenticated`, as `whenSignedInAs` does. */
+  signedOut = false;
   /** A batch holding any of these is refused as invalid (a malformed or oversized document). */
   readonly invalidIds = new Set<EventId>();
   /** The rules refuse every write from this client and it cannot read the group (e.g. no longer a member). */
@@ -82,6 +84,7 @@ export class FakeRemote implements RemoteEvents, RemoteGroups, RemoteMemberships
 
   private gate(): void {
     if (this.offline) throw new RemoteError('unavailable', 'offline');
+    if (this.signedOut) throw new RemoteError('unauthenticated');
     const code = this.failures.shift();
     if (code) throw new RemoteError(code);
   }
@@ -89,6 +92,7 @@ export class FakeRemote implements RemoteEvents, RemoteGroups, RemoteMemberships
   async check(): Promise<boolean> {
     this.checks += 1;
     if (this.offline) throw new RemoteError('unavailable', 'offline');
+    if (this.signedOut) throw new RemoteError('unauthenticated');
     return !this.denied;
   }
 

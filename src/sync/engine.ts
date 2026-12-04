@@ -78,6 +78,12 @@ export interface SyncStatus {
   /** Events still in this phone's outbox, plus files not yet uploaded. */
   readonly pending: number;
   readonly error?: SyncError;
+  /**
+   * E02 SO-1: the last run was refused as `unauthenticated` — the Google sign-in is gone (no
+   * signed-in user, or another one). Still pending and still retried, so sending resumes by
+   * itself once the same user signs in again (SO-2). Offline and `denied` never set it.
+   */
+  readonly signedOut?: true;
 }
 
 /** Where pull resumes: the newest `receivedAt` already stored. */
@@ -367,7 +373,7 @@ export class SyncEngine {
           this.sync().catch(() => undefined); // a failure schedules the next retry itself
         }, delay);
       }
-      await this.settle({ transient: true });
+      await this.settle({ transient: true, signedOut: err instanceof RemoteError && err.code === 'unauthenticated' });
       if (!(err instanceof RemoteError)) throw err;
     }
   }
@@ -555,7 +561,7 @@ export class SyncEngine {
     if (newest > current) await this.deps.cursor.set(newest);
   }
 
-  private async settle(outcome: { kind?: SyncError; transient?: boolean }): Promise<void> {
+  private async settle(outcome: { kind?: SyncError; transient?: boolean; signedOut?: boolean }): Promise<void> {
     const media = this.deps.media ? (await this.deps.media.queue.pending()).length : 0;
     // Events this engine never sends are not waiting either. A group still to be
     // created is waiting, as one item.
@@ -565,7 +571,7 @@ export class SyncEngine {
     if (outcome.kind) this.permanentFailure = true;
     const next: SyncStatus = kind
       ? { state: 'error', pending, error: kind }
-      : { state: pending > 0 || outcome.transient ? 'pending' : 'synced', pending };
+      : { state: pending > 0 || outcome.transient ? 'pending' : 'synced', pending, ...(outcome.signedOut ? { signedOut: true as const } : {}) };
     if (this.stopped || canonicalJson(next) === canonicalJson(this.current)) return;
     this.current = next;
     for (const l of this.listeners) l(next);

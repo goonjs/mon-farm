@@ -20,6 +20,7 @@ import { useMaster, useMounted } from './farm/pieces';
 import { AppUpdateRow } from './app-update';
 import { HelpAsk } from './help-ask';
 import { HomeCover } from './home-cover';
+import { SignedOutBanner } from './signed-out-banner';
 import { KnowRow, useSaleLineText } from './know-row';
 import { ORDER_NEW, orderHref } from './money/order-routes';
 import { loadHomeSaleLogs, type SaleLog } from './sale/open-sale';
@@ -281,6 +282,8 @@ export function V2Home() {
           gap: t.space.md,
         }}
       >
+        {/* E02 SO-1: the sign-in is gone and nothing can be sent — under the header, above the cover (mockup A). */}
+        <SignedOutBanner />
         <HomeCover onDragChange={setCoverDrag} />
         {/* E01-S31 RL-1, RL-2: a newer version on the web, here only (never mid-sale or mid-form). */}
         <AppUpdateRow />

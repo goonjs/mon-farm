@@ -46,6 +46,7 @@ import type { RemoteMemberships } from '../../sync/remote';
 import { useSync } from '../../sync/use-sync';
 import { useTheme } from '../../theme';
 import { BrandMark } from '../brand-mark';
+import { SignInAgainProvider } from './sign-in-again';
 import { AccountUnreadableScreen } from './account-unreadable-screen';
 import { GroupCheckScreen } from './group-check-screen';
 import { GroupStartScreen } from './group-start-screen';
@@ -240,10 +241,11 @@ export function AccountGate({
     return withBanner(<GroupStartScreen displayName={user.displayName} onCreate={(name) => createGroup(user, name)} />);
   }
   return withBanner(
-    <>
+    // E02 SO-2: the home's signed-out banner signs in through this same path (SO-3: another account → the group check).
+    <SignInAgainProvider value={signIn}>
       <SyncRunner userId={phase.user.userId} groupId={phase.groupId} accounts={accounts} connect={connect} />
       {children}
-    </>
+    </SignInAgainProvider>
   );
 }
 

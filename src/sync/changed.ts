@@ -53,3 +53,18 @@ export function setEngineStatus(next: SyncStatus | null): void {
   status = next;
   emitSyncChanged();
 }
+
+/**
+ * "Send now" (E02 SO-2): the running engine registers its nudge here, so a
+ * screen that just mended the sign-in can start a run at once instead of
+ * waiting for the next back-off retry. A no-op when no engine runs.
+ */
+let nudger: (() => void) | null = null;
+
+export function setSyncNudge(next: (() => void) | null): void {
+  nudger = next;
+}
+
+export function nudgeSync(): void {
+  nudger?.();
+}

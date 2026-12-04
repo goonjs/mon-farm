@@ -926,3 +926,41 @@ describe('stop() (review B M2)', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 });
+
+describe('signed out (E02 SO-1, SO-2, SO-4)', () => {
+  it('the server says unauthenticated: pending, flagged signed out, outbox kept; signing back in sends once and clears it', async () => {
+    const p = await phone();
+    await record(p.store, new LogBuilder('s1', p.deviceId).accept('p1').accept('p1').build());
+    p.remote.signedOut = true;
+    await p.engine.sync();
+    expect(p.engine.status()).toEqual({ state: 'pending', pending: 2, signedOut: true });
+    expect(p.server.docs.size).toBe(0);
+
+    // SO-4: recording goes on while signed out.
+    await record(p.store, new LogBuilder('s2', p.deviceId).accept('p1').build());
+    await p.engine.sync();
+    expect(p.engine.status()).toMatchObject({ pending: 3, signedOut: true });
+
+    // SO-2: signed in again — the retry it already scheduled sends everything, once.
+    p.remote.signedOut = false;
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(p.engine.status()).toEqual({ state: 'synced', pending: 0 });
+    expect(p.server.docs.size).toBe(3);
+  });
+
+  it('offline is not signed out: pending with no flag, exactly as before', async () => {
+    const p = await phone();
+    await record(p.store, new LogBuilder('s1', p.deviceId).accept('p1').build());
+    p.remote.offline = true;
+    await p.engine.sync();
+    expect(p.engine.status()).toEqual({ state: 'pending', pending: 1 });
+  });
+
+  it('denied is not signed out: the same error as before, no flag', async () => {
+    const p = await phone();
+    await record(p.store, new LogBuilder('s1', p.deviceId).accept('p1').build());
+    p.remote.denied = true;
+    await p.engine.sync();
+    expect(p.engine.status()).toEqual({ state: 'error', pending: 1, error: 'denied' });
+  });
+});

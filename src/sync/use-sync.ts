@@ -18,7 +18,7 @@ import { deviceClock } from '../store/record';
 import { store } from '../store/store';
 import { connectRemote, type SyncRemote } from './client';
 import { startSync, type SyncHandle } from './runtime';
-import { emitSyncChanged, setEngineStatus, setSyncMode } from './changed';
+import { emitSyncChanged, setEngineStatus, setSyncMode, setSyncNudge } from './changed';
 
 /** The browser's `online` event; native has no such global, and there the client is not built anyway. */
 const onOnline = (listener: () => void) => {
@@ -70,6 +70,8 @@ export function useSync(
           beforePush: () => ensureAppMinIfMoney(store, deviceClock, { userId, groupId }),
         });
         handle.engine.subscribe(setEngineStatus);
+        const running = handle;
+        setSyncNudge(() => void running.engine.sync().catch(() => undefined));
         setSyncMode('on');
       })
       .catch((err) => {
@@ -78,6 +80,7 @@ export function useSync(
       });
     return () => {
       live = false;
+      setSyncNudge(null);
       handle?.stop();
       setSyncMode('off');
     };

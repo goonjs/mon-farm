@@ -206,6 +206,9 @@ const th = {
   // ── Device settings ──────────────────────────────────────────────────────
   // E01-S07 REL-3: the owner's words (2026-12-03), the same in both languages.
   'release.previewBanner': 'preview version',
+  // E02 SO: the Google sign-in is gone, so nothing can be sent (mockup e02-so-signed-out-banner).
+  'so.title': 'ส่งข้อมูลไม่ได้ — เข้าสู่ระบบอีกครั้ง',
+  'so.tap': 'แตะเพื่อเข้าสู่ระบบ Google',
   'storage.notDurable': 'ไม่ได้บันทึกถาวร — เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ ถ้าโหลดหน้าใหม่หรือปิดแท็บ ข้อมูลจะหาย',
   // ── Data state (SYNC-12, E01-S15) ────────────────────────────────────────
   'dataState.unknown': 'ไม่ทราบ',
@@ -2342,6 +2345,8 @@ const en: Partial<Record<keyof typeof th, string>> = {
   'closed.closeZone': 'close this zone',
 
   'release.previewBanner': 'preview version',
+  'so.title': 'Cannot send — sign in again',
+  'so.tap': 'Tap to sign in with Google',
   'storage.notDurable': 'Not saved permanently — this browser cannot store data; reloading or closing the tab loses it',
   // ── Data state ──
   'dataState.unknown': 'unknown',

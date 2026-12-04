@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { AccountGate } from './account-gate';
+import { useSignInAgain } from './sign-in-again';
 import { SignInError } from '../../auth/errors';
 import type { GoogleSignIn } from '../../auth/google';
 import { userFromSignIn } from '../../core/user';
@@ -502,5 +503,49 @@ describe('ดูวิธีใช้ไหม after the first group on this dev
     fireEvent.changeText(screen.getByTestId('group-name'), 'สวนใหม่');
     await press('group-create');
     expect(stored.get('mon-farm:help-ask')).toBe('skip');
+  });
+});
+
+describe('signing in again from inside the app (E02 SO-2, SO-3)', () => {
+  function Again() {
+    const signIn = useSignInAgain();
+    return <Text testID="again" onPress={() => void signIn?.()}>again</Text>;
+  }
+  async function inGroup(next: typeof somchai) {
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(somchai);
+    await accounts.createGroup(
+      { groupId: 'g-farm', userId: 'uid-1', name: 'สวนสมชาย', role: 'owner' },
+      { op: 'create_group', groupId: 'g-farm', name: 'สวนสมชาย', createdBy: 'uid-1', displayName: 'สมชาย', createdAt: 1 },
+    );
+    const signIn = jest.fn(async () => next);
+    wrap(
+      <AccountGate accounts={accounts} google={{ signIn }}>
+        <Again />
+        {home}
+      </AccountGate>,
+    );
+    await flush();
+    await flush();
+    return signIn;
+  }
+
+  it('the same account: Google once, and the app stays open in the same group', async () => {
+    const signIn = await inGroup(somchai);
+    await press('again');
+    expect(signIn).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(sessionGroupId()).toBe('g-farm');
+  });
+
+  it('another account not in this group: the existing group check, not this group (SO-3)', async () => {
+    const other = userFromSignIn('uid-9', 'คนอื่น', { provider: 'google', subject: 'g-9' });
+    await inGroup(other);
+    await press('again');
+    expect(screen.queryByTestId('app-inside')).toBeNull();
+    expect(sessionUserId()).toBe('uid-9');
+    // That account has no group here: it lands on the group check / start, with no group open.
+    expect(screen.queryByTestId('group-start') ?? screen.queryByTestId('group-check')).toBeTruthy();
+    expect(() => sessionGroupId()).toThrow();
   });
 });
