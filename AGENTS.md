@@ -370,6 +370,45 @@ question blocks the commit, and the commit is what a push is waiting on.
   Points (a)–(d) are the lead's wording; the lead reports the owner answered
   "ถูก" and "ทำได้" to them in the same chat. The money/sync/schema/security
   list in (c) and the date in (d) are the lead's reading.
+- **Work budget and the owner queue (owner rule, 2026-12-05; replaces the
+  2-hour heartbeat, *lead's reading*).** Version 1 missed its date and the owner moved to a
+  smaller plan, so (wording marked *lead's reading* is not in the quote; the
+  owner can correct it):
+  (a) **Budget.** At most 2 stories per 5-hour usage window, or 20% of that
+  window's tokens. *Lead's reading:* whichever comes first; stop and wait for
+  the next window rather than start a third.
+  (b) **Start of every 5-hour window:** the lead first refreshes the
+  dashboard's **รอคุณ** tab (collection `owner_items`, plus `board/owner_meta`
+  `updated_at`). PRs waiting for the owner and action items waiting for the
+  owner are listed apart. Each item has its epic, story, PR link, why it needs
+  the owner, what to consider, and how many stories and PRs wait on it
+  (`blocks_stories`, `blocks_prs`, `blocked_list`). An action item also has
+  its context, the expected result and the steps to do it.
+  (c) **Ping hours, 08:00–20:00 Bangkok.** At the start of a window, if PRs
+  wait on the owner (*lead's reading:* or action items), post once to
+  `#farm-ai-alerts` (*lead's reading* of the channel) with the number
+  of pending PRs, the number of stories that rely on them, and the dashboard
+  link. Then wait 30 minutes for the owner before working on those items; if
+  nothing comes, pick other work that does not depend on the owner.
+  (d) **Outside 08:00–20:00:** keep working on what needs no owner, do not
+  ping, and send the piled-up items in the first window after 08:00.
+  (e) **PR descriptions** are in English, short and easy to read: Why, How,
+  What, Acceptance criteria (numbered; each met one marked ✔️ with a brief
+  proof and permalinks, never struck-through text, which is hard to read),
+  Evidence (🕕 Before / ✔️ After screenshots or diagrams, ℹ️ notes), Not
+  covered, Critical. Owner decisions are written out in plain words with
+  why and the options weighed, never as a bare reference such as
+  "answers/<id>: ก (แนะนำ)". Use `.github/pull_request_template.md`, and
+  build the body with `node scripts/pr-body.mjs <spec.json>` to save tokens.
+  The owner on PR #358 (2026-12-05): "showing the PR as crossed out text is
+  hard to read. Let's make like a check list or ✔️", with a suggested
+  layout, "You may change to format to fit what are the info I asked to put
+  or add what will be helpful but not too much to read"; and in the lead's
+  chat the same day: "Thing like this is not helpful because it is hard to
+  recall context, never put like chose ก แนะนำ ... because that not include
+  the context and rations, or considerations or options."
+  The owner, in the lead's chat on 2026-12-05 at about 03:00 Bangkok time:
+  "We didn't shift the version 1 in time I limit, and I changed to lower package, so we have to change strategy. … All the PR description must be in English concise and easy to consume with why, how, and what, acceptance criteria, evident of UI or test that the work match and crossed out all acceptance criteria. There should be template and script, where possible, to help reduce the token to use to repeat these · For all the action items, give the context, what is the expected result and the steps to do, add anything may be useful for me. · We will now work max 2 stories per 5-hour limit or 20% of 5-hour token · At the beginning for each 5 hour, you will make sure to update the dashboard for the pending PRs · During 8:00-20:00, at the beginning of 5-hour, if there are pending PRs, ping me via Discord, message must show the numbers of pending PRs and how many stories are relying on them. And the link to Dashboard for me to see. And if there are other things relying on me or the PRs, wait 30 minutes for my actions, so if I acted in-time, you can proceed with pending items. If I don't react in 30 minutes, pick something else you can do. · For the outside of the time I told, you may do what you can do but do not ping me, you may pile things pending on me up and send them in the morning."
 
 ## Discord
 

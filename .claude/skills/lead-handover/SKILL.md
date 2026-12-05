@@ -8,6 +8,21 @@ description: How a mon-farm lead (dispatcher) session runs teams day to day, kee
 Built from Lead 2 (session_01LA7pk7Fp5fefzpFtyFKiHp, 2026-11-14 → 11-18). Every lesson below links the PR or diff that fixed it.
 AGENTS.md and docs/process.md stay binding; this skill covers what they do not.
 
+## 0. Work budget routine (owner rule 2026-12-05, AGENTS.md Conventions)
+
+Run this at the start of every 5-hour usage window. It replaces the 2-hour heartbeat.
+
+1. **Refresh the รอคุณ tab first** (dashboard collection `owner_items`, then `board/owner_meta.updated_at`).
+   - `type: "pr"` = a critical PR that is reviewed, green and waits for the owner's "merge".
+   - `type: "action"` = an answer, a hand test or a setting the owner must do.
+   - Every item: `epic`, `stories`, `pr_url`, `title`, `why`, `consider[]`, `blocks_stories`, `blocks_prs`, `blocks_story_ids[]`, `blocked_list[]`, `order`, `status` (`open`/`done`).
+   - Actions also get `context`, `expected` and `steps[]`, plus `question` (its id) when it is a dashboard question.
+   - Set an item `status: "done"` as soon as the owner acts.
+2. **08:00–20:00 Bangkok:** if anything is open, post once to `#farm-ai-alerts` (`--need review`) with the number of pending PRs, the number of stories waiting on them, and the dashboard link. Wait 30 minutes, then go on with work that needs no owner.
+3. **Outside those hours:** no ping. Pile items up and send them in the first window after 08:00.
+4. **Budget:** at most 2 stories per window, or 20% of its tokens. Lead practice, not the owner's words: give teams one story at a time and keep team sessions short; a fresh team is cheaper than one with a huge context.
+5. **PR bodies:** English, built with `node scripts/pr-body.mjs spec.json` (template `.github/pull_request_template.md`). Mark each met AC ✔️ with a brief proof and permalinks (no strikethrough), add 🕕 Before / ✔️ After evidence, and write owner decisions out in plain words with why and options, never a bare `answers/<id>: ก`.
+
 ## 1. The lead's job
 
 - **Keep the project moving every day without being told** (owner, 2026-11-18: "lead ควรจะทำให้โปรเจกต์ move ทุกๆวันด้วยตัวเอง").
@@ -161,6 +176,7 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 10. No new dependencies. No `npx` for packages outside the lockfile. No deleting tracked files without the owner's yes. Nothing outside the repo.
 
 **After each push**
+10a. PR descriptions: English, from `.github/pull_request_template.md` via `node scripts/pr-body.mjs`; send the spec JSON with your brief.
 11. Write the dashboard `pushes` card, with evidence and `next_step`.
 12. Send the lead the six-point brief.
 13. Never merge, label, post to Discord, or run the Deploy or APK workflows. Don't push to a PR under review unless the lead asks.
