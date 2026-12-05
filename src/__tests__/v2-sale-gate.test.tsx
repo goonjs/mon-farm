@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { LogBuilder, scopeEvent } from '../core/fixtures';
@@ -123,7 +124,11 @@ describe('one open sale at a time: เริ่มการขาย', () => {
     expect(screen.getByTestId('sale-ask-title')).toHaveTextContent('การขายที่ยังไม่ปิด 1 รายการ');
     expect(screen.getByTestId('sale-ask-sale-old')).toHaveTextContent(/คนรับซื้อยาง ก/);
     expect(screen.getByTestId('sale-ask-or')).toHaveTextContent('หรือ');
-    expect(screen.getByTestId('sale-ask-new')).toHaveTextContent('เปิดการขายใหม่');
+    // The owner's "ปุ่มแบบประเต็มแถว": AddRow — a dashed full-width "+ label" row, not a filled primary button.
+    const add = screen.getByTestId('sale-ask-new');
+    expect(add).toHaveTextContent('เปิดการขายใหม่');
+    expect(add.props.accessibilityRole).toBe('button');
+    expect(StyleSheet.flatten(add.props.style)).toMatchObject({ borderStyle: 'dashed' });
     expect(screen.queryByText(/ไปต่ออันไหน/)).toBeNull();
     expect(screen.queryByTestId('sale-start')).toBeNull();
   });

@@ -54,6 +54,7 @@ test('one open sale: เริ่มการขาย goes back to it; the ⋯ 
   await expect(id('sale-ask-title')).toHaveText('การขายที่ยังไม่ปิด 1 รายการ');
   await expect(id('sale-ask-or')).toHaveText('หรือ');
   await expect(id('sale-ask-new')).toContainText('เปิดการขายใหม่');
+  await expect(id('sale-ask-new')).toHaveCSS('border-top-style', 'dashed'); // AddRow, not a filled button
   expect(await textFit(page), 'ask page: nothing cut or sticking out').toEqual([]);
   await evidence(page, 'docs/ux/screenshots/e04-os2/after-a1.png');
   await page.locator('[data-testid^="sale-ask-sale-"]').first().click();
