@@ -738,6 +738,11 @@ const th = {
 
   // ── Start a sale (E04-S02) ──────────────────────────────────────────────
   'start.title': 'เริ่มการขาย',
+  // E04-V2 OS-2: เริ่มการขาย with a sale still open asks first (mockup e04-os2-open-sales A1/A2, owner 2026-12-03).
+  'osa.title': 'การขายที่ยังไม่ปิด {n} รายการ',
+  'osa.or': 'หรือ',
+  'osa.new': 'เปิดการขายใหม่',
+  'osa.kgBaskets': '{kg} กก. · {n} เข่ง',
   'start.date': 'วันที่',
   'start.buyer': 'คนรับซื้อยาง',
   'start.buyerLatest': 'ใช้ล่าสุด',
@@ -2839,6 +2844,10 @@ const en: Partial<Record<keyof typeof th, string>> = {
   'v2.devIcons': 'All icons in the app',
   'v2.devIconsDetail': '{n} icons · just to look at, changes no setting',
   'start.title': 'Start a sale',
+  'osa.title': '{n} sales not closed yet',
+  'osa.or': 'or',
+  'osa.new': 'Open a new sale',
+  'osa.kgBaskets': '{kg} kg · {n} baskets',
   'start.date': 'Date',
   'start.buyer': 'Rubber buyer',
   'start.buyerLatest': 'latest',

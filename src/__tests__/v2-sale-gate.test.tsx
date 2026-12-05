@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { LogBuilder, scopeEvent } from '../core/fixtures';
@@ -114,23 +115,52 @@ describe('one open sale at a time: เริ่มการขาย', () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('an open sale with no point yet opens at the point picker', async () => {
+  // E04-V2 OS-2 (owner 2026-12-02 "กดเริ่มการขายตอนมีอันค้าง ถามก่อนว่าจะไปต่ออันไหน หรือเริ่มใหม่";
+  // mockup A1/A2 as changed 2026-12-03): with a sale open, เริ่มการขาย asks first instead of opening it.
+  it('one open sale: asks first — heading, its card, "หรือ", เปิดการขายใหม่; nothing opens by itself', async () => {
     await seedAt('sale-old', 1_000);
     await mount(<StartSaleGate />);
-    expect(router.replace).toHaveBeenCalledTimes(1);
-    expect(router.replace).toHaveBeenCalledWith('/v2/sale/sale-old/point');
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId('sale-ask-title')).toHaveTextContent('การขายที่ยังไม่ปิด 1 รายการ');
+    expect(screen.getByTestId('sale-ask-sale-old')).toHaveTextContent(/คนรับซื้อยาง ก/);
+    expect(screen.getByTestId('sale-ask-or')).toHaveTextContent('หรือ');
+    // The owner's "ปุ่มแบบประเต็มแถว": AddRow — a dashed full-width "+ label" row, not a filled primary button.
+    const add = screen.getByTestId('sale-ask-new');
+    expect(add).toHaveTextContent('เปิดการขายใหม่');
+    expect(add.props.accessibilityRole).toBe('button');
+    expect(StyleSheet.flatten(add.props.style)).toMatchObject({ borderStyle: 'dashed' });
+    expect(screen.queryByText(/ไปต่ออันไหน/)).toBeNull();
     expect(screen.queryByTestId('sale-start')).toBeNull();
   });
 
-  it('two open sales (two phones both started one): the newest wins, at the counter of its point', async () => {
+  it('tapping the card goes on with that sale, at the point picker when it has no point yet', async () => {
+    await mount(<StartSaleGate />);
+    await press('sale-ask-sale-old');
+    expect(router.replace).toHaveBeenCalledWith('/v2/sale/sale-old/point');
+  });
+
+  it('two open sales (two phones both started one): both cards, newest first; the tap opens the one tapped', async () => {
     await seedAt('sale-new', 2_000, weighing);
     await mount(<StartSaleGate />);
-    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('sale-ask-title')).toHaveTextContent('การขายที่ยังไม่ปิด 2 รายการ');
+    const ids = screen.getAllByTestId(/^sale-ask-sale-/).map((n) => n.props.testID);
+    expect(ids).toEqual(['sale-ask-sale-new', 'sale-ask-sale-old']);
+    expect(screen.getByTestId('sale-ask-sale-new')).toHaveTextContent(/50 กก. · 1 เข่ง/);
+    await press('sale-ask-sale-new');
     expect(router.replace).toHaveBeenCalledWith(`/v2/sale/sale-new/counter?point=${farm.a[0]}`);
     expect(await store().listSales()).toEqual(expect.arrayContaining(['sale-old', 'sale-new']));
   });
 
-  it('when the sales cannot be read it starts nothing: an error and a retry, then it opens the open sale', async () => {
+  it('เปิดการขายใหม่ opens the start form; no sale is written until ถัดไป', async () => {
+    const before = await store().listSales();
+    await mount(<StartSaleGate />);
+    await press('sale-ask-new');
+    expect(screen.getByTestId('sale-start')).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(await store().listSales()).toEqual(before);
+  });
+
+  it('when the sales cannot be read it starts nothing: an error and a retry, then it asks', async () => {
     const spy = jest.spyOn(store(), 'listSales').mockRejectedValueOnce(new Error('disk'));
     const err = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await mount(<StartSaleGate />);
@@ -138,7 +168,8 @@ describe('one open sale at a time: เริ่มการขาย', () => {
     expect(screen.queryByTestId('sale-start')).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
     await press('sale-start-retry');
-    expect(router.replace).toHaveBeenCalledWith(`/v2/sale/sale-new/counter?point=${farm.a[0]}`);
+    // The retry reads the sales again: two are open, so it asks (OS-2).
+    expect(screen.getByTestId('sale-ask-title')).toHaveTextContent('การขายที่ยังไม่ปิด 2 รายการ');
     spy.mockRestore();
     err.mockRestore();
   });

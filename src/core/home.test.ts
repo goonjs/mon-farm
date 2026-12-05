@@ -17,7 +17,7 @@ function sale(id: string, n: number, later = 0) {
 
 describe('homeSales — the home rows for sales (flow-v1 screen 3)', () => {
   it('is empty with no sales', () => {
-    expect(homeSales([])).toEqual({ open: null, latest: null });
+    expect(homeSales([])).toEqual({ open: null, latest: null, openAll: [] });
   });
 
   it('an unfinished sale is the open one, with its weight and baskets', () => {
@@ -53,20 +53,37 @@ describe('homeSales — the home rows for sales (flow-v1 screen 3)', () => {
   it('leaves out deleted and cancelled sales', () => {
     const gone = sale('s1', 2).remove('s1').build();
     const cancelled = sale('s2', 2).sys({ t: 'sale_status_set', status: 'cancelled' }).build();
-    expect(homeSales([{ id: 's1', events: gone }, { id: 's2', events: cancelled }])).toEqual({ open: null, latest: null });
+    expect(homeSales([{ id: 's1', events: gone }, { id: 's2', events: cancelled }])).toEqual({ open: null, latest: null, openAll: [] });
+  });
+});
+
+describe('homeSales — every sale not closed yet (E04-V2 OS-2)', () => {
+  it('lists every unfinished sale, newest first; the open one is the newest', () => {
+    const a = sale('s1', 1).build();
+    const b = sale('s2', 2, 5).build();
+    const done = sale('s3', 1, 9).sys({ t: 'sale_status_set', status: 'completed' }).build();
+    const out = homeSales([{ id: 's1', events: a }, { id: 's2', events: b }, { id: 's3', events: done }]);
+    expect(out.openAll.map((x) => x.id)).toEqual(['s2', 's1']);
+    expect(out.open?.id).toBe('s2');
+  });
+
+  it('carries the buyer named at the start', () => {
+    const b = new LogBuilder('s1');
+    b.sys({ t: 'sale_started', farmName: '', buyer: 'ลานยางเฮียชัย', manager: '', workerLead: '', where: 'farm' });
+    expect(homeSales([{ id: 's1', events: b.build() }]).openAll[0].buyer).toBe('ลานยางเฮียชัย');
   });
 });
 
 describe('homeSales — the finance scope is not a sale (E01-S28 round 1, S28-AC12 ข)', () => {
   it('a finance scope holding only finance events is never the open or latest sale', () => {
     const finance = [scopeEvent('f1', 'finance', { t: 'category_added', name: 'ค่าไฟ' }, 9_000), scopeEvent('m1', 'app_min', { minApp: 2 }, 9_001)];
-    expect(homeSales([{ id: FINANCE_SCOPE, events: finance }])).toEqual({ open: null, latest: null });
+    expect(homeSales([{ id: FINANCE_SCOPE, events: finance }])).toEqual({ open: null, latest: null, openAll: [] });
     const real = sale('s1', 2).build();
     expect(homeSales([{ id: FINANCE_SCOPE, events: finance }, { id: 's1', events: real }]).open?.id).toBe('s1');
   });
 
   it('the master scope is not a sale either', () => {
-    expect(homeSales([{ id: MASTER_SCOPE, events: [] }])).toEqual({ open: null, latest: null });
+    expect(homeSales([{ id: MASTER_SCOPE, events: [] }])).toEqual({ open: null, latest: null, openAll: [] });
   });
 });
 
