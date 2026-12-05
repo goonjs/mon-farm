@@ -17,12 +17,14 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { projectAccounts } from '../../core/finance/accounts';
+import { pricePayload } from '../../core/price';
 import { buyerCheck, buyerCheckPayload, buyerCheckTarget, saleFigures } from '../../core/finance/buyer-check';
 import type { Settlement } from '../../core/settle';
 import { formatSatang } from '../../core/finance/money';
 import { BANKS } from '../../core/finance/promptpay';
 import { tapperOn } from '../../core/master';
-import { unassignedPoints } from '../../core/point-settle';
+import { settlePoints, unassignedPoints } from '../../core/point-settle';
+import { saleTotals } from '../../core/totals';
 import { basketList, saleRollup } from '../../core/sale-points';
 import { useFinance } from '../../finance/use-finance';
 import { useInFlight } from '../../finance/use-in-flight';
@@ -50,6 +52,7 @@ import {
 import { useSaleMoney } from '../money/sale/use-sale-money';
 import { FarmScreen } from '../farm/pieces';
 import { Banner, IconLine, Kv, kgText, tapperTone, useSaleView } from './pieces';
+import { conflictTappers, PickPriceRow, PriceConflictSheet } from './price-conflict';
 import { PRICE_MAX_SATANG } from './sale-options';
 
 const baht = formatSatang;
@@ -154,6 +157,7 @@ function CheckBody({ bump }: { bump: () => void }) {
   const [price, setPrice] = useState<number | null>(null);
   const [diffOpen, setDiffOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [pcOpen, setPcOpen] = useState(false);
   const base = `/v2/sale/${saleId}`;
   const shell = (children?: ReactNode, footer?: ReactNode, overlay?: ReactNode) => (
     <FarmScreen title={msg('v2s.checkTitle')} subtitle={saleTitle} fallback={`${base}/counter` as Href} testID="check" footer={footer} overlay={overlay}>
@@ -163,6 +167,74 @@ function CheckBody({ bump }: { bump: () => void }) {
   if (!view.ready || !master || !money.loaded || fin.events === null) return shell();
 
   const missing = unassignedPoints(events, master, day);
+  // E04-S11 PC (mockup C1): two phones set different prices from the same base. No money is worked
+  // out from either (PC-3); the check waits for a price to be picked, which settles both (PC-2).
+  if (state.priceConflict) {
+    const heads = state.priceConflict;
+    const totals = saleTotals(events);
+    const totalAt = (satangPerKg: number) => settlePoints(events, { ...state, price: { satangPerKg, indexRef: '' }, priceConflict: null }, master, day).grossSatang;
+    const wait = msg('pc.wait');
+    return shell(
+      <>
+        <View testID="check-card" style={{ ...cardStyle(t), padding: t.space.lg, gap: t.space.xxs }}>
+          <AppText style={{ fontWeight: t.font.weight.bold, fontSize: t.font.size.headingMd }}>{msg('v2s.buyerGotThis')}</AppText>
+          <Kv label={msg('v2s.weight')} value={msg('v2f.kg', { n: kgText(totals.netG) })} testID="check-weight" />
+          <Kv
+            label={msg('v2s.priceLabel')}
+            value={
+              // Mockup C1: a solid red badge, the warning glyph beside the words (never colour alone).
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.xs, backgroundColor: t.color.reject, borderRadius: t.radius.md, paddingHorizontal: t.space.sm, paddingVertical: t.space.xxs }}>
+                <AlertIcon color={t.color.inkInverse} size={14} />
+                <Text testID="check-price-conflict" style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyMd, fontWeight: t.font.weight.bold, color: t.color.inkInverse }}>
+                  {msg('pc.chip')}
+                </Text>
+              </View>
+            }
+          />
+          <Kv label={msg('v2s.basketCount')} value={msg('sales.baskets', { n: totals.baskets })} testID="check-baskets" />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.space.md, paddingTop: t.space.sm, borderTopWidth: t.border.hair, borderTopColor: t.color.ruleFaint }}>
+            <AppText style={{ flexShrink: 1, fontWeight: t.font.weight.bold }}>{`${msg('v2s.saleTotal')} (${msg('v2s.bahtUnit')})`}</AppText>
+            <Text testID="check-total" style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, color: t.color.inkSoft }}>
+              {wait}
+            </Text>
+          </View>
+          <PickPriceRow n={heads.length} onPress={() => setPcOpen(true)} />
+        </View>
+        <View style={{ ...cardStyle(t), paddingHorizontal: t.space.lg }}>
+          {conflictTappers(events, master, day).map(({ id: who, ...v }, i) => (
+            <View key={who} testID={`check-tapper-${who}`} style={{ paddingVertical: t.space.sm, borderTopWidth: i ? t.border.hair : 0, borderTopColor: t.color.ruleFaint, flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
+              <IconTile tone={tapperTone(master, who)} icon={() => <FarmMateArt id="people.tapper" />} />
+              <View style={{ flex: 1 }}>
+                <AppText style={{ fontWeight: t.font.weight.bold }}>{nameOf(who)}</AppText>
+                <IconLine icon={(c) => <PinIcon color={c} size={12} />}>{msg('pick.points', { n: v.points })}</IconLine>
+              </View>
+              <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                <Big testID={`check-tapper-kg-${who}`} value={msg('v2f.kg', { n: kgText(v.netG) })} size={20} />
+                <AppText testID={`check-tapper-money-${who}`} variant="bodySm" style={{ color: t.color.inkSoft }}>
+                  {wait}
+                </AppText>
+              </View>
+            </View>
+          ))}
+        </View>
+      </>,
+      <Button testID="pc-blocked" size="large" shape="rect" variant="primary" disabled onPress={() => undefined}>
+        {msg('pc.blocked')}
+      </Button>,
+      pcOpen ? (
+        <PriceConflictSheet
+          heads={heads}
+          totalAt={totalAt}
+          deviceId={fin.deviceId}
+          onChoose={(satang) => {
+            setPcOpen(false);
+            append({ kind: 'sys', payload: pricePayload(state, satang) });
+          }}
+          onClose={() => setPcOpen(false)}
+        />
+      ) : null,
+    );
+  }
   if (!state.price && !view.closed) {
     // E01-S20 row 19: the app number pad, up to 999.99 ฿/kg (NP-14).
     return shell(
@@ -182,7 +254,7 @@ function CheckBody({ bump }: { bump: () => void }) {
           testID="check-price-save"
           disabled={price === null}
           onPress={() => {
-            if (price !== null) append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: price, indexRef: '' } });
+            if (price !== null) append({ kind: 'sys', payload: pricePayload(state, price) });
           }}
         >
           {msg('common.save')}

@@ -15,6 +15,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { formatSatang } from '../../core/finance/money';
+import { pricePayload } from '../../core/price';
 import { formatSaleDate } from '../../core/master';
 import { saleTotals } from '../../core/totals';
 import { useI18n, useT } from '../../i18n';
@@ -42,7 +43,7 @@ export function SaleOptionSheets({ view, open, onClose }: { view: View_; open: O
   // Only a price that differs from the current one is written; ตกลง then closes the pad.
   const savePrice = (satang: number) => {
     if (satang === current || closed) return;
-    append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: satang, indexRef: '' } });
+    append({ kind: 'sys', payload: pricePayload(state, satang) });
   };
   const remove = () => {
     if (closed) return;
