@@ -129,9 +129,10 @@ describe('UP-1 · confirm before un-paying a tapper (U1, U2)', () => {
     expect(last('unpay-paid')).toHaveTextContent(/จ่ายไปแล้ว/);
     expect(last('unpay-paid')).toHaveTextContent(/5,938/);
     expect(last('unpay-paid')).toHaveTextContent(/เงินสด · เครื่องนี้ \d\d:\d\d/);
-    expect(last('unpay-new')).toHaveTextContent(/ยอดใหม่/);
-    expect(last('unpay-new')).toHaveTextContent(/5,938/);
-    expect(last('unpay-new-why')).toHaveTextContent('เท่าเดิม');
+    // Owner 2026-12-06: once anything is paid the sale summary cannot change, so the sheet shows no new amount and no diff.
+    expect(screen.queryByTestId('unpay-new')).toBeNull();
+    expect(screen.queryByTestId('unpay-new-why')).toBeNull();
+    expect(within(last('unpay-sheet')).queryByText(/ยอดใหม่|เท่าเดิม|หลังแก้การขาย|น้อยลง|มากขึ้น/)).toBeNull();
     expect(last('unpay-after')).toHaveTextContent('แถวนี้กลับเป็น ยังไม่จ่าย แล้วติ๊กจ่ายใหม่ได้');
     expect(screen.queryByTestId('unpay-repay')).toBeNull();
     expect((await marks(S, farm.red)).length).toBe(before);
@@ -171,7 +172,7 @@ describe('UP-1 · confirm before un-paying a tapper (U1, U2)', () => {
   });
 });
 
-describe('UP-1 · the amount changed after the tick (U3)', () => {
+describe('UP-1 · a tick whose amount differs from the row today (old data) shows only what was paid (U3)', () => {
   const S = 'up1-less';
   beforeAll(async () => {
     await storySale(S);
@@ -180,12 +181,13 @@ describe('UP-1 · the amount changed after the tick (U3)', () => {
     await writeFinance(`payment-${S}-${farm.red}`, null, { t: 'payment_mark_set', saleId: S, payee: farm.red, done: true, amountSatang: 646_300 });
   });
 
-  it('paid ฿6,463, new ฿5,938 "หลังแก้การขาย · น้อยลง" ฿525 — no debt button', async () => {
+  it('paid ฿6,463 only — no new amount, no diff, no debt button; untick then tick again at the row amount', async () => {
     await inSale(S, <CloseoutPayScreen />);
     await press(`tick-${farm.red}`);
     expect(last('unpay-paid')).toHaveTextContent(/6,463/);
-    expect(last('unpay-new')).toHaveTextContent(/5,938/);
-    expect(last('unpay-new-why')).toHaveTextContent(/^หลังแก้การขาย · น้อยลง .*525$/);
+    expect(last('unpay-sheet')).not.toHaveTextContent(/5,938|525/);
+    expect(screen.queryByTestId('unpay-new')).toBeNull();
+    expect(screen.queryByTestId('unpay-new-why')).toBeNull();
     expect(within(last('unpay-sheet')).queryByText(/หนี้/)).toBeNull();
     await press('unpay-confirm');
     expect(checked(`tick-${farm.red}`)).toBe(false);

@@ -503,7 +503,6 @@ function PayBody({ bump }: { bump: () => void }) {
             <UnpaySheet
               name={unpayRow.tp.name}
               paidSatang={ps.amountAtMarkSatang ?? unpayRow.satang}
-              nowSatang={unpayRow.satang}
               paidAt={ps.at ? clock(ps.at) : ''}
               repaySatang={pairedRepay(unpayRow.id)?.satang ?? 0}
               onConfirm={() => {

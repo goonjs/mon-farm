@@ -569,7 +569,7 @@ test('start → point → empty scale → count → short → switch and fill �
   await id('tick-red').click();
   await expect(id('unpay-sheet')).toBeVisible();
   await expect(id('unpay-paid')).toContainText('จ่ายไปแล้ว');
-  await expect(id('unpay-new-why')).toHaveText('เท่าเดิม');
+  await expect(id('unpay-new-why')).toHaveCount(0); // no new amount, no diff (owner 2026-12-06)
   expect(await textFit(page), 'unpay sheet: nothing cut or sticking out').toEqual([]);
   await evidence(page, 'docs/ux/screenshots/e05-up1/after-u2-sheet.png');
   await id('unpay-close').click();
