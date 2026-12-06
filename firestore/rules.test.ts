@@ -23,7 +23,9 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   collectionGroup,
+  getCountFromServer,
   deleteDoc,
   doc,
   getDoc,
@@ -403,6 +405,34 @@ describe('leaving and removal', () => {
     await assertSucceeds(leave(BOB, 1));
     await assertFails(getDoc(doc(db(BOB), `groups/${GID}`)));
     await assertFails(getDoc(eventRef(BOB, 1)));
+  });
+});
+
+// Owner 2026-12-06: with several groups the app counts each group's started sales (`sale_started` events) with one
+// aggregate read, to list the busiest first. The count is a list read of the group's events: a member may run it.
+describe('counting the sales of a group (the picker)', () => {
+  const sales = (uid: string, gid = GID) =>
+    getCountFromServer(query(collection(db(uid), `groups/${gid}/events`), where('payload.payload.t', '==', 'sale_started')));
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      for (const n of [2, 3]) await setDoc(doc(admin, `groups/${GID}/events/${eventId(n)}`), { ...event(n), kind: 'sys', payload: { payload: { t: 'sale_started' } }, receivedAt: 0 });
+      await setDoc(doc(admin, `groups/${GID}/events/${eventId(4)}`), { ...event(4), kind: 'sys', payload: { payload: { t: 'price_set' } }, receivedAt: 0 });
+    });
+  });
+
+  it('a member can count the sale_started events of their group', async () => {
+    const snap = await assertSucceeds(sales(MEMBER));
+    expect(snap.data().count).toBe(2);
+  });
+
+  it('someone outside the group cannot', async () => {
+    await assertFails(sales(OUTSIDER));
+  });
+
+  it('a member cannot count another group', async () => {
+    await assertFails(sales(MEMBER, OTHER_GID));
   });
 });
 

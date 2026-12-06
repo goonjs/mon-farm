@@ -273,8 +273,7 @@ export class FirestoreMemberships implements RemoteMemberships {
   async myGroups(): Promise<RemoteGroupRef[]> {
     const mine = new Map<GroupId, unknown>();
     for (const m of await guarded(() => this.layer.groupsOf(this.userId))) mine.set(m.groupId, m.role);
-    // Several groups: each carries its sales so the app can open the one with the most (owner 2026-12-06). A count
-    // that cannot be read fails the lookup like a name that cannot: a wrong pick would hide the farm.
+    // Several groups: each carries its sales so the picker can list the busiest first (owner 2026-12-06).
     const several = mine.size > 1;
     return Promise.all(
       [...mine.keys()].sort().map(async (groupId) => {
@@ -283,7 +282,15 @@ export class FirestoreMemberships implements RemoteMemberships {
           throw new RemoteError('internal', `group ${groupId} could not be read`);
         }
         const ref = { groupId, name: group.name, role: mine.get(groupId) === 'owner' ? ('owner' as const) : ('member' as const) };
-        return several ? { ...ref, sales: await guarded(() => this.layer.countSales(groupId)) } : ref;
+        if (!several) return ref;
+        // A count that cannot be read leaves that group without one (the picker then lists by the newest): the
+        // person chooses anyway, so a missing count must not fail the lookup and hide the farm (team 17 / lead 14).
+        try {
+          return { ...ref, sales: await guarded(() => this.layer.countSales(groupId)) };
+        } catch (err) {
+          console.warn(`Sales of group ${groupId} could not be counted for the picker.`, err);
+          return ref;
+        }
       }),
     );
   }
