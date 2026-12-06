@@ -60,8 +60,15 @@ memberships only), because there is nothing to split.
       (not another account's) before showing anything else.
 - [x] AC2 One group found → it is stored on the device (id, name, role) and the app
       enters it, with no create-group screen at any point.
-- [x] AC3 Several groups found → all are stored; the first (oldest id) opens, as
-      today, until the picker of E02-S04.
+- [x] AC3 Several groups found → all are stored; the one **with the most sales**
+      opens (on a tie, the newest id), and that choice is kept on this device so
+      the next start opens the same one, until the picker of E02-S04.
+      *(Changed 2026-12-06; before: "the first (oldest id) opens". The owner, word
+      for word, 2026-12-06: "I checked and confirmed I used the same account but
+      don't see the sync data. I think now there is a conflict of data. If you
+      need to fix, use one that has the most sales." Sales = `sale_started` events
+      of the group, a server count; a count that cannot be read fails the lookup
+      (retry), like a name that cannot be read. No data is moved or merged.)*
 - [x] AC4 Nothing found (server answered) → create-group screen, as today.
 - [x] AC5 The check is bounded to 10 s. Offline, timeout, unauthenticated,
       permission or any other error → the failed state with `[ลองอีกครั้ง]`; no

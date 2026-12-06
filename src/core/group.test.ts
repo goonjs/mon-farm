@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGroupWrites, decideEntry, EmptyGroupNameError, newGroup, type Membership } from './group';
+import { createGroupWrites, decideEntry, EmptyGroupNameError, groupWithMostSales, newGroup, type Membership } from './group';
 
 const somchai = { userId: 'uid-1', displayName: 'สมชาย' };
 const m = (groupId: string, userId = 'uid-1'): Membership => ({ groupId, userId, name: `กลุ่ม ${groupId}`, role: 'owner' });
@@ -54,5 +54,25 @@ describe('createGroupWrites', () => {
       group: { path: 'groups/g-local', data: { name: 'สวนบ้านนา', createdBy: 'uid-1', createdAt: 5, memberCount: 1 } },
       member: { path: 'groups/g-local/members/uid-1', data: { uid: 'uid-1', role: 'owner', displayName: 'สมชาย', joinedAt: 5 } },
     });
+  });
+});
+
+/**
+ * E02-S05 AC3 as changed by the owner 2026-12-06: "I checked and confirmed I used the same account but don't see
+ * the sync data. I think now there is a conflict of data. If you need to fix, use one that has the most sales."
+ */
+describe('groupWithMostSales', () => {
+  it('opens the group with the most sales, not the oldest', () => {
+    expect(groupWithMostSales([{ groupId: 'g-1', sales: 0 }, { groupId: 'g-2', sales: 7 }, { groupId: 'g-3', sales: 3 }])).toBe('g-2');
+  });
+
+  it('on a tie, the newest (the greatest id: ids are time-ordered)', () => {
+    expect(groupWithMostSales([{ groupId: 'g-1', sales: 4 }, { groupId: 'g-3', sales: 4 }, { groupId: 'g-2', sales: 4 }])).toBe('g-3');
+    expect(groupWithMostSales([{ groupId: 'g-1', sales: 0 }, { groupId: 'g-2', sales: 0 }])).toBe('g-2');
+  });
+
+  it('one group is that group; none is null', () => {
+    expect(groupWithMostSales([{ groupId: 'g-1', sales: 0 }])).toBe('g-1');
+    expect(groupWithMostSales([])).toBeNull();
   });
 });

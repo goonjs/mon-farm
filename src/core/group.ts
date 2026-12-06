@@ -102,3 +102,17 @@ export function createGroupWrites(op: CreateGroupOp) {
     },
   };
 }
+
+/**
+ * Which of several groups to open: the one with the most sales, and on a tie the newest (group ids are
+ * time-ordered, so the greatest id). Owner 2026-12-06: "I checked and confirmed I used the same account but
+ * don't see the sync data. I think now there is a conflict of data. If you need to fix, use one that has the
+ * most sales." Replaces "the oldest opens" (E02-S05 AC3), which showed an empty first group on a new device.
+ */
+export function groupWithMostSales(groups: readonly { readonly groupId: GroupId; readonly sales: number }[]): GroupId | null {
+  let best: { readonly groupId: GroupId; readonly sales: number } | null = null;
+  for (const g of groups) {
+    if (!best || g.sales > best.sales || (g.sales === best.sales && g.groupId > best.groupId)) best = g;
+  }
+  return best ? best.groupId : null;
+}

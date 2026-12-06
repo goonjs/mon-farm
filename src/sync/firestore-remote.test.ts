@@ -75,6 +75,14 @@ class FakeLayer implements FirestoreLayer {
     });
   }
 
+  countCalls: string[] = [];
+  /** Sales started in a group: its `sale_started` events (the envelope keeps a sys event's own payload under `payload.payload`). */
+  async countSales(groupId: string) {
+    this.maybeFail();
+    this.countCalls.push(groupId);
+    return [...this.docs].filter(([path, d]) => path.startsWith(`groups/${groupId}/events/`) && (d.payload as { payload?: { t?: string } } | undefined)?.payload?.t === 'sale_started').length;
+  }
+
   async eventsSince(groupId: string, sinceMs: number, after?: unknown, limit = Infinity) {
     this.maybeFail();
     const all = [...this.docs]
@@ -432,9 +440,43 @@ describe('FirestoreMemberships', () => {
     seed(layer, 'g-3', 'สวนคนอื่น', 'user-other');
     const groups = await new FirestoreMemberships(layer, 'user-somchai').myGroups();
     expect(groups).toEqual([
-      { groupId: 'g-1', name: 'สวนบ้านนา', role: 'owner' },
-      { groupId: 'g-2', name: 'สวนริมน้ำ', role: 'owner' },
+      { groupId: 'g-1', name: 'สวนบ้านนา', role: 'owner', sales: 0 },
+      { groupId: 'g-2', name: 'สวนริมน้ำ', role: 'owner', sales: 0 },
     ]);
+  });
+
+  // Owner 2026-12-06: with several groups the app opens the one with the most sales, so each carries its count.
+  const sale = (layer: FakeLayer, gid: string, n: number) => {
+    for (let i = 0; i < n; i++) layer.docs.set(`groups/${gid}/events/s${i}`, { payload: { payload: { t: 'sale_started' } } });
+    layer.docs.set(`groups/${gid}/events/other`, { payload: { payload: { t: 'price_set' } } });
+  };
+
+  it('several groups: each carries how many sales were started in it', async () => {
+    const layer = new FakeLayer();
+    seed(layer, 'g-1', 'เก่า', 'user-somchai');
+    seed(layer, 'g-2', 'ใหม่', 'user-somchai');
+    sale(layer, 'g-2', 3);
+    const groups = await new FirestoreMemberships(layer, 'user-somchai').myGroups();
+    expect(groups.map((g) => [g.groupId, g.sales])).toEqual([['g-1', 0], ['g-2', 3]]);
+  });
+
+  it('one group: nothing to choose, so nothing is counted', async () => {
+    const layer = new FakeLayer();
+    seed(layer, 'g-1', 'หนึ่ง', 'user-somchai');
+    sale(layer, 'g-1', 2);
+    const groups = await new FirestoreMemberships(layer, 'user-somchai').myGroups();
+    expect(groups).toEqual([{ groupId: 'g-1', name: 'หนึ่ง', role: 'owner' }]);
+    expect(layer.countCalls).toEqual([]);
+  });
+
+  it('a count that cannot be read fails the lookup: a wrong pick would hide the farm', async () => {
+    const layer = new FakeLayer();
+    seed(layer, 'g-1', 'หนึ่ง', 'user-somchai');
+    seed(layer, 'g-2', 'สอง', 'user-somchai');
+    layer.countSales = async () => {
+      throw Object.assign(new Error('boom'), { code: 'unavailable' });
+    };
+    await expect(new FirestoreMemberships(layer, 'user-somchai').myGroups()).rejects.toMatchObject({ name: 'RemoteError' });
   });
 
   it('carries the role from the member document, and reads a missing or unknown one as member', async () => {

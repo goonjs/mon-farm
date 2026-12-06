@@ -24,7 +24,7 @@ jest.mock('expo-router', () => ({
 const somchai = userFromSignIn('uid-1', 'สมชาย', { provider: 'google', subject: 'g-1' });
 const home = <Text testID="app-inside">inside</Text>;
 
-type Ref = { groupId: string; name: string; role: 'owner' | 'member' };
+type Ref = { groupId: string; name: string; role: 'owner' | 'member'; sales?: number };
 type Lookup = (userId: string) => Promise<{ myGroups: () => Promise<Ref[]> } | null>;
 const groupsOf =
   (...groups: Ref[]): Lookup =>
@@ -97,12 +97,37 @@ it('AC8: the restored group starts sync for it, so its events are pulled', async
   expect(mockStartSync).toHaveBeenCalledWith(expect.objectContaining({ scope: { userId: 'uid-1', groupId: 'g-farm' } }));
 });
 
-it('AC3: several groups are all kept and the oldest one opens', async () => {
+// AC3 as changed by the owner 2026-12-06: "I checked and confirmed I used the same account but don't see the sync data.
+// I think now there is a conflict of data. If you need to fix, use one that has the most sales."
+it('AC3: several groups are all kept and the one with the most sales opens, not the oldest', async () => {
   const accounts = await signedInAccounts();
-  await render(accounts, groupsOf({ groupId: 'g-second', name: 'สวนสอง', role: 'owner' }, farm));
+  await render(accounts, groupsOf({ ...farm, sales: 0 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 9 }));
   expect(screen.getByTestId('app-inside')).toBeTruthy();
-  expect(sessionGroupId()).toBe('g-farm');
+  expect(sessionGroupId()).toBe('g-second');
   expect((await accounts.memberships()).map((m) => m.groupId)).toEqual(['g-farm', 'g-second']);
+});
+
+it('AC3: on a tie the newest group opens', async () => {
+  await render(await signedInAccounts(), groupsOf({ ...farm, sales: 2 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 2 }));
+  expect(sessionGroupId()).toBe('g-second');
+});
+
+it('AC3: the choice is remembered on the device, so the next start (no server asked) opens the same group', async () => {
+  // The device's own settings live in localStorage on web: give this test one, and put back what was there.
+  const kv = new Map<string, string>();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kv.get(k) ?? null, setItem: (k: string, v: string) => void kv.set(k, v) } });
+  const accounts = await signedInAccounts();
+  await render(accounts, groupsOf({ ...farm, sales: 0 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 9 }));
+  expect(sessionGroupId()).toBe('g-second');
+  screen.unmount();
+  setSessionGroup(null);
+  const lookup = jest.fn(groupsOf());
+  await render(accounts, lookup);
+  expect(lookup).not.toHaveBeenCalled();
+  expect(sessionGroupId()).toBe('g-second');
+  if (before) Object.defineProperty(globalThis, 'localStorage', before);
+  else delete (globalThis as { localStorage?: unknown }).localStorage;
 });
 
 it('AC4: the server answered with no groups: create-group, as before', async () => {

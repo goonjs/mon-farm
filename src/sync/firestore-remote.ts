@@ -48,6 +48,8 @@ export interface FirestoreLayer {
    * collection-group query the rules allow only for one's own uid.
    */
   groupsOf(userId: UserId): Promise<readonly { readonly groupId: GroupId; readonly role: unknown }[]>;
+  /** How many sales were started in `groups/{groupId}`: its `sale_started` events (a server count, nothing downloaded). */
+  countSales(groupId: GroupId): Promise<number>;
   /**
    * Documents of `groups/{groupId}/events` with `receivedAt >= sinceMs`, ordered by `receivedAt` (then id),
    * at most `limit`, after the position `after`. `next` is the position after the last document, or null when
@@ -249,6 +251,10 @@ export function whenSignedInAs(
       await check();
       return layer.eventsSince(groupId, sinceMs, after, limit);
     },
+    async countSales(groupId) {
+      await check();
+      return layer.countSales(groupId);
+    },
   };
 }
 
@@ -267,13 +273,17 @@ export class FirestoreMemberships implements RemoteMemberships {
   async myGroups(): Promise<RemoteGroupRef[]> {
     const mine = new Map<GroupId, unknown>();
     for (const m of await guarded(() => this.layer.groupsOf(this.userId))) mine.set(m.groupId, m.role);
+    // Several groups: each carries its sales so the app can open the one with the most (owner 2026-12-06). A count
+    // that cannot be read fails the lookup like a name that cannot: a wrong pick would hide the farm.
+    const several = mine.size > 1;
     return Promise.all(
       [...mine.keys()].sort().map(async (groupId) => {
         const group = await guarded(() => this.layer.get(`groups/${groupId}`));
         if (!group || typeof group.name !== 'string' || !group.name) {
           throw new RemoteError('internal', `group ${groupId} could not be read`);
         }
-        return { groupId, name: group.name, role: mine.get(groupId) === 'owner' ? ('owner' as const) : ('member' as const) };
+        const ref = { groupId, name: group.name, role: mine.get(groupId) === 'owner' ? ('owner' as const) : ('member' as const) };
+        return several ? { ...ref, sales: await guarded(() => this.layer.countSales(groupId)) } : ref;
       }),
     );
   }
