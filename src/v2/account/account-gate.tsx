@@ -33,7 +33,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { googleSignIn as defaultGoogle, type GoogleSignIn } from '../../auth/google';
-import { decideEntry, groupWithMostSales, membershipsOf, newGroup, type Membership } from '../../core/group';
+import { decideEntry, groupWithMostSales, membershipsOf, newGroup, orderForPicker, type Membership } from '../../core/group';
 import type { GroupId, UserId } from '../../core/types';
 import type { User } from '../../core/user';
 import { useT } from '../../i18n';
@@ -41,6 +41,9 @@ import { uuidv7 } from '../../lib/id';
 import { accountStore, type AccountStore } from '../../store/account';
 import { markJoinedOnDevice } from '../../store/help-ask';
 import { readOpenGroup, writeOpenGroup } from '../../store/open-group-preference';
+import { GroupSessionContext, type GroupSession } from './group-session';
+import { waitingByGroup } from './group-waiting';
+import { PickGroupScreen } from './pick-group-screen';
 import { setSessionGroup, setSessionUser } from '../../store/session';
 import { connectMemberships, connectRemote, type SyncRemote } from '../../sync/client';
 import type { RemoteMemberships } from '../../sync/remote';
@@ -60,7 +63,11 @@ type Phase =
   /** Asking the server which groups this user has (E02-S05); `failed` once it could not be asked. */
   | { kind: 'checking'; user: User; failed: boolean }
   | { kind: 'no-group'; user: User }
-  | { kind: 'in-group'; user: User; groupId: GroupId };
+  | { kind: 'in-group'; user: User; groupId: GroupId }
+  /** Two or more groups (E02-S04 PSL-1): the picker asks which; `top` is the group listed first. */
+  | { kind: 'picking'; user: User; groups: readonly Membership[]; top: GroupId | null; waiting: ReadonlyMap<GroupId, number>; firstOnDevice: boolean };
+
+export { useGroupSession, type GroupSession } from './group-session';
 
 /** How long to wait for the server's list of groups before saying it could not be asked. */
 export const LOOKUP_TIMEOUT_MS = 10_000;
@@ -73,13 +80,8 @@ export const LOOKUP_TIMEOUT_MS = 10_000;
 function groupToOpen(memberships: readonly Membership[], userId: UserId): GroupId | null {
   const entry = decideEntry(memberships, userId);
   if (entry.kind === 'enter') return entry.groupId;
-  if (entry.kind === 'pick') {
-    // The group chosen by sales when the server listed them (kept on this device, owner 2026-12-06); until the
-    // picker of E02-S04 a device with none chosen opens the first.
-    const mine = membershipsOf(memberships, userId);
-    const chosen = readOpenGroup(userId);
-    return mine.find((m) => m.groupId === chosen)?.groupId ?? mine[0].groupId;
-  }
+  // Several groups: the picker asks (E02-S04 PSL-1); this only says the device knows a group of this user.
+  if (entry.kind === 'pick') return membershipsOf(memberships, userId)[0].groupId;
   return null;
 }
 
@@ -108,6 +110,8 @@ export function AccountGate({
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   /** Which server check is current: an older one (retried, or the gate unmounted) must not change the screen. */
   const latestCheck = useRef(0);
+  /** The group the last server answer counted the most sales in (listed first in the picker); null when unknown. */
+  const top = useRef<GroupId | null>(null);
   useEffect(
     () => () => {
       latestCheck.current = -1;
@@ -119,12 +123,39 @@ export function AccountGate({
    * `firstOnDevice`: the group was just found on the server or created here, so this device had none of
    * the user's groups — the home then asks "ดูวิธีใช้ไหม" once (E01-S29 TU-8). Kept in "เครื่องนี้" only.
    */
-  const enter = (user: User, memberships: readonly Membership[], firstOnDevice = false) => {
+  const enter = (user: User, memberships: readonly Membership[], firstOnDevice = false, top: GroupId | null = null) => {
     setSessionUser(user.userId);
+    const mine = membershipsOf(memberships, user.userId);
+    if (mine.length > 1) {
+      // PSL-1: two or more groups → the picker asks, every time. Nothing is recorded until one is opened.
+      setSessionGroup(null);
+      void showPicker(user, mine, firstOnDevice, top ?? readOpenGroup(user.userId));
+      return;
+    }
     const groupId = groupToOpen(memberships, user.userId);
     setSessionGroup(groupId);
     if (groupId && firstOnDevice) markJoinedOnDevice();
     setPhase(groupId ? { kind: 'in-group', user, groupId } : { kind: 'no-group', user });
+  };
+
+  const showPicker = async (user: User, groups: readonly Membership[], firstOnDevice: boolean, top: GroupId | null) => {
+    const waiting = await waitingByGroup(accounts, user.userId, groups.map((g) => g.groupId));
+    setPhase({ kind: 'picking', user, groups: orderForPicker(groups, top), top, waiting, firstOnDevice });
+  };
+
+  /** A tap in the picker: open that group and keep it as the one used last on this device. */
+  const pickGroup = (user: User, groupId: GroupId, firstOnDevice: boolean) => {
+    writeOpenGroup(user.userId, groupId);
+    setSessionGroup(groupId);
+    if (firstOnDevice) markJoinedOnDevice();
+    setPhase({ kind: 'in-group', user, groupId });
+  };
+
+  /** PSL-2 / M7: back to the picker. Leaving the group stops its sync; nothing of it is shown in the next group. */
+  const switchGroup = async (user: User) => {
+    setSessionGroup(null);
+    setPhase({ kind: 'loading' });
+    await showPicker(user, membershipsOf(await accounts.memberships(), user.userId), false, readOpenGroup(user.userId));
   };
 
   /** Straight in when the device knows a group of this user; otherwise the server decides. */
@@ -149,7 +180,7 @@ export function AccountGate({
           }, LOOKUP_TIMEOUT_MS);
         }),
       ]);
-      if (current()) enter(user, restored, true);
+      if (current()) enter(user, restored, true, top.current);
     } catch (err) {
       console.warn("The user's farm groups could not be fetched from the server.", err);
       if (current()) setPhase({ kind: 'checking', user, failed: true });
@@ -170,16 +201,9 @@ export function AccountGate({
     const memberships = groups.map((g): Membership => ({ groupId: g.groupId, userId: user.userId, name: g.name, role: g.role }));
     // An answer that came too late, or for a check since retried, is dropped, not kept behind the screen's back.
     if (memberships.length > 0 && alive()) await accounts.saveMemberships(memberships);
-    // Several groups: open the one with the most sales (newest on a tie) and keep that choice on this device, so
-    // the next start opens the same one (owner 2026-12-06). With sales unknown the first opens, as before.
-    if (memberships.length > 1 && alive() && groups.every((g) => g.sales !== undefined)) {
-      const best = groupWithMostSales(groups.map((g) => ({ groupId: g.groupId, sales: g.sales ?? 0 })));
-      if (best) {
-        writeOpenGroup(user.userId, best);
-        // Best first, so it opens even where this device cannot keep the choice.
-        return [...memberships.filter((m) => m.groupId === best), ...memberships.filter((m) => m.groupId !== best)];
-      }
-    }
+    // Several groups: the picker lists the one with the most sales first (newest on a tie) — owner 2026-12-06: "If
+    // you need to fix, use one that has the most sales." With sales unknown, or one group, nothing is listed first.
+    top.current = groups.length > 1 && groups.every((g) => g.sales !== undefined) ? groupWithMostSales(groups.map((g) => ({ groupId: g.groupId, sales: g.sales ?? 0 }))) : null;
     return memberships;
   };
 
@@ -256,12 +280,30 @@ export function AccountGate({
     const { user } = phase;
     return withBanner(<GroupStartScreen displayName={user.displayName} onCreate={(name) => createGroup(user, name)} />);
   }
+  if (phase.kind === 'picking') {
+    const { user, firstOnDevice } = phase;
+    return withBanner(<PickGroupScreen groups={phase.groups} lastUsed={readOpenGroup(user.userId)} waiting={phase.waiting} onPick={(groupId) => pickGroup(user, groupId, firstOnDevice)} />);
+  }
   return withBanner(
-    <>
+    <GroupSessionBridge user={phase.user} groupId={phase.groupId} accounts={accounts} onSwitch={() => void switchGroup(phase.user)}>
       <SyncRunner userId={phase.user.userId} groupId={phase.groupId} accounts={accounts} connect={connect} />
       {children}
-    </>
+    </GroupSessionBridge>
   );
+}
+
+/** Gives the screens inside the open group its name, how many groups there are, and the way back to the picker. */
+function GroupSessionBridge({ user, groupId, accounts, onSwitch, children }: { user: User; groupId: GroupId; accounts: AccountStore; onSwitch: () => void; children: ReactNode }) {
+  const [mine, setMine] = useState<readonly Membership[]>([]);
+  useEffect(() => {
+    let live = true;
+    void accounts.memberships().then((all) => live && setMine(membershipsOf(all, user.userId))).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [accounts, user.userId, groupId]);
+  const value: GroupSession = { groupName: mine.find((m) => m.groupId === groupId)?.name ?? null, groupCount: Math.max(1, mine.length), switchGroup: onSwitch };
+  return <GroupSessionContext.Provider value={value}>{children}</GroupSessionContext.Provider>;
 }
 
 /** Keeps the sync engine running for the open session; renders nothing. */

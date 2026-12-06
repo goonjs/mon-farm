@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
-import { AccountGate } from './account-gate';
+import { AccountGate, useGroupSession } from './account-gate';
 import { userFromSignIn } from '../../core/user';
 import { MemoryAccountStore } from '../../store/account-memory';
 import type { SyncRemote } from '../../sync/client';
@@ -22,7 +22,20 @@ jest.mock('expo-router', () => ({
 }));
 
 const somchai = userFromSignIn('uid-1', 'สมชาย', { provider: 'google', subject: 'g-1' });
-const home = <Text testID="app-inside">inside</Text>;
+function Probe() {
+  const g = useGroupSession();
+  return (
+    <>
+      <Text testID="app-inside">inside</Text>
+      <Text testID="probe-name">{g.groupName ?? ''}</Text>
+      <Text testID="probe-count">{String(g.groupCount)}</Text>
+      <Pressable testID="probe-switch" onPress={g.switchGroup}>
+        <Text>switch</Text>
+      </Pressable>
+    </>
+  );
+}
+const home = <Probe />;
 
 type Ref = { groupId: string; name: string; role: 'owner' | 'member'; sales?: number };
 type Lookup = (userId: string) => Promise<{ myGroups: () => Promise<Ref[]> } | null>;
@@ -97,37 +110,103 @@ it('AC8: the restored group starts sync for it, so its events are pulled', async
   expect(mockStartSync).toHaveBeenCalledWith(expect.objectContaining({ scope: { userId: 'uid-1', groupId: 'g-farm' } }));
 });
 
-// AC3 as changed by the owner 2026-12-06: "I checked and confirmed I used the same account but don't see the sync data.
-// I think now there is a conflict of data. If you need to fix, use one that has the most sales."
-it('AC3: several groups are all kept and the one with the most sales opens, not the oldest', async () => {
-  const accounts = await signedInAccounts();
-  await render(accounts, groupsOf({ ...farm, sales: 0 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 9 }));
-  expect(screen.getByTestId('app-inside')).toBeTruthy();
-  expect(sessionGroupId()).toBe('g-second');
-  expect((await accounts.memberships()).map((m) => m.groupId)).toEqual(['g-farm', 'g-second']);
-});
-
-it('AC3: on a tie the newest group opens', async () => {
-  await render(await signedInAccounts(), groupsOf({ ...farm, sales: 2 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 2 }));
-  expect(sessionGroupId()).toBe('g-second');
-});
-
-it('AC3: the choice is remembered on the device, so the next start (no server asked) opens the same group', async () => {
-  // The device's own settings live in localStorage on web: give this test one, and put back what was there.
+// E02-S04 PSL-1 (ACC-3): with two or more groups the app asks which, every time it opens. The group used last is on
+// top; with none used yet (a new device) the one the server counted the most sales in, as the owner asked
+// 2026-12-06: "I checked and confirmed I used the same account but don't see the sync data. I think now there is a
+// conflict of data. If you need to fix, use one that has the most sales."
+const second: Ref = { groupId: 'g-second', name: 'สวนสอง', role: 'owner' };
+const rows = () => screen.getAllByTestId(/^group-pick-g-/).map((n) => n.props.testID);
+/** The device's own settings live in localStorage on web: give a test one, and put back what was there. */
+function withStorage() {
   const kv = new Map<string, string>();
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kv.get(k) ?? null, setItem: (k: string, v: string) => void kv.set(k, v) } });
+  return () => (before ? Object.defineProperty(globalThis, 'localStorage', before) : delete (globalThis as { localStorage?: unknown }).localStorage);
+}
+
+it('PSL-1: several groups found on a new device → all are stored and the picker asks; the one with most sales is on top; nothing opens by itself', async () => {
+  const restore = withStorage();
   const accounts = await signedInAccounts();
-  await render(accounts, groupsOf({ ...farm, sales: 0 }, { groupId: 'g-second', name: 'สวนสอง', role: 'owner', sales: 9 }));
+  await render(accounts, groupsOf({ ...farm, sales: 9 }, { ...second, sales: 0 }));
+  expect(screen.getByTestId('group-pick')).toBeTruthy();
+  expect(screen.queryByTestId('app-inside')).toBeNull();
+  expect(rows()).toEqual(['group-pick-g-farm', 'group-pick-g-second']);
+  expect((await accounts.memberships()).map((m) => m.groupId)).toEqual(['g-farm', 'g-second']);
+  restore();
+});
+
+it('PSL-1: on a tie the newest is on top', async () => {
+  const restore = withStorage();
+  await render(await signedInAccounts(), groupsOf({ ...farm, sales: 2 }, { ...second, sales: 2 }));
+  expect(rows()).toEqual(['group-pick-g-second', 'group-pick-g-farm']);
+  restore();
+});
+
+it('PSL-1: tapping a group opens it (session, sync) and remembers it as the last used', async () => {
+  const restore = withStorage();
+  const connect = jest.fn(async () => ({}) as SyncRemote);
+  const accounts = await signedInAccounts();
+  await render(accounts, groupsOf({ ...farm, sales: 9 }, { ...second, sales: 0 }), connect);
+  await press('group-pick-g-second');
+  expect(screen.getByTestId('app-inside')).toBeTruthy();
   expect(sessionGroupId()).toBe('g-second');
+  expect(connect).toHaveBeenCalledWith('uid-1', 'g-second');
+  // The next start (the device now holds both groups, no server asked): asks again, the last used on top.
   screen.unmount();
   setSessionGroup(null);
   const lookup = jest.fn(groupsOf());
   await render(accounts, lookup);
   expect(lookup).not.toHaveBeenCalled();
+  expect(rows()).toEqual(['group-pick-g-second', 'group-pick-g-farm']);
+  expect(screen.getByTestId('group-pick-g-second')).toHaveTextContent(/ใช้ล่าสุด/);
+  restore();
+});
+
+it('PSL-1: a device that already holds several groups and has no remembered choice asks too, newest first (no silent oldest)', async () => {
+  const restore = withStorage();
+  const accounts = await signedInAccounts();
+  await accounts.saveMemberships([
+    { groupId: 'g-farm', userId: 'uid-1', name: 'สวนสมชาย', role: 'owner' },
+    { groupId: 'g-second', userId: 'uid-1', name: 'สวนสอง', role: 'owner' },
+  ]);
+  await render(accounts, groupsOf());
+  expect(screen.getByTestId('group-pick')).toBeTruthy();
+  expect(rows()).toEqual(['group-pick-g-second', 'group-pick-g-farm']);
+  restore();
+});
+
+it('PSL-1: each group shows what still waits to be sent from this device; none shows nothing', async () => {
+  const restore = withStorage();
+  const accounts = await signedInAccounts();
+  await render(accounts, groupsOf({ ...farm, sales: 1 }, { ...second, sales: 0 }));
+  expect(screen.getByTestId('group-pick-g-farm')).not.toHaveTextContent(/รอส่ง/);
+  restore();
+});
+
+it('PSL-2: the open group can be switched: back to the picker, sync of the old group stops, the other group opens', async () => {
+  const restore = withStorage();
+  const stop = jest.fn();
+  mockStartSync.mockImplementation(() => ({ engine: { subscribe: jest.fn() }, stop }));
+  const connect = jest.fn(async () => ({}) as SyncRemote);
+  await render(await signedInAccounts(), groupsOf({ ...farm, sales: 9 }, { ...second, sales: 0 }), connect);
+  await press('group-pick-g-farm');
+  expect(sessionGroupId()).toBe('g-farm');
+  expect(screen.getByTestId('probe-name')).toHaveTextContent('สวนสมชาย');
+  expect(screen.getByTestId('probe-count')).toHaveTextContent('2');
+  await press('probe-switch');
+  expect(screen.getByTestId('group-pick')).toBeTruthy();
+  expect(screen.queryByTestId('app-inside')).toBeNull();
+  expect(stop).toHaveBeenCalled();
+  await press('group-pick-g-second');
   expect(sessionGroupId()).toBe('g-second');
-  if (before) Object.defineProperty(globalThis, 'localStorage', before);
-  else delete (globalThis as { localStorage?: unknown }).localStorage;
+  expect(screen.getByTestId('probe-name')).toHaveTextContent('สวนสอง');
+  restore();
+});
+
+it('one group: no picker, and nothing to switch (count 1)', async () => {
+  await render(await signedInAccounts(), groupsOf(farm));
+  expect(screen.queryByTestId('group-pick')).toBeNull();
+  expect(screen.getByTestId('probe-count')).toHaveTextContent('1');
 });
 
 it('AC4: the server answered with no groups: create-group, as before', async () => {

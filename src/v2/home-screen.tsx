@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { farmSection, SALE_START, saleHref, sectionHref } from './routes';
+import { useGroupSession } from './account/group-session';
 import { useMaster, useMounted } from './farm/pieces';
 import { AppUpdateRow } from './app-update';
 import { HelpAsk } from './help-ask';
@@ -405,8 +406,27 @@ function HomeMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       ))}
     </MenuItem>
   );
+  const group = useGroupSession();
   return (
     <Drawer open={open} onClose={onClose}>
+      {/* E02-S04 PSL-2 (mockup e02-spec G1): the group in use, and with ≥ 2 groups a way back to the picker. */}
+      {group.groupName ? (
+        <MenuSection title={msg('menu.group')}>
+          <MenuItem testID="nav-group" label={group.groupName} leading={<IconTile tone="accept" icon={() => <FarmMateArt id="farm.info" />} />} onPress={onClose} />
+          {group.groupCount > 1 ? (
+            <MenuItem
+              testID="nav-group-switch"
+              label={msg('menu.groupSwitch')}
+              detail={msg('menu.groupCount', { n: group.groupCount })}
+              leading={<IconTile tone="action" icon={(c) => <UsersIcon color={c} size={20} />} />}
+              onPress={() => {
+                onClose();
+                group.switchGroup();
+              }}
+            />
+          ) : null}
+        </MenuSection>
+      ) : null}
       <MenuSection title={msg('menu.shared')}>
         {item('farm', 'accept', () => <FarmMateArt id="farm.info" />, [
           [FarmIcon, msg('v2.farms')],
