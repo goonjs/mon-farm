@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { paymentMarkPayload, paymentStatus, paymentTarget, salePaymentConflicts } from './payments';
+import { paymentMarkPayload, paymentStatus, paymentTarget, salePaymentConflicts, UNPAY_REASONS } from './payments';
 import type { FinanceEvent, FinancePayload } from './types';
 
 let n = 0;
@@ -115,5 +115,25 @@ describe('received amount on a tick (E06-S08 PR-15/PR-18 · D-87)', () => {
     // The same received amount from both merges.
     const c = ev(O, paymentMarkPayload('s1', 'owner', true, 1968750, 1700000), null, 'dev-c');
     expect(paymentStatus([b, c], 's1', 'owner', 1968750)).toMatchObject({ conflict: false, done: true, shortSatang: 268750 });
+  });
+});
+
+// Owner 2026-12-06 (answers/E05-q-unpay-reason): un-paying keeps a reason on the event.
+describe('un-pay reason (E05-S05 UP-1)', () => {
+  it('the preset list is กดผิด / ปรับแก้จำนวน / ปรับแก้ราคาต่อ กก. (อื่นๆ is typed)', () => {
+    expect(UNPAY_REASONS).toEqual(['กดผิด', 'ปรับแก้จำนวน', 'ปรับแก้ราคาต่อ กก.']);
+  });
+
+  it('an untick carries its reason, trimmed; a tick and an old untick have no such field', () => {
+    expect(paymentMarkPayload('s1', 'p', false, 100, undefined, '  กดผิด ')).toEqual({ t: 'payment_mark_set', saleId: 's1', payee: 'p', done: false, amountSatang: 100, unpayReason: 'กดผิด' });
+    expect(paymentMarkPayload('s1', 'p', false, 100)).toEqual({ t: 'payment_mark_set', saleId: 's1', payee: 'p', done: false, amountSatang: 100 });
+    expect(paymentMarkPayload('s1', 'p', true, 100)).not.toHaveProperty('unpayReason');
+  });
+
+  it('a reason only goes with an untick, is not blank and is at most 200 characters', () => {
+    expect(() => paymentMarkPayload('s1', 'p', true, 100, undefined, 'กดผิด')).toThrow();
+    expect(() => paymentMarkPayload('s1', 'p', false, 100, undefined, '   ')).toThrow();
+    expect(() => paymentMarkPayload('s1', 'p', false, 100, undefined, 'ก'.repeat(201))).toThrow();
+    expect(paymentMarkPayload('s1', 'p', false, 100, undefined, 'ก'.repeat(200))).toHaveProperty('unpayReason');
   });
 });

@@ -12,7 +12,7 @@ import { Pressable, Text, View } from 'react-native';
 import { ChevronRight } from './icons';
 import { useTheme } from '../theme';
 
-export type ButtonVariant = 'primary' | 'ghost' | 'destructive' | 'row';
+export type ButtonVariant = 'primary' | 'ghost' | 'destructive' | 'danger' | 'row';
 
 export function Button({
   children,
@@ -100,6 +100,8 @@ export function Button({
         primary: { bg: t.color.action, fg: t.color.inkInverse, border: t.color.action },
         ghost: { bg: t.color.surfaceRaised, fg: t.color.action, border: t.color.action },
         destructive: { bg: t.color.surfaceRaised, fg: t.color.reject, border: t.color.reject },
+        // Filled red: the confirm of an undo that moves money (E05-S05 UP-1, mockup .btn-danger).
+        danger: { bg: t.color.reject, fg: t.color.inkInverse, border: t.color.reject },
       }[variant];
 
   return (
@@ -124,7 +126,7 @@ export function Button({
         style={{
           fontFamily: t.font.family.sans,
           fontSize: variant === 'primary' || size === 'large' ? t.font.size.bodyLg : t.font.size.bodyMd,
-          fontWeight: variant === 'primary' ? t.font.weight.bold : t.font.weight.semibold,
+          fontWeight: variant === 'primary' || variant === 'danger' ? t.font.weight.bold : t.font.weight.semibold,
           color: tone.fg,
           textAlign: 'center',
         }}

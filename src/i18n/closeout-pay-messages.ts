@@ -79,5 +79,20 @@ export const th = {
   'cop.tickedWith': 'ติ๊กพร้อมกับจ่าย{name} (แก้ได้)',
   'cop.closeSale': 'ปิดการขาย',
   'cop.tickedAt': 'เครื่องนี้ · {time}',
+  // E05-S05 UP-1 · confirm before un-paying a tapper's cash (mockup e05-up1-unpay-confirm U2–U4)
+  'cop.unpay.title': 'ยกเลิกจ่ายให้{name}?',
+  'cop.unpay.paid': 'จ่ายไปแล้ว',
+  'cop.unpay.paidHow': 'เงินสด · เครื่องนี้ {time}',
+  'cop.unpay.repay1': 'ติ๊ก ',
+  'cop.unpay.repay2': 'คืนหนี้จาก{name} {amount}',
+  'cop.unpay.repay3': ' ที่ติ๊กคู่กัน ยกเลิกไปด้วย',
+  'cop.unpay.after1': 'แถวนี้กลับเป็น ',
+  'cop.unpay.after2': 'ยังไม่จ่าย',
+  'cop.unpay.after3': ' แล้วติ๊กจ่ายใหม่ได้',
+  'cop.unpay.reasonLabel': 'เหตุผลที่ยกเลิกจ่าย',
+  'cop.unpay.reasonOther': 'อื่นๆ',
+  'cop.unpay.reasonText': 'พิมพ์เหตุผล',
+  'cop.unpay.confirm': 'ยกเลิกจ่าย',
+  'cop.unpay.close': 'ปิด',
 } as const;
 export const en: Record<string, string> = {};

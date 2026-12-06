@@ -65,6 +65,7 @@ import { SourcesPill } from './summary-cards';
 import { SourcesSheet } from './summary-sources-sheet';
 import { WarnMark } from './summary-parts';
 import { useShareSplit } from './cash-pieces';
+import { UnpaySheet } from './unpay-sheet';
 import { pricePayload } from '../../../core/price';
 import { conflictTappers, PickPriceRow, PriceConflictSheet } from '../price-conflict';
 import { settlePoints } from '../../../core/point-settle';
@@ -114,6 +115,8 @@ function PayBody({ bump }: { bump: () => void }) {
   const [fixFor, setFixFor] = useState<{ workerId: string; mode: 'picked' | 'handed'; methods: readonly DebtPaymentMethod[] } | null>(null);
   /** The owner's transfer carried several workers' repayments: whom did the buyer hand it to? */
   const [chooseFix, setChooseFix] = useState(false);
+  // E05-S05 UP-1: the tapper whose ticked cash asks before it is unticked.
+  const [unpayFor, setUnpayFor] = useState<string | null>(null);
   // E04-S11 PC (C4): the price pick, while two prices stand.
   const [pcOpen, setPcOpen] = useState(false);
   const counts = useSaleCounts();
@@ -241,17 +244,29 @@ function PayBody({ bump }: { bump: () => void }) {
     router.dismissTo(V2_HOME);
   };
 
-  const mark = async (id: string, amount: number, done: boolean) => {
+  const mark = async (id: string, amount: number, done: boolean, unpayReason?: string) => {
     const cur = st(id);
-    await fin.write(paymentTarget(saleId, id), cur.head, paymentMarkPayload(saleId, id, done, amount));
+    await fin.write(paymentTarget(saleId, id), cur.head, paymentMarkPayload(saleId, id, done, amount, undefined, unpayReason));
   };
-  const tick = (row: Exclude<Row, { kind: 'info' }>, done: boolean) =>
+  /** The repayment that unticks with this tapper's cash (A20), or undefined. */
+  const pairedRepay = (wid: string) => {
+    const repay = payees.find((p) => p.kind === 'repay' && p.tp.id === wid && p.picked);
+    return repay && st(repay.id).done && !st(repay.id).conflict ? repay : undefined;
+  };
+  /** Bangkok clock time of a tick, "03:19". */
+  const clock = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(11, 16);
+  /** A tap on a tick card: a tapper's ticked cash asks first (UP-1); everything else ticks at once. */
+  const tap = (row: Exclude<Row, { kind: 'info' }>) => {
+    if (row.kind === 'cash' && st(row.id).done) return setUnpayFor(row.id);
+    void tick(row, !st(row.id).done);
+  };
+  const tick = (row: Exclude<Row, { kind: 'info' }>, done: boolean, unpayReason?: string) =>
     flight.run(async () => {
-      await mark(row.id, row.satang, done);
+      await mark(row.id, row.satang, done, unpayReason);
       // A20: the farm lifts the repayment out while paying the worker — both tick together.
       if (row.kind === 'cash') {
         const repay = payees.find((p) => p.kind === 'repay' && p.tp.id === row.id && p.picked);
-        if (repay && st(repay.id).done !== done && !st(repay.id).conflict) await mark(repay.id, repay.satang, done);
+        if (repay && st(repay.id).done !== done && !st(repay.id).conflict) await mark(repay.id, repay.satang, done, unpayReason);
       }
       bump();
     });
@@ -404,7 +419,7 @@ function PayBody({ bump }: { bump: () => void }) {
     if (ps.done && ps.at) {
       body.push(
         <IconLine key="at" icon={(c) => <ClockIcon color={c} size={12} />}>
-          {msg('cop.tickedAt', { time: new Date(ps.at + 7 * 3_600_000).toISOString().slice(11, 16) })}
+          {msg('cop.tickedAt', { time: clock(ps.at) })}
         </IconLine>,
       );
     }
@@ -428,7 +443,7 @@ function PayBody({ bump }: { bump: () => void }) {
         aria-checked={ps.done}
         disabled={off}
         accessibilityState={{ checked: ps.done, disabled: off }}
-        onPress={() => void tick(row, !ps.done)}
+        onPress={() => tap(row)}
         style={{
           ...cardStyle(t),
           minHeight: t.target.min,
@@ -481,6 +496,23 @@ function PayBody({ bump }: { bump: () => void }) {
         </View>
       }
       overlay={(() => {
+        const unpayRow = unpayFor ? payees.find((p) => p.id === unpayFor) : undefined;
+        if (unpayRow && unpayRow.kind === 'cash' && st(unpayRow.id).done) {
+          const ps = st(unpayRow.id);
+          return (
+            <UnpaySheet
+              name={unpayRow.tp.name}
+              paidSatang={ps.amountAtMarkSatang ?? unpayRow.satang}
+              paidAt={ps.at ? clock(ps.at) : ''}
+              repaySatang={pairedRepay(unpayRow.id)?.satang ?? 0}
+              onConfirm={(reason) => {
+                setUnpayFor(null);
+                void tick(unpayRow, false, reason);
+              }}
+              onClose={() => setUnpayFor(null)}
+            />
+          );
+        }
         if (sources) return <SourcesSheet src={src} plan={plan} saleTotalSatang={s.grossSatang} owes={owes} onClose={() => setSources(false)} />;
         const lessRow = lessFor ? payees.find((p) => p.id === lessFor) : undefined;
         if (lessRow && lessRow.kind !== 'cash') {

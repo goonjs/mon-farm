@@ -23,12 +23,25 @@ export const paymentTarget = (saleId: string, payee: string) => `payment-${saleI
  * an integer 0 ≤ received < amount; received in full is stored as no field,
  * so one value has one form and old ticks read as before.
  */
-export function paymentMarkPayload(saleId: string, payee: string, done: boolean, amountSatang: number, receivedSatang?: number): MarkPayload {
-  if (receivedSatang === undefined || receivedSatang === amountSatang) return { t: 'payment_mark_set', saleId, payee, done, amountSatang };
+export function paymentMarkPayload(saleId: string, payee: string, done: boolean, amountSatang: number, receivedSatang?: number, unpayReason?: string): MarkPayload {
+  const why = unpayReasonField(done, unpayReason);
+  if (receivedSatang === undefined || receivedSatang === amountSatang) return { t: 'payment_mark_set', saleId, payee, done, amountSatang, ...why };
   if (!Number.isSafeInteger(receivedSatang) || receivedSatang < 0 || receivedSatang > amountSatang) {
     throw new Error(`receivedSatang must be an integer from 0 to ${amountSatang}`);
   }
-  return { t: 'payment_mark_set', saleId, payee, done, amountSatang, receivedSatang };
+  return { t: 'payment_mark_set', saleId, payee, done, amountSatang, receivedSatang, ...why };
+}
+
+/** The owner's preset un-pay reasons (2026-12-06, answers/E05-q-unpay-reason); "อื่นๆ" is typed. */
+export const UNPAY_REASONS = ['กดผิด', 'ปรับแก้จำนวน', 'ปรับแก้ราคาต่อ กก.'] as const;
+const UNPAY_REASON_MAX = 200;
+
+/** The reason as the field it is stored in: only with an untick, trimmed, not blank. */
+function unpayReasonField(done: boolean, reason: string | undefined): { unpayReason?: string } {
+  if (reason === undefined) return {};
+  const text = reason.trim();
+  if (done || !text || text.length > UNPAY_REASON_MAX) throw new Error(`unpayReason goes only with an untick, 1 to ${UNPAY_REASON_MAX} characters`);
+  return { unpayReason: text };
 }
 
 /** What a tick says came in: the amount it was ticked at, unless it recorded less. */

@@ -565,6 +565,29 @@ test('start → point → empty scale → count → short → switch and fill �
   await expect(id('tick-red')).toHaveAttribute('aria-checked', 'true');
   await expect(id('pay-tally')).toContainText('ยอดตรงกันแล้ว');
   await shot(page, '19-payment');
+  // ── E05-S05 UP-1: unticking the tapper's cash asks first; ปิด keeps it, ยกเลิกจ่าย unticks ──
+  await id('tick-red').click();
+  await expect(id('unpay-sheet')).toBeVisible();
+  await expect(id('unpay-paid')).toContainText('จ่ายไปแล้ว');
+  await expect(id('unpay-new-why')).toHaveCount(0); // no new amount, no diff (owner 2026-12-06)
+  expect(await textFit(page), 'unpay sheet: nothing cut or sticking out').toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/e05-up1/after-u2-sheet.png');
+  await id('unpay-close').click();
+  await expect(id('unpay-sheet')).toHaveCount(0);
+  await expect(id('tick-red')).toHaveAttribute('aria-checked', 'true');
+  await id('tick-red').click();
+  // Owner 2026-12-06: un-paying keeps a reason; confirm waits for one. อื่นๆ is free text.
+  await expect(id('unpay-confirm')).toBeDisabled();
+  await id('unpay-reason-other').click();
+  await expect(id('unpay-reason-text')).toBeVisible();
+  expect(await textFit(page), 'unpay sheet with the typed reason: nothing cut').toEqual([]);
+  await id('unpay-reason-count').click();
+  await expect(id('unpay-reason-text')).toHaveCount(0);
+  await id('unpay-confirm').click();
+  await expect(id('tick-red')).toHaveAttribute('aria-checked', 'false');
+  await evidence(page, 'docs/ux/screenshots/e05-up1/after-u5-unticked.png');
+  await id('tick-red').click();
+  await expect(id('tick-red')).toHaveAttribute('aria-checked', 'true');
   await id('close-sale').click();
 
   // ── E15-S07 HE-3: closing lands on the home, even after a reload on the pay page ──

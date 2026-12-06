@@ -429,6 +429,11 @@ export type FinancePayload =
       readonly amountSatang: number;
       /** E06-S08 / D-87: received less than amountSatang (0 = none); absent = received in full. */
       readonly receivedSatang?: number;
+      /**
+       * E05-S05 UP-1 (owner 2026-12-06): why a paid tick was taken back — only on `done: false`; absent on ticks
+       * and on unticks written before this field. One of UNPAY_REASONS or typed text (≤ 200 characters).
+       */
+      readonly unpayReason?: string;
       readonly alsoBasedOn?: readonly EventId[];
     }
   | {
