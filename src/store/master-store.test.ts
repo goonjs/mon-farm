@@ -6,10 +6,20 @@ import { NotSignedInError, setSessionGroup, setSessionUser } from './session';
 import { NoGroupError } from '../core/scope';
 import { AssignTooEarlyError, DuplicatePointNameError, InvalidInputError, MasterStore, ShareTooEarlyError } from './master-store';
 import { MemoryStore } from './memory-store';
-import { LogBuilder, setUpSale, withZoneContract } from '../core/fixtures';
+import { LogBuilder, setUpSale } from '../core/fixtures';
+import type { SysPayload } from '../core/types';
 import { FARM_FUNDS, type FinanceEvent, type FinancePayload } from '../core/finance/types';
 import { EventFinanceStore } from './finance-log';
 import { MemoryFinanceStore } from './finance-memory';
+
+
+/** A sale weighed at one point on `day`, recorded on another device. */
+function pointSale(saleId: string, pointId: string, day: string): LogBuilder {
+  return new LogBuilder(saleId, 'dev-other')
+    .sys({ t: 'sale_started', farmName: 'ก', buyer: 'ล้ง', manager: 'สมชาย', workerLead: '', where: 'farm', day })
+    .sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' })
+    .acceptAt(pointId, 1);
+}
 
 describe('MasterStore — people and buyers as events (E03-S01)', () => {
   let events: MemoryStore;
@@ -202,16 +212,27 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
 
   it('shares: set from a date; refuse a start on or before the tapper\'s latest closed sale (E03-S06)', async () => {
     const red = await master.create('แดง', ['tapper']);
-    // A closed sale in which แดง holds a zone, started 18 Sep 2026 (Bangkok).
-    const b = withZoneContract(setUpSale(new LogBuilder('sale-closed', 'dev-other')), 'zA', red.id, 'แดง', 50);
-    b.sys({ t: 'sale_closed' });
-    const ts = Date.UTC(2026, 8, 18, 3);
-    for (const e of b.build()) await events.append({ ...e, ts });
+    const f = await master.addProperty({ name: 'ก', crop: 'rubber' });
+    const p = await master.addPoint(f.id, 'จุด 1');
+    await master.assignTapper(p.id, red.id, null);
+    // A closed sale weighed at แดง's point on 18 Sep 2026.
+    for (const e of pointSale('sale-closed', p.id, '2026-09-18').sys({ t: 'sale_closed' }).build()) await events.append(e);
     expect(await master.lastClosedSaleDay(red.id)).toBe('2026-09-18');
     await expect(master.setShare(red.id, 55, '2026-09-18')).rejects.toBeInstanceOf(ShareTooEarlyError);
     await master.setShare(red.id, 55, '2026-09-19');
     await expect(master.setShare(red.id, 101, '2026-10-01')).rejects.toThrow();
     expect(shareOn(await master.state(), red.id, '2026-09-19')).toMatchObject({ tapperPct: 55, ownerPct: 45 });
+  });
+
+  it('an old pile sale whose zone contract named the tapper no longer holds back a share (E03-S06, owner 2026-12-02)', async () => {
+    // Owner answer E03-q-zone-contract-legacy: "ข · ถอดหมด … (ถ้ามีจะคิดใหม่ตามค่าตั้งต้น)".
+    const red = await master.create('แดง', ['tapper']);
+    const b = setUpSale(new LogBuilder('sale-pile', 'dev-other'));
+    b.sys({ t: 'zone_contract_set', zoneId: 'zA', personId: red.id, workerName: 'แดง', ownerPct: 50 } as unknown as SysPayload);
+    b.sys({ t: 'sale_closed' });
+    for (const e of b.build()) await events.append({ ...e, ts: Date.UTC(2026, 8, 18, 3) });
+    expect(await master.lastClosedSaleDay(red.id)).toBeNull();
+    await master.setShare(red.id, 55, '2026-09-01');
   });
 
   it('a closed point sale holds back the share of the tapper who owned the point that day (E03-S06, owner 2026-12-02)', async () => {
@@ -237,13 +258,14 @@ describe('MasterStore — people and buyers as events (E03-S01)', () => {
 
   it('a cancelled sale does not hold back a share; a completed one does (E04-S11)', async () => {
     const red = await master.create('แดง', ['tapper']);
-    const cancelled = withZoneContract(setUpSale(new LogBuilder('sale-cancelled', 'dev-other')), 'zA', red.id, 'แดง', 50);
-    cancelled.sys({ t: 'sale_closed' }).sys({ t: 'sale_status_set', status: 'cancelled' });
-    for (const e of cancelled.build()) await events.append({ ...e, ts: Date.UTC(2026, 8, 20, 3) });
+    const f = await master.addProperty({ name: 'ก', crop: 'rubber' });
+    const p = await master.addPoint(f.id, 'จุด 1');
+    await master.assignTapper(p.id, red.id, null);
+    const cancelled = pointSale('sale-cancelled', p.id, '2026-09-20').sys({ t: 'sale_closed' }).sys({ t: 'sale_status_set', status: 'cancelled' });
+    for (const e of cancelled.build()) await events.append(e);
     expect(await master.lastClosedSaleDay(red.id)).toBeNull();
-    const done = withZoneContract(setUpSale(new LogBuilder('sale-completed', 'dev-other')), 'zA', red.id, 'แดง', 50);
-    done.sys({ t: 'price_set', satangPerKg: 4_850, indexRef: '' }).sys({ t: 'sale_status_set', status: 'completed' });
-    for (const e of done.build()) await events.append({ ...e, ts: Date.UTC(2026, 8, 21, 3) });
+    const done = pointSale('sale-completed', p.id, '2026-09-21').sys({ t: 'sale_status_set', status: 'completed' });
+    for (const e of done.build()) await events.append(e);
     expect(await master.lastClosedSaleDay(red.id)).toBe('2026-09-21');
   });
 

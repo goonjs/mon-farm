@@ -438,12 +438,12 @@ export function ConfirmSheet({
       <SaveFailed show={!!failed} />
       <View style={{ flexDirection: 'row', gap: t.space.sm }}>
         <View style={{ flex: 1 }}>
-          <Button testID={`${testID}-no`} onPress={onClose}>
+          <Button testID={`${testID}-no`} shape="rect" onPress={onClose}>
             {msg('common.cancel')}
           </Button>
         </View>
         <View style={{ flex: 1 }}>
-          <Button testID={`${testID}-yes`} variant="destructive" icon={(c) => <TrashIcon color={c} size={16} />} onPress={onConfirm}>
+          <Button testID={`${testID}-yes`} variant="destructive" shape="rect" onPress={onConfirm}>
             {confirmLabel}
           </Button>
         </View>

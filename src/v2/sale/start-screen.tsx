@@ -49,7 +49,12 @@ import {
 } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { keepPerKg, prepDayText } from '../prepare/prep-format';
-import { loadHomeSales } from './open-sale';
+import { loadHomeSaleLogs, loadHomeSales, type SaleLog } from './open-sale';
+import type { SaleLine } from '../../core/home';
+import { clearingStarted, salePhase } from '../../core/home-tiles';
+import { projectSale } from '../../core/project';
+import type { FinanceEvent } from '../../core/finance/types';
+import { OpenSalesAsk, type OpenSaleStage } from './open-sales-ask';
 import { EmptyPill, FieldRow, IconLine, SegOptions, useSaleView } from './pieces';
 import { PRICE_MAX_SATANG } from './sale-options';
 import { saleHref } from '../routes';
@@ -57,22 +62,26 @@ import { saleHref } from '../routes';
 type Sheet = 'none' | 'buyer' | 'price' | 'pair' | 'note';
 
 /**
- * One sale at a time: while a sale is still open, เริ่มการขาย opens it (at its
- * counter, or the point picker) instead of starting another. Only with no open
- * sale does the form below mint a new sale id.
+ * E04-V2 OS-2: while any sale is still open, เริ่มการขาย asks first — go on
+ * with one of them (at its counter, or the point picker), or open a new one
+ * (owner 2026-12-02; it used to open the newest by itself). With no open sale
+ * the form below mints a new sale id straight away, as before.
  */
 export function StartSaleGate() {
   const msg = useT();
   const router = useRouter();
+  const [now] = useState(() => Date.now());
   const [fresh, setFresh] = useState<string | null>(null);
+  const [ask, setAsk] = useState<{ sales: readonly SaleLine[]; logs: readonly SaleLog[]; fin: readonly FinanceEvent[] | null } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    loadHomeSales().then(
-      ({ open }) => {
+    // The finance log only colours the chips (กำลังเคลียร์เงิน): not reading it must not block the start.
+    Promise.all([loadHomeSaleLogs(), financeStore.load().catch(() => null)]).then(
+      ([{ sales, logs }, fin]) => {
         if (!live) return;
-        if (open) router.replace(saleHref(open.id, { closed: false, point: open.point }));
+        if (sales.openAll.length) setAsk({ sales: sales.openAll, logs, fin });
         else setFresh(newId('sale-'));
       },
       (err) => {
@@ -84,7 +93,7 @@ export function StartSaleGate() {
     return () => {
       live = false;
     };
-  }, [router, attempt]);
+  }, [attempt]);
   if (failed) {
     return (
       <FarmScreen title={msg('start.title')} fallback={'/v2' as Href} testID="sale-start-failed">
@@ -96,6 +105,25 @@ export function StartSaleGate() {
           {msg('start.retry')}
         </CTA>
       </FarmScreen>
+    );
+  }
+  if (!fresh && ask) {
+    // The chip says where each sale is, as the home's row does (E15-S08 CL-1).
+    const stage = (id: string): OpenSaleStage => {
+      const log = ask.logs.find((l) => l.id === id);
+      if (!log) return 'open';
+      const state = projectSale(log.events, id);
+      if (ask.fin && salePhase(state, clearingStarted(ask.fin, id)) === 'clearing') return 'clearing';
+      return state.piles.some((p) => p.status === 'counting') ? 'weighing' : 'open';
+    };
+    return (
+      <OpenSalesAsk
+        sales={ask.sales}
+        stage={stage}
+        now={now}
+        onPick={(s) => router.replace(saleHref(s.id, { closed: false, point: s.point }))}
+        onNew={() => setFresh(newId('sale-'))}
+      />
     );
   }
   if (!fresh) return <FarmScreen title={msg('start.title')} fallback={'/v2' as Href} testID="sale-start-check" />;
@@ -188,7 +216,8 @@ export function StartSaleScreen() {
     append({ kind: 'sys', payload: { t: 'numbering_set', numbering: mode } });
     // Kept in the log, so a reload before the first point still weighs with it (review #10).
     append({ kind: 'sys', payload: { t: 'pair_set', netG: pair.netG, basketG: pair.basketG } });
-    if (shownPrice !== null) append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: shownPrice, indexRef: '' } });
+    // A new sale: no price before this one (E04-S11 PC-1).
+    if (shownPrice !== null) append({ kind: 'sys', payload: { t: 'price_set', satangPerKg: shownPrice, indexRef: '', base: null } });
     router.replace(`/v2/sale/${saleId}/point` as Href);
   };
 

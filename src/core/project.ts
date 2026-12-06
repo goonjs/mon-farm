@@ -11,6 +11,7 @@
  */
 
 import { compareEvents } from './order';
+import { priceState } from './price';
 import { deletedIds } from './soft-delete';
 import type {
   OpenClosed,
@@ -20,7 +21,6 @@ import type {
   SaleState,
   SysEvent,
   Zone,
-  ZoneContract,
   ZoneId,
 } from './types';
 
@@ -37,6 +37,9 @@ export function emptySale(id: string): SaleState {
     day: null,
     parties: null,
     price: null,
+    priceConflict: null,
+    priceHead: null,
+    priceHeads: [],
     split: null,
     zones: [],
     piles: [],
@@ -62,7 +65,6 @@ interface MutZone {
   name: string;
   status: OpenClosed;
   pileIds: ZoneId[];
-  contract: ZoneContract | null;
 }
 
 /**
@@ -85,7 +87,6 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
   let startedTs: number | null = null;
   let day: string | null = null;
   let parties = base.parties;
-  let price = base.price;
   let saleStatus = base.saleStatus;
   let split = base.split;
   let clockSuspect = false;
@@ -122,7 +123,7 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
         break;
 
       case 'price_set':
-        price = { satangPerKg: payload.satangPerKg, indexRef: payload.indexRef };
+        // Worked out after the fold from every price_set (E04-S11 PC: heads, conflict).
         break;
 
       case 'split_set':
@@ -135,27 +136,8 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
           name: payload.name,
           status: 'open',
           pileIds: [],
-          contract: null,
         });
         break;
-
-      case 'zone_contract_set': {
-        const z = zones.get(payload.zoneId);
-        if (z) {
-          z.contract = {
-            personId: payload.personId,
-            workerName: payload.workerName,
-            ownerPct: payload.ownerPct,
-          };
-        }
-        break;
-      }
-
-      case 'zone_contract_cleared': {
-        const z = zones.get(payload.zoneId);
-        if (z) z.contract = null;
-        break;
-      }
 
       case 'pile_added': {
         piles.set(payload.pileId, {
@@ -259,6 +241,7 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
   const deleted = deletedIds(events);
   const zoneGone = (zid: ZoneId) => deleted.has(zid);
   const pileGone = (p: MutPile) => deleted.has(p.id) || zoneGone(p.zoneId);
+  const prices = priceState(ordered);
 
   return {
     id,
@@ -268,7 +251,10 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
     startedTs,
     day,
     parties,
-    price,
+    price: prices.price,
+    priceConflict: prices.conflict,
+    priceHead: prices.head,
+    priceHeads: prices.heads.map((h) => h.id),
     split,
     zones: [...zones.values()].filter((z) => !zoneGone(z.id)).map(
       (z): Zone => ({
@@ -276,7 +262,6 @@ export function projectSale(events: readonly SaleEvent[], saleId?: string): Sale
         name: z.name,
         status: z.status,
         pileIds: z.pileIds.filter((pid) => !deleted.has(pid)),
-        contract: z.contract,
       }),
     ),
     piles: [...piles.values()].filter((p) => !pileGone(p)).map(

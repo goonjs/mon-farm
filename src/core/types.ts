@@ -224,7 +224,19 @@ export type SysPayload =
        */
       readonly day?: string;
     }
-  | { readonly t: 'price_set'; readonly satangPerKg: number; readonly indexRef: string }
+  | {
+      readonly t: 'price_set';
+      readonly satangPerKg: number;
+      readonly indexRef: string;
+      /**
+       * E04-S11 PC-1: the price_set this device saw as current when it set this
+       * one; null = no price yet. Absent on events recorded before PC (read as
+       * "supersedes every earlier price", the old last-wins rule, PC-4).
+       */
+      readonly base?: EventId | null;
+      /** PC-2: a choice between conflicting prices also names the others it settles. */
+      readonly also?: readonly EventId[];
+    }
   /** The sale's basket-numbering mode, chosen at start; the group setting is the default (D-53). */
   | { readonly t: 'numbering_set'; readonly numbering: NumberingMode }
   /**
@@ -234,46 +246,15 @@ export type SysPayload =
    */
   | { readonly t: 'pair_set'; readonly netG: number; readonly basketG: number }
   /**
-   * FR-8.5: `settle()` refuses to run without a split resolvable for every
-   * zone — either this sale-level default or a `zone_contract_set` override
-   * (below). `ownerPct` is the DEFAULT for any zone with no contract of its
-   * own. The split is always on gross (D-12); the old `basis` field was inert
-   * and is gone (E03-S06) — no stored log carries it (owner: start fresh).
+   * FR-8.5: `settle()` refuses to run a pile sale without this split; every
+   * zone uses it. The split is always on gross (D-12); the old `basis` field
+   * was inert and is gone (E03-S06) — no stored log carries it (owner: start
+   * fresh). The per-zone `zone_contract_set` / `zone_contract_cleared` are gone
+   * too (E03-S06): an old log that holds them is read past, so its pile sale
+   * settles on this default.
    */
   | { readonly t: 'split_set'; readonly ownerPct: number }
   | { readonly t: 'zone_added'; readonly zoneId: ZoneId; readonly name: string }
-  /**
-   * Overrides the sale default for one zone. Workers are per zone (multiple
-   * zones can pay different people different percentages), which `split_set`
-   * alone cannot express.
-   *
-   * `personId` references the people store (src/store/people.ts) — that is
-   * what lets settlement group two zones paying the same worker into one
-   * total. `workerName` is a SNAPSHOT of that person's name at the moment the
-   * contract was agreed, for the same reason `accept` snapshots `netG`:
-   * renaming a person next month must not silently rewrite what a past
-   * settlement says. The reference groups; the snapshot records.
-   */
-  | {
-      readonly t: 'zone_contract_set';
-      readonly zoneId: ZoneId;
-      readonly personId: PersonId;
-      readonly workerName: string;
-      readonly ownerPct: number;
-    }
-  /**
-   * Drops a zone's own contract, putting it back on the sale-level default.
-   *
-   * Needed because the log is append-only: clearing the worker in the UI
-   * cannot un-write the `zone_contract_set` that came before it, so without
-   * this the old contract stayed authoritative for the payout while the
-   * screen showed no worker at all — the zone quietly kept paying someone
-   * the operator believed they had removed.
-   */
-  | {
-      readonly t: 'zone_contract_cleared';
-      readonly zoneId: ZoneId;
-    }
   | {
       readonly t: 'pile_added';
       readonly pileId: PileId;
@@ -550,6 +531,15 @@ export type BasketEvent = AcceptEvent | ShortEvent;
 // ── Projected state ─────────────────────────────────────────────────────────
 // None of this is stored. It is all derived from the log by `projectSale`.
 
+/** One price still standing (E04-S11 PC): who set what, when. */
+export interface PriceHead {
+  readonly id: EventId;
+  readonly satangPerKg: number;
+  readonly indexRef: string;
+  readonly ts: number;
+  readonly actor: Actor;
+}
+
 export type PileStatus = 'not-started' | 'counting' | 'closed';
 export type OpenClosed = 'open' | 'closed';
 
@@ -566,19 +556,11 @@ export interface Pile {
   readonly locked: boolean;
 }
 
-export interface ZoneContract {
-  readonly personId: PersonId;
-  readonly workerName: string;
-  readonly ownerPct: number;
-}
-
 export interface Zone {
   readonly id: ZoneId;
   readonly name: string;
   readonly status: OpenClosed;
   readonly pileIds: readonly PileId[];
-  /** null when the zone has no override — settle() falls back to the sale default. */
-  readonly contract: ZoneContract | null;
 }
 
 export type SaleStatus = 'draft' | 'completed' | 'cancelled';
@@ -604,6 +586,18 @@ export interface SaleState {
     readonly where: 'farm' | 'buyer';
   } | null;
   readonly price: { readonly satangPerKg: number; readonly indexRef: string } | null;
+  /**
+   * E04-S11 PC: the prices set from the same base to different values on two
+   * devices ("ราคาขัดกัน"), or null. While set, `price` is null (PC-3: no guess).
+   */
+  readonly priceConflict: readonly PriceHead[] | null;
+  /** The price_set `price` comes from; null with no price or in conflict. */
+  readonly priceHead: EventId | null;
+  /**
+   * Every price_set still standing, by id in fold order (equal ones too); the next price names
+   * them all (PR 357 B1). Ids only: no wall-clock field, so the projection stays clock-free.
+   */
+  readonly priceHeads: readonly EventId[];
   /** Always on gross (D-12) — see `split_set`. */
   readonly split: { readonly ownerPct: number } | null;
   readonly zones: readonly Zone[];

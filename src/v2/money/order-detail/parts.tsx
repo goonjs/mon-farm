@@ -84,8 +84,8 @@ export function ConfirmSheet({ testID, title, body, confirmLabel, cancelLabel, f
       <View style={{ gap: t.space.md }}>
         <AppText>{body}</AppText>
         {failed ? <AppText testID={`${testID}-failed`} style={{ color: t.color.reject }}>{failed}</AppText> : null}
-        <Button testID={`${testID}-yes`} variant="destructive" size="large" onPress={onConfirm}>{confirmLabel}</Button>
-        <Button testID={`${testID}-no`} onPress={onClose}>{cancelLabel}</Button>
+        <Button testID={`${testID}-yes`} variant="destructive" size="large" shape="rect" onPress={onConfirm}>{confirmLabel}</Button>
+        <Button testID={`${testID}-no`} shape="rect" onPress={onClose}>{cancelLabel}</Button>
       </View>
     </BottomSheet>
   );

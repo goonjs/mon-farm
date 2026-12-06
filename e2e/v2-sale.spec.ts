@@ -48,9 +48,16 @@ test('one open sale: เริ่มการขาย goes back to it; the ⋯ 
   await shot(page, '21-sale-info');
   await id('info-done').click();
 
-  // Home → เริ่มการขาย opens the sale still open, not a second one.
+  // Home → เริ่มการขาย with a sale still open asks first (E04-V2 OS-2, mockup A1); its card goes on with it.
   await page.goto('/v2');
   await id('home-sale-start').click();
+  await expect(id('sale-ask-title')).toHaveText('การขายที่ยังไม่ปิด 1 รายการ');
+  await expect(id('sale-ask-or')).toHaveText('หรือ');
+  await expect(id('sale-ask-new')).toContainText('เปิดการขายใหม่');
+  await expect(id('sale-ask-new')).toHaveCSS('border-top-style', 'dashed'); // AddRow, not a filled button
+  expect(await textFit(page), 'ask page: nothing cut or sticking out').toEqual([]);
+  await evidence(page, 'docs/ux/screenshots/e04-os2/after-a1.png');
+  await page.locator('[data-testid^="sale-ask-sale-"]').first().click();
   await expect(id('pick')).toBeVisible();
   await expect(id('sale-start')).toHaveCount(0);
   await page.goto('/v2/sales');
@@ -1029,5 +1036,67 @@ async function tuTexts(page: Page, prefix: string) {
   expect(short.reduce((a, b) => a + b, 0)).toBe(2);
 
   await evidence(page, `${TU_SHOTS}/check-after.png`, { fullPage: true });
+});
+
+/** E04-S11 PC: the top-up sale's points, priced on two phones from "no price yet" — 52.50 and 53.00. */
+function conflictSale(id: string, closed: boolean) {
+  const b = new LogBuilder(id);
+  b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
+  b.sys({ t: 'zone_added', zoneId: 'fa', name: 'จันทเขลม' });
+  for (const p of ['a1', 'a4']) tuReady(b, p);
+  b.acceptAt('a1', 1).acceptAt('a1', 2).acceptAt('a4', 1);
+  const other = b.fork('dev-B');
+  b.sys({ t: 'price_set', satangPerKg: 5250, indexRef: '', base: null });
+  if (closed) b.sys({ t: 'sale_status_set', status: 'completed' });
+  other.sys({ t: 'price_set', satangPerKg: 5300, indexRef: '', base: null });
+  return [...new Map([...b.build(), ...other.build()].map((e) => [e.id, e])).values()];
+}
+
+test('E04-S11 PC: two prices from two phones → ราคาขัดกัน on check and pay; pick one, offline (C1–C4)', async ({ page, context }) => {
+  await seedMaster(page, TU_FARM);
+  const now = Date.now();
+  await seedEvents(page, [...conflictSale('sale-pc', false), ...conflictSale('sale-pc-done', true)].map((e) => ({ ...e, ts: now })));
+  await context.setOffline(true);
+  const id = (x: string) => page.getByTestId(x).filter({ visible: true });
+  const shots = 'docs/ux/screenshots/e04-s11-pc';
+
+  // C4: a closed sale whose second price came late: no tick, no close.
+  await page.goto('/v2/sale/sale-pc-done/payment');
+  await expect(id('pay-price-conflict')).toContainText('ราคาขัดกัน');
+  await expect(id('pc-blocked')).toBeDisabled();
+  expect(await textFit(page), 'C4: nothing cut').toEqual([]);
+  await evidence(page, `${shots}/after-c4-pay.png`);
+
+  // C1: the check page.
+  await page.goto('/v2/sale/sale-pc/check');
+  await expect(id('check-price-conflict')).toHaveText('ราคาขัดกัน');
+  await expect(id('check-total')).toHaveText('รอเลือกราคา');
+  await expect(id('check-match')).toHaveCount(0);
+  expect(await textFit(page), 'C1: nothing cut').toEqual([]);
+  await evidence(page, `${shots}/after-c1-check.png`);
+
+  // C2 → C2b: nothing picked, then one tap picks.
+  await id('pc-open').click();
+  await expect(id('pc-use')).toHaveText('เลือกราคาก่อน');
+  await page.locator('[data-testid^="pc-price-"]').filter({ hasText: '52.50' }).click();
+  await expect(id('pc-use')).toHaveText('ใช้ ฿52.50 / กก.');
+  expect(await textFit(page), 'C2b: nothing cut').toEqual([]);
+  await evidence(page, `${shots}/after-c2b-sheet.png`);
+  // The tiles sit side by side: at the 320 px floor nothing is cut either.
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await textFit(page), 'C2b at 320: nothing cut').toEqual([]);
+  await evidence(page, `${shots}/after-c2b-sheet-320.png`);
+  await page.setViewportSize({ width: 412, height: 915 });
+
+  // C3: one price, offline; it survives a reload.
+  await id('pc-use').click();
+  await expect(id('check-price-conflict')).toHaveCount(0);
+  await expect(id('check-match')).toBeVisible();
+  await context.setOffline(false);
+  await page.reload();
+  await context.setOffline(true);
+  await expect(id('check-price-conflict')).toHaveCount(0);
+  await expect(id('check-total')).toContainText('7,875.00');
+  await evidence(page, `${shots}/after-c3-check.png`);
 });
 });

@@ -66,6 +66,9 @@ import { SourcesSheet } from './summary-sources-sheet';
 import { WarnMark } from './summary-parts';
 import { useShareSplit } from './cash-pieces';
 import { UnpaySheet } from './unpay-sheet';
+import { pricePayload } from '../../../core/price';
+import { conflictTappers, PickPriceRow, PriceConflictSheet } from '../price-conflict';
+import { settlePoints } from '../../../core/point-settle';
 import { useCloseout } from './use-closeout';
 
 const baht = formatSatang;
@@ -114,6 +117,8 @@ function PayBody({ bump }: { bump: () => void }) {
   const [chooseFix, setChooseFix] = useState(false);
   // E05-S05 UP-1: the tapper whose ticked cash asks before it is unticked.
   const [unpayFor, setUnpayFor] = useState<string | null>(null);
+  // E04-S11 PC (C4): the price pick, while two prices stand.
+  const [pcOpen, setPcOpen] = useState(false);
   const counts = useSaleCounts();
   // From the ledger (M10 / PR-19): `?fix=<workerId>&how=<transfer|cash|picked>` opens the fix sheet once.
   const params = useLocalSearchParams<{ fix?: string; how?: string; at?: string }>();
@@ -127,6 +132,70 @@ function PayBody({ bump }: { bump: () => void }) {
   const roundingMode = money.rounding.choice.asked ? money.rounding.choice.mode : 'none';
   // The truth on this page: the plan from the recorded lines only (no draft; nothing recorded = 0).
   const plan: CloseoutPlan | null = co.recordedPlan ?? null;
+  // E04-S11 PC-3 (mockup C4): while two prices stand there is no money to tick or close on — not even
+  // after close, when the second price arrived late (E05-S05 PM-6). The pick settles it, here too.
+  if (view.ready && master && state.priceConflict) {
+    const heads = state.priceConflict;
+    const { events: saleEvents, day, nameOf } = view;
+    const totalAt = (satangPerKg: number) => settlePoints(saleEvents, { ...state, price: { satangPerKg, indexRef: '' }, priceConflict: null }, master, day).grossSatang;
+    const dim = (id: string, label: string) => (
+      <Pressable
+        key={id}
+        testID={`tick-${id}`}
+        accessibilityRole="checkbox"
+        aria-checked={false}
+        disabled
+        accessibilityState={{ checked: false, disabled: true }}
+        style={{ ...cardStyle(t), minHeight: t.target.min, flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.md, borderWidth: t.border.hair, borderColor: t.color.ruleStrong, opacity: 0.6 }}
+      >
+        <View style={{ width: 28, height: 28, borderRadius: t.radius.sm, borderWidth: t.border.thick, borderColor: t.color.ruleStrong }} />
+        <View style={{ flex: 1, gap: t.space.xxs }}>
+          <AppText style={{ fontWeight: t.font.weight.bold }}>{label}</AppText>
+          <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{msg('pc.wait')}</AppText>
+        </View>
+        <Text testID={`tick-amt-${id}`} style={{ flexShrink: 0, fontFamily: t.font.family.sans, fontSize: t.font.size.headingMd, fontWeight: t.font.weight.black, color: t.color.inkSoft }}>
+          —
+        </Text>
+      </Pressable>
+    );
+    return (
+      <FarmScreen
+        title={title}
+        subtitle={subtitle}
+        fallback={'/v2/sales' as Href}
+        testID="payment"
+        footer={
+          <View testID="pay-footer" style={{ gap: t.space.sm }}>
+            <Button testID="pay-buyer-view" size="large" onPress={() => router.push(`/v2/sale/${saleId}/buyer-view?recorded=1` as Href)}>
+              {msg('cop.showBuyer')}
+            </Button>
+            <Button testID="pc-blocked" size="large" shape="rect" variant="primary" disabled onPress={() => undefined}>
+              {msg('pc.blocked')}
+            </Button>
+          </View>
+        }
+        overlay={
+          pcOpen ? (
+            <PriceConflictSheet
+              heads={heads}
+              totalAt={totalAt}
+              deviceId={fin.deviceId}
+              onChoose={(satang) => {
+                setPcOpen(false);
+                append({ kind: 'sys', payload: pricePayload(state, satang) });
+              }}
+              onClose={() => setPcOpen(false)}
+            />
+          ) : null
+        }
+      >
+        <Banner tone="bad" icon={(c) => <AlertIcon color={c} size={14} />} title={msg('pc.chip')} lines={[msg('pc.payLine')]} testID="pay-price-conflict" />
+        <PickPriceRow n={heads.length} divider={false} onPress={() => setPcOpen(true)} />
+        {conflictTappers(saleEvents, master, day).map((tp) => dim(tp.id, msg('cop.paidCash', { name: nameOf(tp.id) })))}
+        {dim(OWNER_PAYEE, msg('cop.ownerGot'))}
+      </FarmScreen>
+    );
+  }
   const ready = view.ready && master && money.loaded && settlement && fin.events !== null && plan;
   if (!ready || !settlement || fin.events === null || !plan) return <FarmScreen title={title} subtitle={subtitle} fallback={'/v2/sales' as Href} />;
   const events = fin.events;
