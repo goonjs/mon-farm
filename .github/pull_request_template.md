@@ -24,9 +24,8 @@
 
 2. AC text
 
-   ✔️
-   - proof one ([permalink](…))
-   - proof two
+   ✔️ proof one ([permalink](…))<br>
+   ✔️ proof two
 
 ## Evidence
 🕕 **Before**

@@ -17,13 +17,13 @@ if (!process.argv[2]) {
 const s = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const list = (a) => (a && a.length ? a.map((x) => `- ${x}`).join('\n') : '- none');
 const link = (p) => (typeof p === 'string' ? p : p.url ? `[${p.text}](${p.url})` : p.text);
+// A ✔️ on every proof line (owner on #358, 2026-12-06: "Check are in each proof").
 const proof = (ps) => {
   const a = (ps || []).map(link);
-  if (a.length <= 1) return a[0] || 'done';
-  return '\n' + a.map((x) => `   - ${x}`).join('\n');
+  return (a.length ? a : ['done']).map((x) => `✔️ ${x}`).join('<br>\n   ');
 };
 const ac = (s.ac || []).map((a, i) =>
-  `${i + 1}. ${a.text}\n\n   ${a.done ? '✔️' : '❌ **not met**'} ${a.done ? proof(a.proof) : ''}`.trimEnd());
+  `${i + 1}. ${a.text}\n\n   ${a.done ? proof(a.proof) : '❌ **not met**'}`);
 const open = (s.ac || []).filter((a) => !a.done).length;
 const dec = (s.decisions || []).map((d) =>
   `- **${d.what}**${d.why ? `\n  Why: ${d.why}` : ''}${d.options ? `\n  Options weighed: ${d.options}` : ''}`);
