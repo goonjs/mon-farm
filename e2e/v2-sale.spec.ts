@@ -576,6 +576,13 @@ test('start → point → empty scale → count → short → switch and fill �
   await expect(id('unpay-sheet')).toHaveCount(0);
   await expect(id('tick-red')).toHaveAttribute('aria-checked', 'true');
   await id('tick-red').click();
+  // Owner 2026-12-06: un-paying keeps a reason; confirm waits for one. อื่นๆ is free text.
+  await expect(id('unpay-confirm')).toBeDisabled();
+  await id('unpay-reason-other').click();
+  await expect(id('unpay-reason-text')).toBeVisible();
+  expect(await textFit(page), 'unpay sheet with the typed reason: nothing cut').toEqual([]);
+  await id('unpay-reason-count').click();
+  await expect(id('unpay-reason-text')).toHaveCount(0);
   await id('unpay-confirm').click();
   await expect(id('tick-red')).toHaveAttribute('aria-checked', 'false');
   await evidence(page, 'docs/ux/screenshots/e05-up1/after-u5-unticked.png');

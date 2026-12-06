@@ -17,7 +17,9 @@ import { compactMoneyParts } from '../../../core/compact-money';
 import { formatSatang } from '../../../core/finance/money';
 import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
-import { BottomSheet, Button, CoinIcon, CompactMoney, Undo } from '../../../ui';
+import { UNPAY_REASONS } from '../../../core/finance/payments';
+import { BottomSheet, Button, ChoiceTiles, CoinIcon, CompactMoney, TextField, Undo } from '../../../ui';
+import { FieldLabel } from '../../../ui/form';
 
 const shortBaht = (s: number) => {
   const p = compactMoneyParts(s);
@@ -39,6 +41,10 @@ function TapMoney({ satang, testID }: { satang: number; testID: string }) {
   );
 }
 
+type ReasonKey = 'wrong' | 'count' | 'price' | 'other';
+/** The three preset reasons, by test id key; the text is what is stored. */
+const PRESET: Record<Exclude<ReasonKey, 'other'>, string> = { wrong: UNPAY_REASONS[0], count: UNPAY_REASONS[1], price: UNPAY_REASONS[2] };
+
 export function UnpaySheet({
   name,
   paidSatang,
@@ -54,11 +60,19 @@ export function UnpaySheet({
   paidAt: string;
   /** The cash-from-share repayment ticked with this cash (A20) that goes too; 0 = none. */
   repaySatang: number;
-  onConfirm: () => void;
+  /** Called with the reason: one of UNPAY_REASONS, or the typed text of "อื่นๆ" (owner 2026-12-06). */
+  onConfirm: (reason: string) => void;
   onClose: () => void;
 }) {
   const t = useTheme();
   const msg = useT();
+  const [pick, setPick] = useState<ReasonKey | null>(null);
+  const [typed, setTyped] = useState('');
+  const reason = pick === null ? '' : pick === 'other' ? typed.trim() : PRESET[pick];
+  const options = [
+    ...(Object.keys(PRESET) as (keyof typeof PRESET)[]).map((k) => ({ value: k as ReasonKey, label: PRESET[k] })),
+    { value: 'other' as ReasonKey, label: msg('cop.unpay.reasonOther') },
+  ];
   const text = { fontFamily: t.font.family.sans, color: t.color.ink };
   const line = (testID: string, label: string, sub: string, subID: string | undefined, satang: number, amtID: string) => (
     <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: 40, paddingVertical: t.space.xs }}>
@@ -88,7 +102,7 @@ export function UnpaySheet({
       testID="unpay-sheet"
       footer={
         <View style={{ gap: t.space.sm }}>
-          <Button testID="unpay-confirm" variant="danger" size="large" shape="rect" icon={(c) => <Undo color={c} size={16} />} onPress={onConfirm}>
+          <Button testID="unpay-confirm" variant="danger" size="large" shape="rect" disabled={!reason} icon={(c) => <Undo color={c} size={16} />} onPress={() => reason && onConfirm(reason)}>
             {msg('cop.unpay.confirm')}
           </Button>
           <Button testID="unpay-close" size="large" shape="rect" onPress={onClose}>
@@ -120,6 +134,11 @@ export function UnpaySheet({
               </>,
             )
           : null}
+        <View style={{ gap: t.space.sm }}>
+          <FieldLabel>{msg('cop.unpay.reasonLabel')}</FieldLabel>
+          <ChoiceTiles testID="unpay-reason" columns={2} value={pick} onChange={setPick} options={options} />
+          {pick === 'other' ? <TextField testID="unpay-reason-text" label={msg('cop.unpay.reasonText')} required value={typed} onChangeText={setTyped} /> : null}
+        </View>
         {note(
           'unpay-after',
           <Text style={{ ...text, color: t.color.inkSoft, fontSize: t.font.size.bodyLg }}>→</Text>,

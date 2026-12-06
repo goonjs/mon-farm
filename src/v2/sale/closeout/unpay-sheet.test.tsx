@@ -23,13 +23,42 @@ describe('UnpaySheet (UP-1)', () => {
     expect(screen.queryByText(/ยอดใหม่|เท่าเดิม|หลังแก้การขาย|น้อยลง|มากขึ้น/)).toBeNull();
   });
 
-  it('the two buttons call back', () => {
+  it('the two buttons call back; confirm passes the reason picked', () => {
     const onConfirm = jest.fn();
     const onClose = jest.fn();
     wrap(<UnpaySheet {...base} onConfirm={onConfirm} onClose={onClose} />);
+    act(() => fireEvent.press(screen.getByTestId('unpay-reason-count')));
     act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
     act(() => fireEvent.press(screen.getByTestId('unpay-close')));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith('ปรับแก้จำนวน');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers กดผิด / ปรับแก้จำนวน / ปรับแก้ราคาต่อ กก. / อื่นๆ, and confirm waits for a reason', () => {
+    const onConfirm = jest.fn();
+    wrap(<UnpaySheet {...base} onConfirm={onConfirm} />);
+    for (const [id, text] of [['wrong', 'กดผิด'], ['count', 'ปรับแก้จำนวน'], ['price', 'ปรับแก้ราคาต่อ กก.'], ['other', 'อื่นๆ']]) {
+      expect(screen.getByTestId(`unpay-reason-${id}`)).toHaveTextContent(text);
+    }
+    expect(screen.queryByTestId('unpay-reason-text')).toBeNull();
+    act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
+    expect(onConfirm).not.toHaveBeenCalled();
+    act(() => fireEvent.press(screen.getByTestId('unpay-reason-price')));
+    act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
+    expect(onConfirm).toHaveBeenCalledWith('ปรับแก้ราคาต่อ กก.');
+  });
+
+  it('อื่นๆ is free text: confirm waits for the typed reason, which is passed trimmed', () => {
+    const onConfirm = jest.fn();
+    wrap(<UnpaySheet {...base} onConfirm={onConfirm} />);
+    act(() => fireEvent.press(screen.getByTestId('unpay-reason-other')));
+    act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
+    expect(onConfirm).not.toHaveBeenCalled();
+    act(() => fireEvent.changeText(screen.getByTestId('unpay-reason-text'), '   '));
+    act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
+    expect(onConfirm).not.toHaveBeenCalled();
+    act(() => fireEvent.changeText(screen.getByTestId('unpay-reason-text'), '  จ่ายผิดคน '));
+    act(() => fireEvent.press(screen.getByTestId('unpay-confirm')));
+    expect(onConfirm).toHaveBeenCalledWith('จ่ายผิดคน');
   });
 });

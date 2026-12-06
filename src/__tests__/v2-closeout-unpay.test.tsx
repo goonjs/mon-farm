@@ -64,6 +64,8 @@ const press = async (id: string) => {
   await flush();
 };
 const FARM = { id: FARM_FUNDS, name: 'เงินสวน' };
+/** Pick a reason on the open un-pay sheet (owner 2026-12-06: un-paying keeps a reason). */
+const reason = (key: 'wrong' | 'count' | 'price' = 'wrong') => press(`unpay-reason-${key}`);
 let farm: MockFarm;
 
 /**
@@ -153,13 +155,29 @@ describe('UP-1 · confirm before un-paying a tapper (U1, U2)', () => {
     await inSale(S, <CloseoutPayScreen />);
     const before = await marks(S, farm.red);
     await press(`tick-${farm.red}`);
+    await reason();
     await press('unpay-confirm');
     expect(screen.queryByTestId('unpay-sheet')).toBeNull();
     expect(checked(`tick-${farm.red}`)).toBe(false);
     const after = await marks(S, farm.red);
     expect(after.length).toBe(before.length + 1);
     expect(after.slice(0, before.length).map((e) => e.id)).toEqual(before.map((e) => e.id));
-    expect(after[after.length - 1].payload).toMatchObject({ done: false });
+    expect(after[after.length - 1].payload).toMatchObject({ done: false, unpayReason: 'กดผิด' });
+  });
+
+  it('without a reason, confirm writes nothing and the sheet stays; the reason picked is stored on the event', async () => {
+    await inSale(S, <CloseoutPayScreen />);
+    if (!checked(`tick-${farm.red}`)) await press(`tick-${farm.red}`); // an earlier test may have left it unticked
+    await press(`tick-${farm.red}`);
+    const before = (await marks(S, farm.red)).length;
+    await press('unpay-confirm');
+    expect(screen.queryByTestId('unpay-sheet')).not.toBeNull();
+    expect((await marks(S, farm.red)).length).toBe(before);
+    await reason('count');
+    await press('unpay-confirm');
+    const after = await marks(S, farm.red);
+    expect(after.length).toBe(before + 1);
+    expect(after[after.length - 1].payload).toMatchObject({ done: false, unpayReason: 'ปรับแก้จำนวน' });
   });
 
   it('the owner row still unticks at once, with no sheet (UP-1 covers the tapper cash row only)', async () => {
@@ -189,6 +207,7 @@ describe('UP-1 · a tick whose amount differs from the row today (old data) show
     expect(screen.queryByTestId('unpay-new')).toBeNull();
     expect(screen.queryByTestId('unpay-new-why')).toBeNull();
     expect(within(last('unpay-sheet')).queryByText(/หนี้/)).toBeNull();
+    await reason();
     await press('unpay-confirm');
     expect(checked(`tick-${farm.red}`)).toBe(false);
     // Tick again at the new amount.
@@ -214,9 +233,14 @@ describe('UP-1 · the repayment ticked with the cash (U4, A20)', () => {
     expect(checked(repay)).toBe(true);
     await press(pay);
     expect(last('unpay-repay')).toHaveTextContent(/^ติ๊ก คืนหนี้จากแดง .*3,250 ที่ติ๊กคู่กัน ยกเลิกไปด้วย$/);
+    await reason();
     await press('unpay-confirm');
     expect(checked(pay)).toBe(false);
     expect(checked(repay)).toBe(false);
+    // The paired repayment unticks with the same reason.
+    const lastOf = async (payee: string) => (await marks(S, payee)).pop()!.payload;
+    expect(await lastOf(farm.red)).toMatchObject({ done: false, unpayReason: 'กดผิด' });
+    expect(await lastOf(`debt-cash-${farm.red}`)).toMatchObject({ done: false, unpayReason: 'กดผิด' });
   });
 
   it('a repayment unticked on its own is not named in the sheet', async () => {

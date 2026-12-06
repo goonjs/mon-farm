@@ -762,6 +762,7 @@ describe('a closed sale is read-only (review #2), but its ticks stay open (owner
     expect(screen.queryByTestId('close-sale')).toBeNull();
     await press(`tick-${farm.red}`);
     // E05-S05 UP-1: unticking a tapper's cash asks first.
+    await press('unpay-reason-wrong');
     await press('unpay-confirm');
     expect(last(`tick-${farm.red}`).props.accessibilityState).toMatchObject({ checked: false });
     await press(`tick-${farm.red}`);

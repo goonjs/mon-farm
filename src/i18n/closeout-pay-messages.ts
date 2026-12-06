@@ -89,6 +89,9 @@ export const th = {
   'cop.unpay.after1': 'แถวนี้กลับเป็น ',
   'cop.unpay.after2': 'ยังไม่จ่าย',
   'cop.unpay.after3': ' แล้วติ๊กจ่ายใหม่ได้',
+  'cop.unpay.reasonLabel': 'เหตุผลที่ยกเลิกจ่าย',
+  'cop.unpay.reasonOther': 'อื่นๆ',
+  'cop.unpay.reasonText': 'พิมพ์เหตุผล',
   'cop.unpay.confirm': 'ยกเลิกจ่าย',
   'cop.unpay.close': 'ปิด',
 } as const;

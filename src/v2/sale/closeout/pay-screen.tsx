@@ -244,9 +244,9 @@ function PayBody({ bump }: { bump: () => void }) {
     router.dismissTo(V2_HOME);
   };
 
-  const mark = async (id: string, amount: number, done: boolean) => {
+  const mark = async (id: string, amount: number, done: boolean, unpayReason?: string) => {
     const cur = st(id);
-    await fin.write(paymentTarget(saleId, id), cur.head, paymentMarkPayload(saleId, id, done, amount));
+    await fin.write(paymentTarget(saleId, id), cur.head, paymentMarkPayload(saleId, id, done, amount, undefined, unpayReason));
   };
   /** The repayment that unticks with this tapper's cash (A20), or undefined. */
   const pairedRepay = (wid: string) => {
@@ -260,13 +260,13 @@ function PayBody({ bump }: { bump: () => void }) {
     if (row.kind === 'cash' && st(row.id).done) return setUnpayFor(row.id);
     void tick(row, !st(row.id).done);
   };
-  const tick = (row: Exclude<Row, { kind: 'info' }>, done: boolean) =>
+  const tick = (row: Exclude<Row, { kind: 'info' }>, done: boolean, unpayReason?: string) =>
     flight.run(async () => {
-      await mark(row.id, row.satang, done);
+      await mark(row.id, row.satang, done, unpayReason);
       // A20: the farm lifts the repayment out while paying the worker — both tick together.
       if (row.kind === 'cash') {
         const repay = payees.find((p) => p.kind === 'repay' && p.tp.id === row.id && p.picked);
-        if (repay && st(repay.id).done !== done && !st(repay.id).conflict) await mark(repay.id, repay.satang, done);
+        if (repay && st(repay.id).done !== done && !st(repay.id).conflict) await mark(repay.id, repay.satang, done, unpayReason);
       }
       bump();
     });
@@ -505,9 +505,9 @@ function PayBody({ bump }: { bump: () => void }) {
               paidSatang={ps.amountAtMarkSatang ?? unpayRow.satang}
               paidAt={ps.at ? clock(ps.at) : ''}
               repaySatang={pairedRepay(unpayRow.id)?.satang ?? 0}
-              onConfirm={() => {
+              onConfirm={(reason) => {
                 setUnpayFor(null);
-                void tick(unpayRow, false);
+                void tick(unpayRow, false, reason);
               }}
               onClose={() => setUnpayFor(null)}
             />
