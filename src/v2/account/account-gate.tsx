@@ -33,13 +33,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { googleSignIn as defaultGoogle, type GoogleSignIn } from '../../auth/google';
-import { decideEntry, membershipsOf, newGroup, type Membership } from '../../core/group';
+import { decideEntry, groupWithMostSales, membershipsOf, newGroup, type Membership } from '../../core/group';
 import type { GroupId, UserId } from '../../core/types';
 import type { User } from '../../core/user';
 import { useT } from '../../i18n';
 import { uuidv7 } from '../../lib/id';
 import { accountStore, type AccountStore } from '../../store/account';
 import { markJoinedOnDevice } from '../../store/help-ask';
+import { readOpenGroup, writeOpenGroup } from '../../store/open-group-preference';
 import { setSessionGroup, setSessionUser } from '../../store/session';
 import { connectMemberships, connectRemote, type SyncRemote } from '../../sync/client';
 import type { RemoteMemberships } from '../../sync/remote';
@@ -72,7 +73,13 @@ export const LOOKUP_TIMEOUT_MS = 10_000;
 function groupToOpen(memberships: readonly Membership[], userId: UserId): GroupId | null {
   const entry = decideEntry(memberships, userId);
   if (entry.kind === 'enter') return entry.groupId;
-  if (entry.kind === 'pick') return membershipsOf(memberships, userId)[0].groupId;
+  if (entry.kind === 'pick') {
+    // The group chosen by sales when the server listed them (kept on this device, owner 2026-12-06); until the
+    // picker of E02-S04 a device with none chosen opens the first.
+    const mine = membershipsOf(memberships, userId);
+    const chosen = readOpenGroup(userId);
+    return mine.find((m) => m.groupId === chosen)?.groupId ?? mine[0].groupId;
+  }
   return null;
 }
 
@@ -163,6 +170,16 @@ export function AccountGate({
     const memberships = groups.map((g): Membership => ({ groupId: g.groupId, userId: user.userId, name: g.name, role: g.role }));
     // An answer that came too late, or for a check since retried, is dropped, not kept behind the screen's back.
     if (memberships.length > 0 && alive()) await accounts.saveMemberships(memberships);
+    // Several groups: open the one with the most sales (newest on a tie) and keep that choice on this device, so
+    // the next start opens the same one (owner 2026-12-06). With sales unknown the first opens, as before.
+    if (memberships.length > 1 && alive() && groups.every((g) => g.sales !== undefined)) {
+      const best = groupWithMostSales(groups.map((g) => ({ groupId: g.groupId, sales: g.sales ?? 0 })));
+      if (best) {
+        writeOpenGroup(user.userId, best);
+        // Best first, so it opens even where this device cannot keep the choice.
+        return [...memberships.filter((m) => m.groupId === best), ...memberships.filter((m) => m.groupId !== best)];
+      }
+    }
     return memberships;
   };
 

@@ -72,6 +72,11 @@ export interface RemoteGroupRef {
   readonly name: string;
   /** From the user's own member document; an unknown value reads as `member` (least privilege). */
   readonly role: Role;
+  /**
+   * How many sales were started in the group. Filled only when the user has several groups, to choose one
+   * (owner 2026-12-06: open the one with the most sales); absent with one group.
+   */
+  readonly sales?: number;
 }
 
 /**

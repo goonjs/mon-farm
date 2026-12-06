@@ -12,6 +12,7 @@ import {
   collection,
   collectionGroup,
   doc,
+  getCountFromServer,
   getDocFromServer,
   getDocsFromServer,
   limit as limitTo,
@@ -58,6 +59,13 @@ export function sdkLayer(db: Firestore): FirestoreLayer {
       // collection-group index is in firestore.indexes.json.
       const snap = await getDocsFromServer(query(collectionGroup(db, 'members'), where('uid', '==', userId)));
       return snap.docs.flatMap((d) => (d.ref.parent.parent ? [{ groupId: d.ref.parent.parent.id, role: d.data().role }] : []));
+    },
+
+    async countSales(groupId) {
+      // A server-side count of the `sale_started` events (a sys event's own payload sits under `payload.payload`
+      // in the envelope): one aggregate read, no event downloaded. Members may list their group's events.
+      const snap = await getCountFromServer(query(collection(db, 'groups', groupId, 'events'), where('payload.payload.t', '==', 'sale_started')));
+      return snap.data().count;
     },
 
     async eventsSince(groupId, sinceMs, after, limit) {
