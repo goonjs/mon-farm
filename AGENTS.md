@@ -374,8 +374,9 @@ question blocks the commit, and the commit is what a push is waiting on.
   2-hour heartbeat, *lead's reading*).** Version 1 missed its date and the owner moved to a
   smaller plan, so (wording marked *lead's reading* is not in the quote; the
   owner can correct it):
-  (a) **Budget.** At most 2 stories per 5-hour usage window, or 20% of that
-  window's tokens. *Lead's reading:* whichever comes first; stop and wait for
+  (a) **Budget.** At most **1 story** per 5-hour usage window (owner,
+  2026-12-06: "Change to 1 story per 5-hour."; it was 2 stories or 20% of
+  the window's tokens). *Lead's reading:* whichever comes first; stop and wait for
   the next window rather than start a third.
   (b) **Start of every 5-hour window:** the lead first refreshes the
   dashboard's **รอคุณ** tab (collection `owner_items`, plus `board/owner_meta`
