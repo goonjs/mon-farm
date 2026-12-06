@@ -9,7 +9,7 @@ import type { FinanceEvent } from '../src/core/finance/types';
 import type { BuiltinRole, MasterPayload } from '../src/core/types';
 import { evidence, seedEvents, seedFinance, seedMaster, splashEvidence, watchSplash } from './fixtures';
 import { smallTargets, textFit } from './text-fit';
-import { BASE_URL, preloadAccount, signedIn } from './session';
+import { BASE_URL, E2E_USER, preloadAccount, signedIn } from './session';
 
 /**
  * The splash and the v2 home as drawn (e03-v2-splash-home): flow-v1 screens
@@ -695,5 +695,49 @@ test.describe('E01-S07 REL-3 preview strip', () => {
     await expect(page.getByTestId('v2-home')).toBeVisible();
     await expect(banner(page)).toHaveCount(0);
     await evidence(page, `${REL_SHOTS}/after-prod-home-390.png`);
+  });
+});
+
+// E02-S04 PSL-1/PSL-2 (mockup e02-spec P1, G1): two groups → the app asks which, every time; the ☰ menu names the
+// group in use and goes back to the picker. Pictures go to docs/ only with UPDATE_SCREENSHOTS=1 (390×844).
+test.describe('two groups on the device', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    account: {
+      user: E2E_USER,
+      memberships: [
+        { groupId: 'g-1-old', userId: E2E_USER.userId, name: 'สวนครอบครัว', role: 'owner' },
+        { groupId: 'g-2-new', userId: E2E_USER.userId, name: 'สวนบ้านน้อง', role: 'owner' },
+      ],
+    },
+  });
+  const PICK = 'docs/ux/screenshots/e02-s04';
+
+  test('the picker asks, a tap opens the group, ☰ names it and switches back (offline)', async ({ page, context }) => {
+    await page.goto('/v2');
+    await context.setOffline(true);
+    await expect(page.getByTestId('group-pick')).toBeVisible();
+    await expect(page.getByTestId('v2-home')).toHaveCount(0);
+    // Newest first when none was used yet (no server asked on this device).
+    const rows = await page.locator('[data-testid^="group-pick-g-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    expect(rows).toEqual(['group-pick-g-2-new', 'group-pick-g-1-old']);
+    expect(await textFit(page), 'picker: nothing cut or sticking out').toEqual([]);
+    await evidence(page, `${PICK}/after-p1-picker.png`);
+
+    await page.getByTestId('group-pick-g-1-old').click();
+    await expect(page.getByTestId('v2-home')).toBeVisible();
+    await page.getByTestId('open-menu').click();
+    await expect(page.getByTestId('nav-group')).toContainText('สวนครอบครัว');
+    await expect(page.getByTestId('nav-group-switch')).toContainText('มี 2 กลุ่ม');
+    expect(await textFit(page), 'menu: nothing cut or sticking out').toEqual([]);
+    await evidence(page, `${PICK}/after-g1-menu.png`);
+
+    await page.getByTestId('nav-group-switch').click();
+    await expect(page.getByTestId('group-pick')).toBeVisible();
+    // The group used last is on top and says so.
+    await expect(page.locator('[data-testid^="group-pick-g-"]').first()).toContainText('ใช้ล่าสุด');
+    await expect(page.locator('[data-testid^="group-pick-g-"]').first()).toContainText('สวนครอบครัว');
+    await page.getByTestId('group-pick-g-2-new').click();
+    await expect(page.getByTestId('v2-home')).toBeVisible();
   });
 });

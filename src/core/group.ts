@@ -116,3 +116,13 @@ export function groupWithMostSales(groups: readonly { readonly groupId: GroupId;
   }
   return best ? best.groupId : null;
 }
+
+/**
+ * The order of the group picker (E02-S04 M6): the group used last on top, then the others newest first
+ * (group ids are time-ordered). A `lastUsed` this device no longer keeps counts as none.
+ */
+export function orderForPicker(memberships: readonly Membership[], lastUsed: GroupId | null): Membership[] {
+  const newestFirst = [...memberships].sort((a, b) => (a.groupId < b.groupId ? 1 : a.groupId > b.groupId ? -1 : 0));
+  const first = newestFirst.find((m) => m.groupId === lastUsed);
+  return first ? [first, ...newestFirst.filter((m) => m !== first)] : newestFirst;
+}

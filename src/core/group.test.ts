@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGroupWrites, decideEntry, EmptyGroupNameError, groupWithMostSales, newGroup, type Membership } from './group';
+import { createGroupWrites, decideEntry, EmptyGroupNameError, groupWithMostSales, newGroup, orderForPicker, type Membership } from './group';
 
 const somchai = { userId: 'uid-1', displayName: 'สมชาย' };
 const m = (groupId: string, userId = 'uid-1'): Membership => ({ groupId, userId, name: `กลุ่ม ${groupId}`, role: 'owner' });
@@ -74,5 +74,17 @@ describe('groupWithMostSales', () => {
   it('one group is that group; none is null', () => {
     expect(groupWithMostSales([{ groupId: 'g-1', sales: 0 }])).toBe('g-1');
     expect(groupWithMostSales([])).toBeNull();
+  });
+});
+
+/** E02-S04 M6: the picker lists the group used last on top, then the others newest first. */
+describe('orderForPicker', () => {
+  const ms = [m('g-1'), m('g-3'), m('g-2')];
+  it('last used first, the rest newest first', () => {
+    expect(orderForPicker(ms, 'g-2').map((x) => x.groupId)).toEqual(['g-2', 'g-3', 'g-1']);
+  });
+  it('none used yet (or a group no longer kept): newest first', () => {
+    expect(orderForPicker(ms, null).map((x) => x.groupId)).toEqual(['g-3', 'g-2', 'g-1']);
+    expect(orderForPicker(ms, 'g-9').map((x) => x.groupId)).toEqual(['g-3', 'g-2', 'g-1']);
   });
 });

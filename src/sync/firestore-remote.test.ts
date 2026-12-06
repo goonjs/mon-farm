@@ -469,14 +469,16 @@ describe('FirestoreMemberships', () => {
     expect(layer.countCalls).toEqual([]);
   });
 
-  it('a count that cannot be read fails the lookup: a wrong pick would hide the farm', async () => {
+  it('a count that cannot be read leaves that group without one; the lookup still lists every group', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const layer = new FakeLayer();
     seed(layer, 'g-1', 'หนึ่ง', 'user-somchai');
     seed(layer, 'g-2', 'สอง', 'user-somchai');
     layer.countSales = async () => {
       throw Object.assign(new Error('boom'), { code: 'unavailable' });
     };
-    await expect(new FirestoreMemberships(layer, 'user-somchai').myGroups()).rejects.toMatchObject({ name: 'RemoteError' });
+    const groups = await new FirestoreMemberships(layer, 'user-somchai').myGroups();
+    expect(groups.map((g) => [g.groupId, g.sales])).toEqual([['g-1', undefined], ['g-2', undefined]]);
   });
 
   it('carries the role from the member document, and reads a missing or unknown one as member', async () => {

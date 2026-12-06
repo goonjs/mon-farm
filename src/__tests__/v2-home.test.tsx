@@ -10,6 +10,7 @@ import { peopleStore as mockPeople } from '../store/people';
 import { store as mockStore } from '../store/store';
 import { wrap } from '../test/render';
 import { FarmMateArt } from '../ui';
+import { GroupSessionContext } from '../v2/account/group-session';
 import { V2Home } from '../v2/home-screen';
 import { FARM_SECTIONS, sectionHref } from '../v2/routes';
 
@@ -430,5 +431,46 @@ describe('V2Home — a sale left open after weighing (E16-S05 HM-6)', () => {
     wrap(<V2Home />);
     await flush();
     expect(screen.getByTestId('home-open-sale-why')).toHaveTextContent('ยังไม่ได้กดปิดการขาย · จ่ายเงินให้ครบแล้วกดปิด');
+  });
+});
+
+// E02-S04 PSL-2 (mockup e02-spec G1): the ☰ menu starts with the group card — the group in use (it guards against
+// recording in the wrong one) and, with two or more groups, a "สลับกลุ่ม" row that goes back to the picker.
+describe('V2Home — ☰ menu group card (PSL-2)', () => {
+  const openMenu = async (ui: ReactElement) => {
+    wrap(ui);
+    await flush();
+    fireEvent.press(screen.getByTestId('open-menu'));
+    return screen.getByTestId('drawer');
+  };
+
+  it('outside a group session (nothing known) there is no group card', async () => {
+    const drawer = await openMenu(<V2Home />);
+    expect(within(drawer).queryByTestId('nav-group')).toBeNull();
+    expect(within(drawer).queryByTestId('nav-group-switch')).toBeNull();
+  });
+
+  it('one group: the card names it, and there is no switch row', async () => {
+    const drawer = await openMenu(
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 1, switchGroup: jest.fn() }}>
+        <V2Home />
+      </GroupSessionContext.Provider>,
+    );
+    expect(within(drawer).getByTestId('nav-group')).toHaveTextContent('สวนครอบครัว');
+    expect(within(drawer).queryByTestId('nav-group-switch')).toBeNull();
+  });
+
+  it('two groups: a "สลับกลุ่ม · มี 2 กลุ่ม" row; tapping it closes the menu and asks to switch', async () => {
+    const switchGroup = jest.fn();
+    const drawer = await openMenu(
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 2, switchGroup }}>
+        <V2Home />
+      </GroupSessionContext.Provider>,
+    );
+    const row = within(drawer).getByTestId('nav-group-switch');
+    expect(row).toHaveTextContent(/สลับกลุ่ม/);
+    expect(row).toHaveTextContent(/มี 2 กลุ่ม/);
+    fireEvent.press(row);
+    expect(switchGroup).toHaveBeenCalledTimes(1);
   });
 });
