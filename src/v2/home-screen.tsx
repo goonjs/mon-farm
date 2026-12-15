@@ -51,6 +51,7 @@ import {
   Check,
   Chip,
   ChevronRight,
+  AppText,
   ClockIcon,
   CoinIcon,
   CompactMoney,
@@ -390,6 +391,7 @@ const MOD_ART = 26;
 /** The ☰ menu (v1.1.0 screen 1), then the built lists the mockup reaches elsewhere. */
 function HomeMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const msg = useT();
+  const t = useTheme();
   const item = (slug: string, tone: TileTone, icon: IconRender, facts?: [FactIcon, string][]) => (
     <MenuItem
       key={slug}
@@ -424,6 +426,11 @@ function HomeMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                 group.switchGroup();
               }}
             />
+          ) : null}
+          {group.email ? (
+            <AppText testID="nav-group-email" variant="bodySm" style={{ color: t.color.inkSoft, paddingHorizontal: t.space.md, paddingBottom: t.space.xs }}>
+              {msg('acct.email', { email: group.email })}
+            </AppText>
           ) : null}
         </MenuSection>
       ) : null}

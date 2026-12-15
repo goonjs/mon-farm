@@ -29,6 +29,7 @@ function Probe() {
       <Text testID="app-inside">inside</Text>
       <Text testID="probe-name">{g.groupName ?? ''}</Text>
       <Text testID="probe-count">{String(g.groupCount)}</Text>
+      <Text testID="probe-email">{g.email ?? ''}</Text>
       <Pressable testID="probe-switch" onPress={g.switchGroup}>
         <Text>switch</Text>
       </Pressable>
@@ -62,9 +63,9 @@ const press = async (testID: string) => {
   await flush();
 };
 
-async function render(accounts: MemoryAccountStore, lookup: Lookup, connect: jest.Mock = jest.fn(async () => null)) {
+async function render(accounts: MemoryAccountStore, lookup: Lookup, connect: jest.Mock = jest.fn(async () => null), signedInEmail: () => Promise<string | null> = async () => null) {
   wrap(
-    <AccountGate accounts={accounts} google={{ signIn: async () => somchai }} lookup={lookup} connect={connect}>
+    <AccountGate accounts={accounts} google={{ signIn: async () => somchai }} lookup={lookup} connect={connect} signedInEmail={signedInEmail}>
       {home}
     </AccountGate>,
   );
@@ -388,5 +389,43 @@ describe('ดูวิธีใช้ไหม (E01-S29 TU-8)', () => {
     await render(await signedInAccounts(), groupsOf());
     expect(screen.getByTestId('group-start')).toBeTruthy();
     expect(stored.has('mon-farm:help-ask')).toBe(false);
+  });
+});
+
+// E02-q-show-email (owner 2026-12-06): "ก · (แนะนำ) ในเมนู ☰ ใต้การ์ดกลุ่ม 1 บรรทัด: "ล็อกอินเป็น name@gmail.com" · และบนหน้าเลือกกลุ่มใต้หัว"
+describe('the signed-in email (E02-q-show-email)', () => {
+  const withEmail = userFromSignIn('uid-1', 'สมชาย', { provider: 'google', subject: 'g-1' }, 'somchai@gmail.com');
+
+  it('a user stored with an email shows it to the screens inside the group', async () => {
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(withEmail);
+    await render(accounts, groupsOf(farm));
+    expect(screen.getByTestId('probe-email')).toHaveTextContent('somchai@gmail.com');
+  });
+
+  it('a user stored before emails were kept gets it filled in from the sign-in session, and kept for next time', async () => {
+    const accounts = await signedInAccounts();
+    expect(await accounts.user()).not.toHaveProperty('email');
+    await render(accounts, groupsOf(farm), jest.fn(async () => null), async () => 'somchai@gmail.com');
+    expect(screen.getByTestId('probe-email')).toHaveTextContent('somchai@gmail.com');
+    expect((await accounts.user())?.email).toBe('somchai@gmail.com');
+  });
+
+  it('no email known anywhere: nothing is shown, and the app opens just the same', async () => {
+    await render(await signedInAccounts(), groupsOf(farm));
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(screen.getByTestId('probe-email')).toHaveTextContent('');
+  });
+
+  it('the picker shows it under its title', async () => {
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(withEmail);
+    await render(accounts, groupsOf({ ...farm, sales: 1 }, { ...second, sales: 0 }));
+    expect(screen.getByTestId('group-pick-email')).toHaveTextContent('ล็อกอินเป็น somchai@gmail.com');
+  });
+
+  it('the picker has no such line when there is no email', async () => {
+    await render(await signedInAccounts(), groupsOf({ ...farm, sales: 1 }, { ...second, sales: 0 }));
+    expect(screen.queryByTestId('group-pick-email')).toBeNull();
   });
 });

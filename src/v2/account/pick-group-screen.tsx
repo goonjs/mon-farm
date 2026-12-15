@@ -17,12 +17,15 @@ export function PickGroupScreen({
   groups,
   lastUsed,
   waiting,
+  email,
   onPick,
 }: {
   /** Already in picker order. */
   groups: readonly Membership[];
   lastUsed: GroupId | null;
   waiting: ReadonlyMap<GroupId, number>;
+  /** The address signed in with (owner 2026-12-06): one line under the title; none when not known. */
+  email: string | null;
   onPick: (groupId: GroupId) => void;
 }) {
   const t = useTheme();
@@ -31,6 +34,11 @@ export function PickGroupScreen({
     <View testID="group-pick" style={{ flex: 1, backgroundColor: t.color.surface }}>
       <ScreenHeader title={msg('acct.pick.title')} />
       <ScrollView contentContainerStyle={{ padding: t.layout.screenPaddingX, gap: t.space.md }}>
+        {email ? (
+          <AppText testID="group-pick-email" variant="bodySm" style={{ color: t.color.inkSoft }}>
+            {msg('acct.email', { email })}
+          </AppText>
+        ) : null}
         <AppText variant="body" style={{ color: t.color.inkSoft }}>
           {msg('acct.pick.hint')}
         </AppText>

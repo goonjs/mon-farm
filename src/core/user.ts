@@ -24,10 +24,16 @@ export interface User {
   readonly userId: UserId;
   readonly displayName: string | null;
   readonly identities: readonly Identity[];
+  /**
+   * The address the person signed in with, shown in the ☰ menu and on the group picker (owner 2026-12-06,
+   * E02-q-show-email). Absent for a user stored before it was kept, and when the sign-in gave none.
+   */
+  readonly email?: string;
 }
 
-export function userFromSignIn(userId: UserId, displayName: string | null, identity: Identity): User {
-  return { userId, displayName, identities: [identity] };
+export function userFromSignIn(userId: UserId, displayName: string | null, identity: Identity, email?: string | null): User {
+  const address = email?.trim();
+  return address ? { userId, displayName, identities: [identity], email: address } : { userId, displayName, identities: [identity] };
 }
 
 const same = (a: Identity, b: Identity) => a.provider === b.provider && a.subject === b.subject;

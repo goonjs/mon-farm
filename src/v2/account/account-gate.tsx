@@ -32,6 +32,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { currentEmail } from '../../auth/current-email';
 import { googleSignIn as defaultGoogle, type GoogleSignIn } from '../../auth/google';
 import { decideEntry, groupWithMostSales, membershipsOf, newGroup, orderForPicker, type Membership } from '../../core/group';
 import type { GroupId, UserId } from '../../core/types';
@@ -92,6 +93,7 @@ export function AccountGate({
   google = defaultGoogle,
   connect = connectRemote,
   lookup = connectMemberships,
+  signedInEmail = currentEmail,
 }: {
   children: ReactNode;
   /**
@@ -106,10 +108,14 @@ export function AccountGate({
   connect?: (userId: UserId, groupId: GroupId) => Promise<SyncRemote | null>;
   /** The server's list of this user's groups; resolves null when this build has no backend to ask. */
   lookup?: (userId: UserId) => Promise<RemoteMemberships | null>;
+  /** The email of the device's Firebase session, to fill in a user stored before emails were kept; null when none. */
+  signedInEmail?: () => Promise<string | null>;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   /** Which server check is current: an older one (retried, or the gate unmounted) must not change the screen. */
   const latestCheck = useRef(0);
+  /** An email found later for a user stored without one (E02-q-show-email); the stored user is mended too. */
+  const [lateEmail, setLateEmail] = useState<string | null>(null);
   /** The group the last server answer counted the most sales in (listed first in the picker); null when unknown. */
   const top = useRef<GroupId | null>(null);
   useEffect(
@@ -226,6 +232,29 @@ export function AccountGate({
         if (alive()) setPhase({ kind: 'unreadable', busy: false });
       });
 
+  // E02-q-show-email: a user stored before emails were kept gets theirs from the Firebase session, once, off the
+  // critical path (nothing waits on it), and the stored user is mended so the next start has it.
+  const signedUser = phase.kind === 'in-group' || phase.kind === 'picking' ? phase.user : null;
+  const needsEmail = signedUser !== null && !signedUser.email;
+  const emailUser = signedUser?.userId ?? null;
+  useEffect(() => {
+    if (!needsEmail || !signedUser) return;
+    let live = true;
+    void signedInEmail()
+      .then(async (found) => {
+        if (!found || !live) return;
+        setLateEmail(found);
+        await accounts.saveUser({ ...signedUser, email: found });
+      })
+      .catch((err) => console.warn('The signed-in email could not be filled in.', err));
+    return () => {
+      live = false;
+    };
+    // Once per signed-in user without an email; `signedUser` is a new object each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsEmail, emailUser, accounts]);
+  const emailOf = (user: User) => user.email ?? lateEmail;
+
   useEffect(() => {
     let live = true;
     void readStored(() => live);
@@ -282,10 +311,10 @@ export function AccountGate({
   }
   if (phase.kind === 'picking') {
     const { user, firstOnDevice } = phase;
-    return withBanner(<PickGroupScreen groups={phase.groups} lastUsed={readOpenGroup(user.userId)} waiting={phase.waiting} onPick={(groupId) => pickGroup(user, groupId, firstOnDevice)} />);
+    return withBanner(<PickGroupScreen groups={phase.groups} lastUsed={readOpenGroup(user.userId)} waiting={phase.waiting} email={emailOf(user)} onPick={(groupId) => pickGroup(user, groupId, firstOnDevice)} />);
   }
   return withBanner(
-    <GroupSessionBridge user={phase.user} groupId={phase.groupId} accounts={accounts} onSwitch={() => void switchGroup(phase.user)}>
+    <GroupSessionBridge user={phase.user} email={emailOf(phase.user)} groupId={phase.groupId} accounts={accounts} onSwitch={() => void switchGroup(phase.user)}>
       <SyncRunner userId={phase.user.userId} groupId={phase.groupId} accounts={accounts} connect={connect} />
       {children}
     </GroupSessionBridge>
@@ -293,7 +322,7 @@ export function AccountGate({
 }
 
 /** Gives the screens inside the open group its name, how many groups there are, and the way back to the picker. */
-function GroupSessionBridge({ user, groupId, accounts, onSwitch, children }: { user: User; groupId: GroupId; accounts: AccountStore; onSwitch: () => void; children: ReactNode }) {
+function GroupSessionBridge({ user, email, groupId, accounts, onSwitch, children }: { user: User; email: string | null; groupId: GroupId; accounts: AccountStore; onSwitch: () => void; children: ReactNode }) {
   const [mine, setMine] = useState<readonly Membership[]>([]);
   useEffect(() => {
     let live = true;
@@ -302,7 +331,7 @@ function GroupSessionBridge({ user, groupId, accounts, onSwitch, children }: { u
       live = false;
     };
   }, [accounts, user.userId, groupId]);
-  const value: GroupSession = { groupName: mine.find((m) => m.groupId === groupId)?.name ?? null, groupCount: Math.max(1, mine.length), switchGroup: onSwitch };
+  const value: GroupSession = { groupName: mine.find((m) => m.groupId === groupId)?.name ?? null, groupCount: Math.max(1, mine.length), email, switchGroup: onSwitch };
   return <GroupSessionContext.Provider value={value}>{children}</GroupSessionContext.Provider>;
 }
 

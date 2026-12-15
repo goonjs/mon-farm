@@ -20,7 +20,7 @@ export const googleSignIn: GoogleSignIn = {
     try {
       const { user } = await signInWithPopup(firebaseAuth(), new GoogleAuthProvider());
       const google = user.providerData.find((p) => p.providerId === GoogleAuthProvider.PROVIDER_ID);
-      return userFromSignIn(user.uid, user.displayName, { provider: 'google', subject: google?.uid ?? user.uid });
+      return userFromSignIn(user.uid, user.displayName, { provider: 'google', subject: google?.uid ?? user.uid }, user.email ?? google?.email);
     } catch (err) {
       const code = (err as { code?: unknown })?.code;
       if (typeof code !== 'string') console.error('Sign-in failed.', err);
