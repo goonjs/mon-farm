@@ -108,6 +108,14 @@ describe('INV-1 createInvite', () => {
   test('the group id must be a string', async () => {
     assert.equal(await reason(createInvite(deps(clock(), rolls(1)))({ uid: OWNER, groupId: 7 })), 'invalid-argument');
   });
+
+  test('the group id must look like an id: a path piece or an odd value is refused before any read', async () => {
+    for (const bad of ['a/b', '../x', 'g 1', 'g.1', '', 'x'.repeat(129), 'groups/group-1/members/' + OWNER]) {
+      assert.equal(await reason(createInvite(deps(clock(), rolls(1)))({ uid: OWNER, groupId: bad })), 'invalid-argument', JSON.stringify(bad));
+    }
+    // Ids the app makes (uuid-style) pass.
+    await createInvite(deps(clock(), rolls(2)))({ uid: OWNER, groupId: GID });
+  });
 });
 
 describe('INV-3 acceptInvite, the happy path', () => {
@@ -190,13 +198,65 @@ describe('INV-4 refusals', () => {
     const now = clock();
     const { code } = await createInvite(deps(now, rolls(33)))({ uid: OWNER, groupId: GID });
     for (let i = 0; i < 10; i++) await reason(acceptInvite(deps(now))({ uid: OWNER, code }));
-    assert.equal((await db.doc('inviteAttempts/' + OWNER).get()).exists, false);
+    const a = await db.doc('inviteAttempts/' + OWNER).get();
+    assert.ok(!a.exists || a.data().failures === 0, 'nothing stays counted');
   });
 
   test('a ceiling for the whole system per hour, so many accounts cannot guess in turn', async () => {
     const now = clock();
     for (let i = 0; i < 100; i++) await reason(acceptInvite(deps(now))({ uid: `bot-${i}`, code: '77' + String(1000 + i) }));
     assert.equal(await reason(acceptInvite(deps(now))({ uid: 'bot-new', code: '000001' })), 'too-many-attempts');
+  });
+});
+
+// B1 of the review of PR #363: the try is reserved inside a transaction BEFORE the code is looked at, so parallel
+// calls cannot all read "under the limit". A right code gives the try back.
+describe('INV-4 the limit holds under parallel calls', () => {
+  const tries = (n, f) => Promise.allSettled(Array.from({ length: n }, (_, i) => f(i)));
+  const codes = (results) => results.map((r) => (r.status === 'rejected' ? r.reason.code : 'ok'));
+  const count = (list, code) => list.filter((c) => c === code).length;
+
+  test('20 wrong guesses at once from one person: exactly 5 are looked at, 15 are refused', async () => {
+    const now = clock();
+    const out = codes(await tries(20, (i) => acceptInvite(deps(now))({ uid: 'burst', code: String(500000 + i) })));
+    assert.equal(count(out, 'not-found'), MAX_FAILURES_PER_HOUR);
+    assert.equal(count(out, 'too-many-attempts'), 20 - MAX_FAILURES_PER_HOUR);
+    assert.equal((await db.doc('inviteAttempts/burst').get()).data().failures, MAX_FAILURES_PER_HOUR);
+  });
+
+  test('a right code among the parallel guesses: never more than 5 wrong guesses are looked at (the good code gives its try back)', async () => {
+    const now = clock();
+    const { code } = await createInvite(deps(now, rolls(777)))({ uid: OWNER, groupId: GID });
+    const out = codes(await tries(20, (i) => acceptInvite(deps(now))({ uid: 'burst2', code: i === 7 ? code : String(600000 + i) })));
+    assert.ok(count(out, 'not-found') <= MAX_FAILURES_PER_HOUR, 'at most 5 wrong guesses');
+    assert.ok(count(out, 'ok') <= 1);
+    assert.equal(count(out, 'ok') + count(out, 'not-found') + count(out, 'too-many-attempts'), 20);
+    assert.ok(count(out, 'too-many-attempts') >= 20 - MAX_FAILURES_PER_HOUR - 1, 'the rest are refused');
+  });
+
+  test('the system ceiling holds under parallel calls from many people', async () => {
+    const now = clock();
+    const limits = { perUser: 5, all: 10 };
+    const out = codes(await tries(30, (i) => acceptInvite({ ...deps(now), limits })({ uid: `bot-${i}`, code: String(700000 + i) })));
+    assert.equal(count(out, 'not-found'), 10);
+    assert.equal(count(out, 'too-many-attempts'), 20);
+  });
+
+  test('a good code gives its try back: after 4 wrong ones and a join, the count is still 4', async () => {
+    const now = clock();
+    const { code } = await createInvite(deps(now, rolls(888)))({ uid: OWNER, groupId: GID });
+    for (let i = 0; i < 4; i++) await reason(acceptInvite(deps(now))({ uid: 'almost', code: '12345' + i }));
+    await acceptInvite(deps(now))({ uid: 'almost', code });
+    assert.equal((await db.doc('inviteAttempts/almost').get()).data().failures, 4);
+    assert.equal((await db.doc('inviteAttempts/__all').get()).data().failures, 4);
+  });
+
+  test('already-member gives its try back too', async () => {
+    const now = clock();
+    const { code } = await createInvite(deps(now, rolls(889)))({ uid: OWNER, groupId: GID });
+    await reason(acceptInvite(deps(now))({ uid: OWNER, code }));
+    const a = await db.doc(`inviteAttempts/${OWNER}`).get();
+    assert.ok(!a.exists || a.data().failures === 0);
   });
 });
 

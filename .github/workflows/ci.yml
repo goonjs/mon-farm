@@ -156,6 +156,12 @@ jobs:
         if: github.event_name == 'push' || needs.changes.outputs.rules == 'true'
         run: npm run test:rules
 
+      # E02-S03 invites: the Cloud Functions have their own lockfile. Installed with --ignore-scripts (the tests need
+      # none), tested on the same emulator.
+      - name: Functions tests (invites)
+        if: github.event_name == 'push' || needs.changes.outputs.rules == 'true'
+        run: npm --prefix functions ci --ignore-scripts && npm --prefix functions test
+
       # Doubles as the build gate: a bundling failure exits non-zero here rather
       # than turning into a blank screenshot in the e2e job.
       - name: Build web

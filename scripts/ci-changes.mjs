@@ -24,7 +24,8 @@ export const needsVerify = (files) => files.length === 0 || !files.every(isDoc);
 
 // Files whose change can alter the outcome of the Firestore rules tests: the
 // rules, indexes and tests themselves, the emulator config, and anything that
-// moves firebase-tools or the runner recipe. Exact paths, no substring match.
+// moves firebase-tools or the runner recipe, and the Cloud Functions (E02-S03), which are tested on the same
+// emulator. Exact paths, no substring match.
 const RULES_FILES = new Set([
   'firestore.rules',
   'firestore.indexes.json',
@@ -36,7 +37,7 @@ const RULES_FILES = new Set([
 ]);
 
 export const needsRulesTests = (files) =>
-  files.length === 0 || files.some((f) => RULES_FILES.has(f) || f.startsWith('firestore/'));
+  files.length === 0 || files.some((f) => RULES_FILES.has(f) || f.startsWith('firestore/') || f.startsWith('functions/'));
 
 // --no-renames: a rename otherwise lists only its new path, so moving code
 // into docs/ would look docs-only. quotePath=false: Thai doc names stay plain.

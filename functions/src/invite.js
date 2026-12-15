@@ -25,6 +25,10 @@ const MAX_FAILURES_ALL_PER_HOUR = 100;
 const WINDOW_MS = 60 * 60 * 1000;
 const ALL = '__all';
 const CODE_TRIES = 20;
+/** A group id as the app makes it (uuid-style): no slash, so it can only ever name one document. */
+const GROUP_ID = /^[A-Za-z0-9_-]{1,128}$/;
+/** Many calls at once fight for the same two counter documents; give each transaction room to retry. */
+const TX = { maxAttempts: 40 };
 
 /** `code` is the reason a client turns into Thai: not-found · expired · used · already-member · too-many-attempts · permission-denied · invalid-argument. */
 class InviteError extends Error {
@@ -45,7 +49,7 @@ const isCode = (v) => typeof v === 'string' && /^\d{6}$/.test(v);
 /** `createInvite({ uid, groupId })` → `{ code, expiresAt }`; only a member of the group may. */
 function createInvite({ db, now = Date.now, randomInt = crypto.randomInt }) {
   return async ({ uid, groupId }) => {
-    if (typeof groupId !== 'string' || !groupId) throw new InviteError('invalid-argument');
+    if (typeof groupId !== 'string' || !GROUP_ID.test(groupId)) throw new InviteError('invalid-argument');
     const member = await db.doc(`groups/${groupId}/members/${uid}`).get();
     if (!member.exists) throw new InviteError('permission-denied');
     for (let i = 0; i < CODE_TRIES; i++) {
@@ -66,39 +70,55 @@ function createInvite({ db, now = Date.now, randomInt = crypto.randomInt }) {
   };
 }
 
-/** Failures counted in the current hour for `id`; a window older than an hour counts as none. */
-async function failuresOf(db, id, at) {
-  const snap = await db.doc(`inviteAttempts/${id}`).get();
-  const d = snap.exists ? snap.data() : null;
-  return d && at - d.windowStart < WINDOW_MS ? d : null;
+/**
+ * Reserves one try for `uid` and for the whole system, in ONE transaction, before the code is looked at (review B1 of
+ * PR #363). Parallel calls queue on the two counter documents, so at most the limit are ever let through, however
+ * many arrive at once. Refuses with too-many-attempts when either count is full. Returns the windows it counted in,
+ * so a try can be given back.
+ */
+async function reserve(db, uid, at, limits) {
+  const ids = [[uid, limits.perUser], [ALL, limits.all]];
+  return db.runTransaction(async (tx) => {
+    const snaps = await Promise.all(ids.map(([id]) => tx.get(db.doc(`inviteAttempts/${id}`))));
+    const windows = {};
+    ids.forEach(([id, limit], i) => {
+      const d = snaps[i].exists ? snaps[i].data() : null;
+      const open = d && at - d.windowStart < WINDOW_MS;
+      if (open && d.failures >= limit) throw new InviteError('too-many-attempts');
+      windows[id] = open ? { failures: d.failures + 1, windowStart: d.windowStart } : { failures: 1, windowStart: at };
+    });
+    for (const [id] of ids) tx.set(db.doc(`inviteAttempts/${id}`), windows[id]);
+    return Object.fromEntries(ids.map(([id]) => [id, windows[id].windowStart]));
+  }, TX);
 }
 
-async function addFailure(db, id, at) {
+/** Gives a reserved try back (a good code, or being a member already): only if the same window is still open. */
+async function release(db, reserved) {
   await db.runTransaction(async (tx) => {
-    const ref = db.doc(`inviteAttempts/${id}`);
-    const snap = await tx.get(ref);
-    const d = snap.exists ? snap.data() : null;
-    const open = d && at - d.windowStart < WINDOW_MS;
-    tx.set(ref, open ? { failures: d.failures + 1, windowStart: d.windowStart } : { failures: 1, windowStart: at });
-  });
+    const refs = Object.keys(reserved).map((id) => db.doc(`inviteAttempts/${id}`));
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    snaps.forEach((snap, i) => {
+      const d = snap.exists ? snap.data() : null;
+      if (d && d.windowStart === reserved[Object.keys(reserved)[i]] && d.failures > 0) tx.set(refs[i], { failures: d.failures - 1, windowStart: d.windowStart });
+    });
+  }, TX);
 }
 
 /**
- * `acceptInvite({ uid, code, displayName? })` → `{ groupId }`. A wrong, expired or used code counts as a failed try;
- * being a member already does not. Joining writes the member (always `owner`, ACC-4), `memberCount + 1` and the code's
- * `usedBy` in one transaction.
+ * `acceptInvite({ uid, code, displayName? })` → `{ groupId }`. Every call reserves a try first; a good code (or being a
+ * member already) gives it back, so what stays counted is wrong, expired and used codes. Joining writes the member
+ * (always `owner`, ACC-4), `memberCount + 1` and the code's `usedBy` in one transaction.
+ * `limits` is for tests only.
  */
-function acceptInvite({ db, now = Date.now }) {
+function acceptInvite({ db, now = Date.now, limits = { perUser: MAX_FAILURES_PER_HOUR, all: MAX_FAILURES_ALL_PER_HOUR } }) {
   return async ({ uid, code, displayName }) => {
     const at = now();
-    const mine = await failuresOf(db, uid, at);
-    const all = await failuresOf(db, ALL, at);
-    if ((mine && mine.failures >= MAX_FAILURES_PER_HOUR) || (all && all.failures >= MAX_FAILURES_ALL_PER_HOUR)) throw new InviteError('too-many-attempts');
-
+    const reserved = await reserve(db, uid, at, limits);
+    let keep = true;
     try {
       if (!isCode(code)) throw new InviteError('not-found');
       const name = typeof displayName === 'string' && displayName.trim() ? displayName.trim().slice(0, 80) : null;
-      return await db.runTransaction(async (tx) => {
+      const out = await db.runTransaction(async (tx) => {
         const inviteRef = db.doc(`invites/${code}`);
         const invite = await tx.get(inviteRef);
         if (!invite.exists) throw new InviteError('not-found');
@@ -114,14 +134,15 @@ function acceptInvite({ db, now = Date.now }) {
         tx.update(groupRef, { memberCount: FieldValue.increment(1) });
         tx.update(inviteRef, { usedBy: uid, usedAt: at });
         return { groupId };
-      });
+      }, TX);
+      keep = false;
+      return out;
     } catch (err) {
-      // The transaction rolled back, so the try is counted on its own.
-      if (err instanceof InviteError && err.code !== 'already-member') {
-        await addFailure(db, uid, at);
-        await addFailure(db, ALL, at);
-      }
+      // Not the person's fault (already a member, or a failure of ours): the try is given back.
+      if (!(err instanceof InviteError) || err.code === 'already-member') keep = false;
       throw err;
+    } finally {
+      if (!keep) await release(db, reserved).catch((e) => console.error('could not give a try back', e));
     }
   };
 }
