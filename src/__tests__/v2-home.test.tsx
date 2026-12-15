@@ -452,7 +452,7 @@ describe('V2Home — ☰ menu group card (PSL-2)', () => {
 
   it('one group: the card names it, and there is no switch row', async () => {
     const drawer = await openMenu(
-      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 1, switchGroup: jest.fn() }}>
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 1, email: null, switchGroup: jest.fn() }}>
         <V2Home />
       </GroupSessionContext.Provider>,
     );
@@ -463,7 +463,7 @@ describe('V2Home — ☰ menu group card (PSL-2)', () => {
   it('two groups: a "สลับกลุ่ม · มี 2 กลุ่ม" row; tapping it closes the menu and asks to switch', async () => {
     const switchGroup = jest.fn();
     const drawer = await openMenu(
-      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 2, switchGroup }}>
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 2, email: null, switchGroup }}>
         <V2Home />
       </GroupSessionContext.Provider>,
     );
@@ -472,5 +472,24 @@ describe('V2Home — ☰ menu group card (PSL-2)', () => {
     expect(row).toHaveTextContent(/มี 2 กลุ่ม/);
     fireEvent.press(row);
     expect(switchGroup).toHaveBeenCalledTimes(1);
+  });
+
+  // E02-q-show-email (owner 2026-12-06): one line under the group card, "ล็อกอินเป็น name@gmail.com".
+  it('shows the signed-in email as one line under the group card; none when it is unknown', async () => {
+    const drawer = await openMenu(
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 2, email: 'somchai@gmail.com', switchGroup: jest.fn() }}>
+        <V2Home />
+      </GroupSessionContext.Provider>,
+    );
+    expect(within(drawer).getByTestId('nav-group-email')).toHaveTextContent('ล็อกอินเป็น somchai@gmail.com');
+  });
+
+  it('no email: no such line', async () => {
+    const drawer = await openMenu(
+      <GroupSessionContext.Provider value={{ groupName: 'สวนครอบครัว', groupCount: 1, email: null, switchGroup: jest.fn() }}>
+        <V2Home />
+      </GroupSessionContext.Provider>,
+    );
+    expect(within(drawer).queryByTestId('nav-group-email')).toBeNull();
   });
 });

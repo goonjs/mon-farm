@@ -701,10 +701,12 @@ test.describe('E01-S07 REL-3 preview strip', () => {
 // E02-S04 PSL-1/PSL-2 (mockup e02-spec P1, G1): two groups → the app asks which, every time; the ☰ menu names the
 // group in use and goes back to the picker. Pictures go to docs/ only with UPDATE_SCREENSHOTS=1 (390×844).
 test.describe('two groups on the device', () => {
+  // E02-q-show-email: the signed-in address is shown in the menu and on the picker.
+  const signedInUser = { ...E2E_USER, email: 'somchai@gmail.com' };
   test.use({
     viewport: { width: 390, height: 844 },
     account: {
-      user: E2E_USER,
+      user: signedInUser,
       memberships: [
         { groupId: 'g-1-old', userId: E2E_USER.userId, name: 'สวนครอบครัว', role: 'owner' },
         { groupId: 'g-2-new', userId: E2E_USER.userId, name: 'สวนบ้านน้อง', role: 'owner' },
@@ -721,6 +723,7 @@ test.describe('two groups on the device', () => {
     // Newest first when none was used yet (no server asked on this device).
     const rows = await page.locator('[data-testid^="group-pick-g-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
     expect(rows).toEqual(['group-pick-g-2-new', 'group-pick-g-1-old']);
+    await expect(page.getByTestId('group-pick-email')).toHaveText('ล็อกอินเป็น somchai@gmail.com');
     expect(await textFit(page), 'picker: nothing cut or sticking out').toEqual([]);
     await evidence(page, `${PICK}/after-p1-picker.png`);
 
@@ -729,6 +732,7 @@ test.describe('two groups on the device', () => {
     await page.getByTestId('open-menu').click();
     await expect(page.getByTestId('nav-group')).toContainText('สวนครอบครัว');
     await expect(page.getByTestId('nav-group-switch')).toContainText('มี 2 กลุ่ม');
+    await expect(page.getByTestId('nav-group-email')).toHaveText('ล็อกอินเป็น somchai@gmail.com');
     expect(await textFit(page), 'menu: nothing cut or sticking out').toEqual([]);
     await evidence(page, `${PICK}/after-g1-menu.png`);
 
