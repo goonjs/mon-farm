@@ -1,6 +1,7 @@
 import { expect, test } from './test';
 
 import { evidence, watchSplash } from './fixtures';
+import { textFit } from './text-fit';
 import { BASE_URL, readStore, signedIn, signedInNoGroup, signedOut } from './session';
 import type { CreateGroupOp, Membership } from '../src/core/group';
 import type { SaleEvent } from '../src/core/types';
@@ -65,12 +66,12 @@ test.describe('signed in before', () => {
 test.describe('signed in, no farm group', () => {
   test.use({ account: signedInNoGroup });
 
-  test('only create (and a disabled join); create offline, then reopen offline straight into the group', async ({ page, context }) => {
+  test('create (and a join with a code); create offline, then reopen offline straight into the group', async ({ page, context }) => {
     const splash = await watchSplash(page);
     await page.goto('/');
     await expect(page.getByTestId('group-start')).toBeVisible();
     await expect(page.getByText('ต้องมีกลุ่มฟาร์มก่อนจึงจะบันทึกข้อมูลได้', { exact: false })).toBeVisible();
-    await expect(page.getByTestId('group-join')).toBeDisabled();
+    await expect(page.getByTestId('group-join')).toBeEnabled();
     await expect(page.getByTestId('v2-home')).toHaveCount(0);
     await evidence(page, `${SHOTS}/03-group-start.png`);
 
@@ -103,6 +104,22 @@ test.describe('signed in, no farm group', () => {
     await expect(page.getByTestId('v2-home').filter({ visible: true })).toBeVisible();
     await expect(page.getByTestId('group-start')).toHaveCount(0);
     await expect(page.getByTestId('signin')).toHaveCount(0);
+  });
+
+  test('join with a code: the code screen shows the account, and a send with no network says so', async ({ page, context }) => {
+    await page.goto('/');
+    await page.getByTestId('group-join').click();
+    await expect(page.getByTestId('join')).toBeVisible();
+    await evidence(page, `${SHOTS}/05-join-code.png`);
+    for (const k of '123456') await page.getByTestId(`join-pad-key-${k}`).click();
+    await context.setOffline(true);
+    await page.getByTestId('join-go').click();
+    await expect(page.getByTestId('join-problem')).toContainText('ต้องต่อเน็ต');
+    await expect(page.getByTestId('v2-home')).toHaveCount(0);
+    expect(await textFit(page)).toEqual([]);
+    await evidence(page, `${SHOTS}/06-join-offline.png`);
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await textFit(page)).toEqual([]);
   });
 
   test('what is recorded in the group carries its id and the signed-in writer', async ({ page }) => {

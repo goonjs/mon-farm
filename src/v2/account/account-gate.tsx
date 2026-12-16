@@ -30,9 +30,11 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { currentEmail } from '../../auth/current-email';
+import { acceptInviteCall } from '../../sync/invite-call';
+import { inviteFailureOf, type InviteFailure } from '../../sync/invite-failure';
 import { googleSignIn as defaultGoogle, type GoogleSignIn } from '../../auth/google';
 import { decideEntry, groupWithMostSales, membershipsOf, newGroup, orderForPicker, type Membership } from '../../core/group';
 import type { GroupId, UserId } from '../../core/types';
@@ -50,10 +52,12 @@ import { connectMemberships, connectRemote, type SyncRemote } from '../../sync/c
 import type { RemoteMemberships } from '../../sync/remote';
 import { useSync } from '../../sync/use-sync';
 import { useTheme } from '../../theme';
+import { AppText } from '../../ui';
 import { BrandMark } from '../brand-mark';
 import { AccountUnreadableScreen } from './account-unreadable-screen';
 import { GroupCheckScreen } from './group-check-screen';
 import { GroupStartScreen } from './group-start-screen';
+import { JoinScreen } from './join-screen';
 import { SignInScreen } from './sign-in-screen';
 
 type Phase =
@@ -64,6 +68,8 @@ type Phase =
   /** Asking the server which groups this user has (E02-S05); `failed` once it could not be asked. */
   | { kind: 'checking'; user: User; failed: boolean }
   | { kind: 'no-group'; user: User }
+  /** Typing an invite code to join a group (E02-S03). */
+  | { kind: 'joining'; user: User }
   | { kind: 'in-group'; user: User; groupId: GroupId }
   /** Two or more groups (E02-S04 PSL-1): the picker asks which; `top` is the group listed first. */
   | { kind: 'picking'; user: User; groups: readonly Membership[]; top: GroupId | null; waiting: ReadonlyMap<GroupId, number>; firstOnDevice: boolean };
@@ -94,6 +100,7 @@ export function AccountGate({
   connect = connectRemote,
   lookup = connectMemberships,
   signedInEmail = currentEmail,
+  joinWithCode = acceptInviteCall,
 }: {
   children: ReactNode;
   /**
@@ -110,12 +117,16 @@ export function AccountGate({
   lookup?: (userId: UserId) => Promise<RemoteMemberships | null>;
   /** The email of the device's Firebase session, to fill in a user stored before emails were kept; null when none. */
   signedInEmail?: () => Promise<string | null>;
+  /** Calls the `acceptInvite` function with the code (E02-S03); rejects with the SDK's error. */
+  joinWithCode?: (code: string) => Promise<{ groupId: string }>;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   /** Which server check is current: an older one (retried, or the gate unmounted) must not change the screen. */
   const latestCheck = useRef(0);
   /** An email found later for a user stored without one (E02-q-show-email); the stored user is mended too. */
   const [lateEmail, setLateEmail] = useState<string | null>(null);
+  /** "เข้ากลุ่ม … ด้วย …": shown for a few seconds after a join (owner 2026-12-16). */
+  const [joinedNote, setJoinedNote] = useState<{ group: string; email: string | null } | null>(null);
   /** The group the last server answer counted the most sales in (listed first in the picker); null when unknown. */
   const top = useRef<GroupId | null>(null);
   useEffect(
@@ -158,7 +169,32 @@ export function AccountGate({
   };
 
   /** PSL-2 / M7: back to the picker. Leaving the group stops its sync; nothing of it is shown in the next group. */
+  /**
+   * E02-S03: the code goes to the server; on success the groups are fetched (so the new one is kept with its name) and the
+   * app opens in it, never the picker. A join that worked but whose group cannot be fetched right now goes to the "could not
+   * ask" screen with its retry: the code is spent, the person is not asked for it again.
+   */
+  const join = async (user: User, code: string): Promise<InviteFailure | null> => {
+    let joined: { groupId: string };
+    try {
+      joined = await joinWithCode(code);
+    } catch (err) {
+      return inviteFailureOf(err);
+    }
+    try {
+      const memberships = await askServer(user, () => true);
+      const name = memberships.find((m) => m.groupId === joined.groupId)?.name;
+      pickGroup(user, joined.groupId, true);
+      if (name) setJoinedNote({ group: name, email: emailOf(user) });
+    } catch (err) {
+      console.warn('Joined, but the groups could not be fetched yet.', err);
+      setPhase({ kind: 'checking', user, failed: true });
+    }
+    return null;
+  };
+
   const switchGroup = async (user: User) => {
+    setJoinedNote(null);
     setSessionGroup(null);
     setPhase({ kind: 'loading' });
     await showPicker(user, membershipsOf(await accounts.memberships(), user.userId), false, readOpenGroup(user.userId));
@@ -307,7 +343,11 @@ export function AccountGate({
   }
   if (phase.kind === 'no-group') {
     const { user } = phase;
-    return withBanner(<GroupStartScreen displayName={user.displayName} onCreate={(name) => createGroup(user, name)} />);
+    return withBanner(<GroupStartScreen displayName={user.displayName} onCreate={(name) => createGroup(user, name)} onJoin={() => setPhase({ kind: 'joining', user })} />);
+  }
+  if (phase.kind === 'joining') {
+    const { user } = phase;
+    return withBanner(<JoinScreen email={emailOf(user)} onSubmit={(code) => join(user, code)} onBack={() => setPhase({ kind: 'no-group', user })} />);
   }
   if (phase.kind === 'picking') {
     const { user, firstOnDevice } = phase;
@@ -317,6 +357,7 @@ export function AccountGate({
     <GroupSessionBridge user={phase.user} email={emailOf(phase.user)} groupId={phase.groupId} accounts={accounts} onSwitch={() => void switchGroup(phase.user)}>
       <SyncRunner userId={phase.user.userId} groupId={phase.groupId} accounts={accounts} connect={connect} />
       {children}
+      {joinedNote ? <JoinedNote group={joinedNote.group} email={joinedNote.email} onDone={() => setJoinedNote(null)} /> : null}
     </GroupSessionBridge>
   );
 }
@@ -357,6 +398,30 @@ function Opening() {
       style={{ flex: 1, backgroundColor: t.color.surface, alignItems: 'center', justifyContent: 'center' }}
     >
       <BrandMark size={112} testID="account-opening-mark" />
+    </View>
+  );
+}
+
+/** The note after a join (mockup I6): which group, with which account. Gone after a few seconds, or on a tap. */
+function JoinedNote({ group, email, onDone }: { group: string; email: string | null; onDone: () => void }) {
+  const t = useTheme();
+  const msg = useT();
+  useEffect(() => {
+    const timer = setTimeout(onDone, 8000);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: t.space.lg, paddingHorizontal: t.layout.screenPaddingX }}>
+      <Pressable
+        testID="joined-note"
+        accessibilityRole="alert"
+        onPress={onDone}
+        style={{ backgroundColor: t.color.action, borderRadius: t.radius.md, paddingVertical: t.space.sm, paddingHorizontal: t.space.md }}
+      >
+        <AppText variant="label" style={{ color: t.color.inkInverse }}>
+          {email ? msg('acct.joined', { group, email }) : msg('acct.joinedNoEmail', { group })}
+        </AppText>
+      </Pressable>
     </View>
   );
 }

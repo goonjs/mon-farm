@@ -305,11 +305,14 @@ describe('group start (E02-S02)', () => {
     return accounts;
   }
 
-  it('offers create, and a join that is shown but disabled (E02-S03)', async () => {
+  it('offers create, and a join with an invite code that opens the code screen (E02-S03)', async () => {
     await signedInNoGroup();
     expect(screen.getByText('ยินดีต้อนรับ สมชาย')).toBeTruthy();
     expect(screen.getByTestId('group-create')).toBeTruthy();
-    expect(screen.getByTestId('group-join').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('group-join').props.accessibilityState?.disabled).toBeFalsy();
+    await press('group-join');
+    expect(screen.getByTestId('join')).toBeTruthy();
+    expect(screen.queryByTestId('group-start')).toBeNull();
   });
 
   it('refuses an empty name and keeps nothing', async () => {
