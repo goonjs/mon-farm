@@ -71,6 +71,14 @@ export function GroupStartScreen({
             {msg('acct.group.needGroup')}
           </AppText>
         </View>
+        <Card style={{ padding: t.space.sm }}>
+          <Button testID="group-join" variant="row" onPress={onJoin}>
+            {msg('acct.group.join')}
+          </Button>
+          <AppText variant="caption" style={{ color: t.color.inkSoft, paddingHorizontal: t.space.xs }}>
+            {msg('acct.group.joinSoon')}
+          </AppText>
+        </Card>
         <Card style={{ padding: t.space.md, gap: t.space.md }}>
           <TextField
             testID="group-name"
@@ -93,14 +101,6 @@ export function GroupStartScreen({
           <CTA testID="group-create" onPress={submit} disabled={busy}>
             {busy ? msg('acct.group.creating') : msg('acct.group.create')}
           </CTA>
-        </Card>
-        <Card style={{ padding: t.space.sm }}>
-          <Button testID="group-join" variant="row" onPress={onJoin}>
-            {msg('acct.group.join')}
-          </Button>
-          <AppText variant="caption" style={{ color: t.color.inkSoft, paddingHorizontal: t.space.xs }}>
-            {msg('acct.group.joinSoon')}
-          </AppText>
         </Card>
       </ScrollView>
     </View>

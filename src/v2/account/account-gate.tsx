@@ -29,7 +29,7 @@
  * in front of it: it starts in the background and stops with the session.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { currentEmail } from '../../auth/current-email';
@@ -127,6 +127,7 @@ export function AccountGate({
   const [lateEmail, setLateEmail] = useState<string | null>(null);
   /** "เข้ากลุ่ม … ด้วย …": shown for a few seconds after a join (owner 2026-12-16). */
   const [joinedNote, setJoinedNote] = useState<{ group: string; email: string | null } | null>(null);
+  const dismissJoinedNote = useCallback(() => setJoinedNote(null), []);
   /** The group the last server answer counted the most sales in (listed first in the picker); null when unknown. */
   const top = useRef<GroupId | null>(null);
   useEffect(
@@ -357,7 +358,7 @@ export function AccountGate({
     <GroupSessionBridge user={phase.user} email={emailOf(phase.user)} groupId={phase.groupId} accounts={accounts} onSwitch={() => void switchGroup(phase.user)}>
       <SyncRunner userId={phase.user.userId} groupId={phase.groupId} accounts={accounts} connect={connect} />
       {children}
-      {joinedNote ? <JoinedNote group={joinedNote.group} email={joinedNote.email} onDone={() => setJoinedNote(null)} /> : null}
+      {joinedNote ? <JoinedNote group={joinedNote.group} email={joinedNote.email} onDone={dismissJoinedNote} /> : null}
     </GroupSessionBridge>
   );
 }
