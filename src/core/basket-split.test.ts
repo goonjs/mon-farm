@@ -4,6 +4,7 @@ import { applySplit, splitPlan, splitSource } from './basket-split';
 import { LogBuilder } from './fixtures';
 import { MASTER_SCOPE, projectMaster } from './master';
 import { projectSale } from './project';
+import { runningTotals } from './basket-history';
 import { moveQuestion } from './sale-move';
 import { basketList, saleRollup } from './sale-points';
 import type { MasterPayload, SaleEvent } from './types';
@@ -132,6 +133,16 @@ describe('splitPlan — void + short at A + top-up at B, nothing else', () => {
     if (!r.ok) throw new Error('plan');
     const rows = basketList(apply(b, r));
     expect(rows.filter((x) => x.basketNo === 21 && x.status !== 'undone')).toHaveLength(1);
+  });
+
+  it('the list keeps basket order after a split: 22 above 21, running totals 21 = 1,050 and 22 = 1,100, 22 the newest', () => {
+    const { events, id21, b } = sale();
+    const r = plan(events, id21, 35_000);
+    const rows = basketList(apply(b, r)).filter((x) => x.status === 'live');
+    expect(rows.slice(0, 3).map((x) => x.basketNo)).toEqual([22, 21, 20]);
+    const totals = runningTotals(rows);
+    expect(totals.get(rows[0].id)).toBe(1_100_000);
+    expect(totals.get(rows[1].id)).toBe(1_050_000);
   });
 
   it('replay: reversed and duplicated logs give the same totals and rows', () => {

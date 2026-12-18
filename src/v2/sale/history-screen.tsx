@@ -11,7 +11,7 @@
  */
 
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { splitSource } from '../../core/basket-split';
@@ -52,6 +52,19 @@ export function HistoryScreen() {
   const [sheet, setSheet] = useState<'kind' | 'tapper' | null>(null);
   // A tapper's name needed a second line in the bar at this text size → both filters become boxes.
   const [wrapped, setWrapped] = useState(false);
+  // E04-S27: which baskets can be split — worked out when the log changes, not for every row on every render.
+  const splittable = useMemo(
+    () =>
+      master
+        ? new Set(
+            basketList(events)
+              .filter((r) => r.status === 'live' && !r.short && !r.part && !r.backfill && r.basketNo > 1)
+              .filter((r) => splitSource(events, state, master, day, mode, r.id).ok)
+              .map((r) => r.id),
+          )
+        : new Set<string>(),
+    [events, state, master, day, mode],
+  );
   const fallback = `/v2/sale/${saleId}/counter?point=${point}` as Href;
   if (!view.ready || !master) return <FarmScreen title={msg('rec.list')} subtitle={saleTitle} fallback={fallback} />;
 
@@ -163,7 +176,7 @@ export function HistoryScreen() {
           ) : (
             <View style={{ ...cardStyle(t), paddingHorizontal: t.space.md }}>
               {shown.map((r, i) => (
-                <HistoryRow key={r.id} row={r} top={i === 0} latest={r.id === newestLiveId} place={place(r)} tapper={nameOf(tapperOf(r.pointId))} cumG={totals.get(r.id) ?? null} onOpen={r.status === 'live' && !r.short && !r.part && !r.backfill && splitSource(events, state, master, day, mode, r.id).ok ? () => setSplitRow(r) : undefined} />
+                <HistoryRow key={r.id} row={r} top={i === 0} latest={r.id === newestLiveId} place={place(r)} tapper={nameOf(tapperOf(r.pointId))} cumG={totals.get(r.id) ?? null} onOpen={splittable.has(r.id) ? () => setSplitRow(r) : undefined} />
               ))}
             </View>
           )}

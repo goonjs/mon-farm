@@ -270,7 +270,13 @@ export function basketList(events: readonly SaleEvent[], opts: { withUndone?: bo
   // Only a replacement still standing hides its original; an undone edit gives the row back.
   for (const e of events) if ((e.kind === 'accept' || e.kind === 'short') && e.editOf && !undone.has(e.id)) replaced.add(e.editOf);
   const rows: BasketRow[] = [];
-  for (const e of [...events].sort(compareEvents).reverse()) {
+  const sorted = [...events].sort(compareEvents);
+  // A split basket (E04-S27) stays where the basket it replaced was: its new events are late, its place in the list is not.
+  const splitAt = new Map<string, number>();
+  const placeOf = new Map(sorted.map((e, i) => [e.id, i]));
+  for (const e of sorted) if (e.kind === 'correction' && e.mode === 'void' && e.reason === 'split') splitAt.set(e.targetId, placeOf.get(e.targetId) ?? 0);
+  const position = (e: SaleEvent) => ((e.kind === 'accept' || e.kind === 'short') && e.editOf ? splitAt.get(e.editOf) : undefined) ?? placeOf.get(e.id) ?? 0;
+  for (const e of [...sorted].sort((a, b) => position(b) - position(a))) {
     if ((e.kind !== 'accept' && e.kind !== 'short') || !e.pointId || e.basketNo === undefined) continue;
     const wasUndone = undone.has(e.id);
     if ((wasUndone && !opts.withUndone) || replaced.has(e.id) || (e.partOf && !wasUndone)) continue;
