@@ -1107,3 +1107,60 @@ test('E04-S11 PC: two prices from two phones → ราคาขัดกัน 
   await evidence(page, `${shots}/after-c3-check.png`);
 });
 });
+
+/**
+ * Owner's bug report 2026-12-18 (live counter): 21 full baskets at จุด A, #22 short at A, change to จุด B —
+ * no sheet, straight to "full #23". Seeded with what a real sale has and the 3-basket fixtures lack:
+ * 21 baskets, then each way into the picker, with a reload between steps.
+ */
+async function seedBigSale(page: Page, saleId: string) {
+  await seedMaster(page, FARM);
+  const b = new LogBuilder(saleId);
+  b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
+  b.sys({ t: 'price_set', satangPerKg: 5250, indexRef: '' });
+  b.sys({ t: 'zone_added', zoneId: 'fa', name: 'จันทเขลม' });
+  for (const p of ['a1']) {
+    b.sys({ t: 'pile_added', pileId: p, zoneId: 'fa', name: p, tareG: 2_000, stdNetG: 50_000 });
+    b.sys({ t: 'zero_check', pileId: p, ok: true, readingG: 0 });
+    b.sys({ t: 'tare_confirmed', pileId: p, tareG: 2_000 });
+    b.sys({ t: 'ready', pileId: p });
+  }
+  for (let n = 1; n <= 21; n++) b.acceptAt('a1', n);
+  b.shortAt('a1', 22, 37_000);
+  const now = Date.now();
+  await seedEvents(page, b.build().map((e) => ({ ...e, ts: now })));
+}
+
+test.describe('move question with a real-sized sale (owner bug 2026-12-18)', () => {
+  for (const to of ['a2', 'a3']) {
+    test(`21 full + #22 short at จุด 1, change to ${to} (same tapper): the 3-way sheet, not full #23`, async ({ page }) => {
+      const id = on(page);
+      await seedBigSale(page, 'sale-mq');
+      await page.goto('/v2/sale/sale-mq/counter?point=a1');
+      await expect(id('open-card')).toContainText('เข่ง 22');
+      await id('switch-point').click();
+      await id(`pick-point-${to}`).click();
+      await expect(id('fill-sheet')).toBeVisible();
+    });
+  }
+
+  test('with a reload between the short and the change', async ({ page }) => {
+    const id = on(page);
+    await seedBigSale(page, 'sale-mq2');
+    await page.goto('/v2/sale/sale-mq2/counter?point=a1');
+    await expect(id('open-card')).toContainText('เข่ง 22');
+    await page.reload();
+    await expect(id('open-card')).toContainText('เข่ง 22');
+    await id('switch-point').click();
+    await id('pick-point-a2').click();
+    await expect(id('fill-sheet')).toBeVisible();
+  });
+
+  test('picker opened directly (back / home entry), not through the counter', async ({ page }) => {
+    const id = on(page);
+    await seedBigSale(page, 'sale-mq3');
+    await page.goto('/v2/sale/sale-mq3/point?mode=switch&farm=fa&tapper=red');
+    await id('pick-point-a2').click();
+    await expect(id('fill-sheet')).toBeVisible();
+  });
+});
