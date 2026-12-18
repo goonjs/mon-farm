@@ -109,6 +109,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The Cloud Functions have their own lockfile (E02-S03). Lint resolves their imports, so they are installed
+      # before it, with --ignore-scripts (nothing here needs an install script).
+      - name: Install the functions' dependencies
+        run: npm --prefix functions ci --ignore-scripts
+
       # Design tokens have two consumers: the app imports design/tokens.ts, and
       # the docs/ux prototypes import the generated tokens.css. This is what
       # stops them drifting -- change a token without regenerating and CI is red.
@@ -155,6 +160,11 @@ jobs:
       - name: Firestore rules tests
         if: github.event_name == 'push' || needs.changes.outputs.rules == 'true'
         run: npm run test:rules
+
+      # E02-S03 invites: the functions' dependencies are installed above; tested on the same emulator.
+      - name: Functions tests (invites)
+        if: github.event_name == 'push' || needs.changes.outputs.rules == 'true'
+        run: npm --prefix functions test
 
       # Doubles as the build gate: a bundling failure exits non-zero here rather
       # than turning into a blank screenshot in the e2e job.

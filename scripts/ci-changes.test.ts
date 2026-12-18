@@ -70,6 +70,13 @@ describe('needsRulesTests', () => {
     expect(needsRulesTests(['.github/workflows/ci.yml'])).toBe(true);
   });
 
+  // E02-S03: the invite functions are tested on the same emulator, so a change under functions/ runs that job.
+  it('runs when the Cloud Functions changed', () => {
+    expect(needsRulesTests(['functions/src/invite.js'])).toBe(true);
+    expect(needsRulesTests(['functions/package-lock.json'])).toBe(true);
+    expect(needsRulesTests(['src/functions-note.ts'])).toBe(false);
+  });
+
   it('runs when the changed list is empty', () => {
     expect(needsRulesTests([])).toBe(true);
   });

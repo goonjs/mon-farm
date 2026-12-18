@@ -703,6 +703,7 @@ test.describe('E01-S07 REL-3 preview strip', () => {
 test.describe('two groups on the device', () => {
   // E02-q-show-email: the signed-in address is shown in the menu and on the picker.
   const signedInUser = { ...E2E_USER, email: 'somchai@gmail.com' };
+  const longEmailUser = { ...E2E_USER, email: 'somchai.farm.owner.with.a.really.long.name1234567890@averyveryverylongexampledomainname.com' };
   test.use({
     viewport: { width: 390, height: 844 },
     account: {
@@ -743,5 +744,30 @@ test.describe('two groups on the device', () => {
     await expect(page.locator('[data-testid^="group-pick-g-"]').first()).toContainText('สวนครอบครัว');
     await page.getByTestId('group-pick-g-2-new').click();
     await expect(page.getByTestId('v2-home')).toBeVisible();
+  });
+
+  // Review nit on PR #362: an address with no break points must wrap, not stick out (no-clipping rule).
+  test.describe('a long email', () => {
+    test.use({
+      account: {
+        user: longEmailUser,
+        memberships: [
+          { groupId: 'g-1-old', userId: E2E_USER.userId, name: 'สวนครอบครัว', role: 'owner' },
+          { groupId: 'g-2-new', userId: E2E_USER.userId, name: 'สวนบ้านน้อง', role: 'owner' },
+        ],
+      },
+    });
+
+    test('wraps on a narrow screen: picker and menu (offline)', async ({ page, context }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto('/v2');
+      await context.setOffline(true);
+      await expect(page.getByTestId('group-pick-email')).toBeVisible();
+      expect(await textFit(page), 'picker with a long email: nothing cut or sticking out').toEqual([]);
+      await page.getByTestId('group-pick-g-1-old').click();
+      await page.getByTestId('open-menu').click();
+      await expect(page.getByTestId('nav-group-email')).toBeVisible();
+      expect(await textFit(page), 'menu with a long email: nothing cut or sticking out').toEqual([]);
+    });
   });
 });
