@@ -197,6 +197,52 @@ test('back from the payment page keeps what was chosen on the summary: ไม่
   await expect(id('payment')).toBeVisible();
 });
 
+test('back from the summary to the check page and forward again keeps what was chosen (owner 2026-12-18)', async ({ page }) => {
+  const id = on(page);
+  await seedMaster(page, FARM);
+  const b = new LogBuilder('sale-back2');
+  b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
+  b.sys({ t: 'price_set', satangPerKg: 5250, indexRef: '' });
+  for (const p of ['a1', 'a4']) b.sys({ t: 'pile_added', pileId: p, zoneId: 'fa', name: p, tareG: 2_000, stdNetG: 50_000 });
+  for (let n = 1; n <= 3; n++) b.acceptAt('a1', n);
+  for (let n = 1; n <= 2; n++) b.acceptAt('a4', n);
+  const now = Date.now();
+  await seedEvents(page, b.build().map((e) => ({ ...e, ts: now })));
+  await seedFinance(page, [finEvent(1, now, 'debt-red', loan(RED, 200_000, '2026-09-01')), finEvent(2, now, 'debt-nat', loan(NAT, 300_000, '2026-09-01')), finEvent(3, now, 'exp-nat', owesNat(64_000, '2026-10-25'))]);
+  // the check page first, then forward to the summary
+  await page.goto('/v2/sale/sale-back2/check');
+  await id('check-match').click();
+  await id('to-settlement').click();
+  await expect(id('co-summary')).toBeVisible();
+  await id('co-deduct-nat').click();
+  await id('co-quick-none').click();
+  await id('co-deduct-ok').click();
+  await id('co-debt-open').click();
+  await id('co-debt-ok').click();
+  await id('co-owed-open').click();
+  await id('co-owed-ok').click();
+  await expect(id('co-confirm')).toBeEnabled();
+  // ← back to the page before (SPA), then forward to the summary again
+  await page.goBack();
+  await page.goForward();
+  await expect(id('co-summary')).toBeVisible();
+  await expect(id('co-deduct-nat')).toContainText('0.00');
+  await expect(id('co-confirm')).toBeEnabled();
+  // the header's back arrow to the page before, then its button forward again
+  await page.getByTestId('screen-header').filter({ visible: true }).getByRole('button').first().click();
+  await expect(id('check-card')).toBeVisible();
+  await id('to-settlement').click();
+  await expect(id('co-summary')).toBeVisible();
+  await expect(id('co-deduct-nat')).toContainText('0.00');
+  await expect(id('co-confirm')).toBeEnabled();
+  // into the cash step and back
+  await id('co-cash-card').click();
+  await id('cop-ok').click();
+  await expect(id('co-summary')).toBeVisible();
+  await expect(id('co-deduct-nat')).toContainText('0.00');
+  await expect(id('co-confirm')).toBeEnabled();
+});
+
 test('a sale for an earlier day takes part of a later-dated debt as separate cash (E05-S10)', async ({ page }) => {
   const id = on(page);
   await seedMaster(page, FARM);
