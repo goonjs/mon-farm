@@ -6,7 +6,7 @@
  * number and the total.
  *
  * Pure, and made only of events that already exist: a `void` of the original
- * (reason `split`), a `short` at A (`editOf` the original) and an `accept` at B
+ * (reason `split`), a `short` at A (`editOf` the original; `backfill` when the original was entered afterwards, so the list still says so) and an `accept` at B
  * that is `partOf` that short. No projection or schema change.
  */
 
@@ -33,7 +33,7 @@ export interface SplitSource {
 /** What the app appends, in order. The same shapes `append` takes. */
 export type SplitWrite =
   | { readonly kind: 'correction'; readonly pileId: string; readonly targetId: string; readonly mode: 'void'; readonly reason: 'split' }
-  | { readonly kind: 'short'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly readingG: number; readonly tareG: number; readonly skewG?: number; readonly editOf: string }
+  | { readonly kind: 'short'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly readingG: number; readonly tareG: number; readonly skewG?: number; readonly backfill?: true; readonly editOf: string }
   | { readonly kind: 'accept'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly input: 'edit'; readonly netG: number; readonly tareG: number; readonly partOf?: string };
 
 export type SplitSourceResult = { readonly ok: true; readonly source: SplitSource } | { readonly ok: false; readonly reason: SplitRefusal };
@@ -45,8 +45,9 @@ const no = (reason: SplitRefusal): SplitSourceResult => ({ ok: false, reason });
 
 /**
  * Whether basket `basketId` can be split, and between which points. Only inside
- * one tapper's own number sequence (owner Q2): A is the point of the basket just
- * before this one in that sequence, and it must differ from B.
+ * one tapper's own number sequence (owner Q2): A is the point of the tapper's live
+ * basket numbered N−1 (voided and undone ones skipped, time order ignored, any number
+ * of points), and it must differ from B.
  */
 export function splitSource(
   events: readonly SaleEvent[],
@@ -59,8 +60,8 @@ export function splitSource(
   if (mode !== 'per-tapper') return no('numbering');
   const live = liveBaskets(events);
   const original = live.find((b) => b.id === basketId);
-  // Only a whole basket recorded live: not a short one, a top-up part, or a point total entered afterwards.
-  if (!original || original.kind !== 'accept' || original.partOf || original.input === 'backfill' || !original.pointId || original.basketNo === undefined) return no('not-eligible');
+  // A whole basket (live or entered afterwards): not a short one or a top-up part.
+  if (!original || original.kind !== 'accept' || original.partOf || !original.pointId || original.basketNo === undefined) return no('not-eligible');
   const bPointId = original.pointId;
   const tapper = tapperOn(master, bPointId, day);
   if (!tapper) return no('not-eligible');
@@ -108,7 +109,7 @@ export function splitPlan(
     restG,
     writes: [
       { kind: 'correction', pileId: source.original.pileId, targetId: source.original.id, mode: 'void', reason: 'split' },
-      { kind: 'short', pileId: source.aPointId, pointId: source.aPointId, basketNo: source.basketNo, readingG: keptG + source.aTareG + skewG, tareG: source.aTareG, ...(skewG ? { skewG } : {}), editOf: source.original.id },
+      { kind: 'short', pileId: source.aPointId, pointId: source.aPointId, basketNo: source.basketNo, readingG: keptG + source.aTareG + skewG, tareG: source.aTareG, ...(skewG ? { skewG } : {}), ...(source.original.input === 'backfill' ? { backfill: true as const } : {}), editOf: source.original.id },
       { kind: 'accept', pileId: source.bPointId, pointId: source.bPointId, basketNo: source.basketNo, input: 'edit', netG: restG, tareG: source.original.tareG },
     ],
   };

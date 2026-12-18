@@ -1113,7 +1113,7 @@ test('E04-S11 PC: two prices from two phones → ราคาขัดกัน 
  * 20 full at จุด 1, then 21 and 22 full at จุด 2 (both แดง). Screens at 390 and 320; the sale also works finished and
  * with money being cleared (confirm first).
  */
-async function seedSplitSale(page: Page, saleId: string, opts: { completed?: boolean; clearing?: boolean } = {}) {
+async function seedSplitSale(page: Page, saleId: string, opts: { completed?: boolean; clearing?: boolean; backfilled?: boolean } = {}) {
   await seedMaster(page, FARM);
   const b = new LogBuilder(saleId);
   b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
@@ -1126,9 +1126,11 @@ async function seedSplitSale(page: Page, saleId: string, opts: { completed?: boo
     b.sys({ t: 'ready', pileId: p });
   }
   for (let n = 1; n <= 20; n++) b.acceptAt('a1', n);
-  b.acceptAt('a2', 21);
+  if (opts.backfilled) b.backfillAt('a2', 21);
+  else b.acceptAt('a2', 21);
   const id21 = b.build().at(-1)!.id;
-  b.acceptAt('a2', 22);
+  if (opts.backfilled) b.backfillAt('a2', 22);
+  else b.acceptAt('a2', 22);
   const id22 = b.build().at(-1)!.id;
   if (opts.completed) b.sys({ t: 'sale_status_set', status: 'completed' });
   const now = Date.now();
@@ -1193,6 +1195,19 @@ test.describe('E04-S27 split a full basket between two points', () => {
     // only basket 21 opens a sheet: 22 follows it at the same point, 1..20 are at the first point (and 1 has nothing before it)
     await expect(page.locator('[data-testid^="hist-row-"][role="button"]').filter({ visible: true })).toHaveCount(1);
     await expect(page.getByTestId(`hist-row-${id22}`).filter({ visible: true })).not.toHaveAttribute('role', 'button');
+  });
+
+  test('a basket entered afterwards (บันทึกย้อนหลัง) splits too, and stays labelled so (owner basket 35)', async ({ page }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split4', { backfilled: true });
+    await page.goto('/v2/sale/sale-split4/history');
+    await id(`hist-row-${id21}`).click();
+    await id('split-open').click();
+    for (const k of '37') await id(`reading-pad-key-${k}`).click();
+    await id('split-go').click();
+    await expect(id('history')).toBeVisible();
+    await expect(page.locator('[data-testid^="hist-joined-tag-"]').filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByText('บันทึกย้อนหลัง').filter({ visible: true }).first()).toBeVisible();
   });
 
   test('a finished sale still splits; once money is being cleared it asks to confirm first', async ({ page }) => {

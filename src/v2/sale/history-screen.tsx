@@ -58,7 +58,7 @@ export function HistoryScreen() {
       master
         ? new Set(
             basketList(events)
-              .filter((r) => r.status === 'live' && !r.short && !r.part && !r.backfill && r.basketNo > 1)
+              .filter((r) => r.status === 'live' && !r.short && !r.part && r.basketNo > 1)
               .filter((r) => splitSource(events, state, master, day, mode, r.id).ok)
               .map((r) => r.id),
           )

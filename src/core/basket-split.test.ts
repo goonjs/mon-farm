@@ -18,14 +18,16 @@ const master = () => {
     { t: 'point_added', pointId: 'p3', propertyId: 'fA', name: 'จุด C' },
     { t: 'tapper_assigned', assignmentId: 'a1', pointId: 'p1', tapperId: 'red' },
     { t: 'tapper_assigned', assignmentId: 'a2', pointId: 'p2', tapperId: 'red' },
+    { t: 'point_added', pointId: 'p4', propertyId: 'fA', name: 'จุด D' },
     { t: 'tapper_assigned', assignmentId: 'a3', pointId: 'p3', tapperId: 'nat' },
+    { t: 'tapper_assigned', assignmentId: 'a4', pointId: 'p4', tapperId: 'red' },
   ];
   return projectMaster(payloads.map((payload, i) => ({ id: `m${i}`, saleId: MASTER_SCOPE, seq: i + 1, deviceSeq: i + 1, ts: 0, mono: 0, actor: { userId: 'u', deviceId: 'd' }, source: 'app', kind: 'master', payload })) as SaleEvent[]);
 };
 const base = (stdA = 50_000) => {
   const b = new LogBuilder('s');
   b.sys({ t: 'zone_added', zoneId: 'fA', name: 'A' });
-  for (const p of ['p1', 'p2', 'p3']) {
+  for (const p of ['p1', 'p2', 'p3', 'p4']) {
     b.sys({ t: 'pile_added', pileId: p, zoneId: 'fA', name: p, tareG: 2_000, stdNetG: p === 'p1' ? stdA : 50_000 });
     b.sys({ t: 'ready', pileId: p });
   }
@@ -58,7 +60,6 @@ describe('splitSource — which baskets can be split, and where A is', () => {
     ['basket 22 follows 21 at the same point', () => { const s = sale(); return { events: s.events, id: s.events.at(-1)!.id }; }, 'same-point'],
     ['the tapper\'s first basket has no point before it', () => { const b = base(); const id = b.acceptAt('p1', 1).build().at(-1)!.id; return { events: b.build(), id }; }, 'first-basket'],
     ['a short basket', () => { const b = base().acceptAt('p1', 1); const id = b.shortAt('p2', 2, 37_000).build().at(-1)!.id; return { events: b.build(), id }; }, 'not-eligible'],
-    ['a backfilled basket', () => { const b = base().acceptAt('p1', 1); const id = b.backfillAt('p2', 2).build().at(-1)!.id; return { events: b.build(), id }; }, 'not-eligible'],
     ['a voided basket', () => { const s = sale(); s.b.void('p2', s.id21); return { events: s.b.build(), id: s.id21 }; }, 'not-eligible'],
     ['numbering per point', () => { const s = sale(); return { events: s.events, id: s.id21, mode: 'per-point' }; }, 'numbering'],
     ['unknown id', () => ({ events: sale().events, id: 'nope' }), 'not-eligible'],
@@ -71,6 +72,48 @@ describe('splitSource — which baskets can be split, and where A is', () => {
   it('the original weighs less than A\'s standard: refused', () => {
     const { events, id21 } = sale(49_000);
     expect(splitSource(events, projectSale(events, 's'), master(), DAY, 'per-tapper', id21)).toEqual({ ok: false, reason: 'below-standard' });
+  });
+});
+
+/** The owner's real sale (2026-12-18, tapper แดง): 34 at point 1, 35–36 backfilled at point 2, 51–52 live at point 1 then undone. */
+const ownerSale = () => {
+  const b = base();
+  for (let n = 1; n <= 34; n++) b.acceptAt('p1', n);
+  const id35 = b.backfillAt('p2', 35).build().at(-1)!.id;
+  b.backfillAt('p2', 36);
+  const id51 = b.acceptAt('p1', 51).build().at(-1)!.id;
+  const id52 = b.acceptAt('p1', 52).build().at(-1)!.id;
+  b.undo('p1', id52).undo('p1', id51);
+  return { b, events: b.build(), id35 };
+};
+
+describe('the owner\'s real sale: backfilled 35 after 34, with undone 51–52 and more than two points', () => {
+  it('35 is splittable and A is point 1 (basket 34\'s point), whatever the undone baskets say', () => {
+    const { events, id35 } = ownerSale();
+    expect(splitSource(events, projectSale(events, 's'), master(), DAY, 'per-tapper', id35)).toMatchObject({ ok: true, source: { aPointId: 'p1', bPointId: 'p2', basketNo: 35 } });
+  });
+  it('still works with a fourth point of the same tapper in the log (basket 34 at point 4)', () => {
+    const b = base();
+    for (let n = 1; n <= 33; n++) b.acceptAt('p1', n);
+    b.acceptAt('p4', 34);
+    const id35 = b.backfillAt('p2', 35).build().at(-1)!.id;
+    const ev = b.build();
+    expect(splitSource(ev, projectSale(ev, 's'), master(), DAY, 'per-tapper', id35)).toMatchObject({ ok: true, source: { aPointId: 'p4', bPointId: 'p2' } });
+  });
+  it('a backfilled original: the short at A stays labelled บันทึกย้อนหลัง, totals unchanged, group full, replays the same', () => {
+    const { events, id35, b } = ownerSale();
+    const r = plan(events, id35, 35_000);
+    expect(r).toMatchObject({ ok: true, restG: 15_000 });
+    const after = apply(b, r);
+    expect(total(after).sale).toEqual(total(events).sale);
+    const rows = basketList(after).filter((x) => x.status === 'live');
+    expect(rows.find((x) => x.basketNo === 35)).toMatchObject({ pointId: 'p1', netG: 50_000, partsG: [35_000, 15_000], short: false, backfill: true });
+    expect(rows.find((x) => x.basketNo === 36)).toMatchObject({ pointId: 'p2' });
+    expect(rows.slice(0, 2).map((x) => x.basketNo)).toEqual([36, 35]);
+    // not closed or opened by the later baskets (movedPast): nothing to ask when moving on
+    expect(moveQuestion(after, master(), DAY, 'p4', 'per-tapper')).toBeNull();
+    const norm = (ev: readonly SaleEvent[]) => JSON.stringify([total(ev).sale, basketList(ev).map((x) => [x.basketNo, x.pointId, x.netG, x.status])]);
+    expect(norm([...after].reverse())).toBe(norm(after));
   });
 });
 
