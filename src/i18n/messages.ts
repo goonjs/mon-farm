@@ -833,7 +833,7 @@ const th = {
   'split.where': 'เข่ง {n} ไม่เต็มที่จุดไหน',
   'split.whereAuto': 'จุดก่อนหน้าของ {name} · เลือกให้แล้ว',
   'split.auto': 'อัตโนมัติ',
-  'split.kgLabel': 'ที่ {point} มียางกี่ กก.',
+  'split.kgLabel': 'ที่ {point} มียางกี่ กก. (พิมพ์ได้ทั้งตาชั่งอ่านหรือยางสุทธิ)',
   'split.sumA': '{point} · เข่ง {n} ไม่เต็ม {kg} กก.',
   'split.sumB': '{point} · เติม {kg} กก. ให้เต็ม {full}',
   'split.bad': 'ต้องมากกว่า 0 และน้อยกว่า {kg} กก.',

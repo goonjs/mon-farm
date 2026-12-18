@@ -13,13 +13,15 @@ import { View } from 'react-native';
 
 import { applySplit, splitPlan, splitSource } from '../../core/basket-split';
 import { clearingStarted } from '../../core/home-tiles';
+import { saleSkewG } from '../../core/scale-check';
 import { tapperOn } from '../../core/master';
 import { useFinance } from '../../finance/use-finance';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AppText, BottomSheet, Button, cardStyle, Chip, CTA, QuantityField } from '../../ui';
+import { AppText, BottomSheet, Button, cardStyle, Chip, CTA } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { Banner, kgText, useSaleView } from './pieces';
+import { TypedReading } from './short-reading';
 
 export function SplitScreen() {
   const t = useTheme();
@@ -29,8 +31,9 @@ export function SplitScreen() {
   const view = useSaleView();
   const fin = useFinance();
   const { saleId, events, state, master, day, mode, append, nameOf, saleTitle } = view;
-  const [keptG, setKeptG] = useState<number | null>(null);
-  const [kgOpen, setKgOpen] = useState(true);
+  // What the scale reads (kg) once something is typed; the net rubber at A follows from it (E04-S16 typing mode).
+  const [readingKg, setReadingKg] = useState<number | null>(null);
+  const [typed, setTyped] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const saving = useRef(false);
   const back = `/v2/sale/${saleId}/history` as Href;
@@ -49,7 +52,10 @@ export function SplitScreen() {
   const { source } = src;
   const pointName = (id: string) => master.points.find((p) => p.id === id)?.name ?? '';
   const tapperName = nameOf(tapperOn(master, source.bPointId, day));
-  const plan = keptG === null ? null : splitPlan(events, state, master, day, mode, basket, keptG);
+  const skewG = saleSkewG(events);
+  const offsetG = source.aTareG + skewG;
+  const keptG = typed && readingKg !== null ? Math.round(readingKg * 1000) - offsetG : null;
+  const plan = keptG === null ? null : splitPlan(events, state, master, day, mode, basket, keptG, skewG);
   const ok = plan?.ok === true;
   const bad = keptG !== null && !ok;
 
@@ -84,17 +90,14 @@ export function SplitScreen() {
         </View>
       </View>
       <View style={{ ...cardStyle(t), padding: t.space.md, gap: t.space.sm }}>
-        <QuantityField
-          testID="split-kg"
-          label={msg('split.kgLabel', { point: pointName(source.aPointId) })}
-          value={keptG}
-          onChange={setKeptG}
-          unit={msg('common.kg')}
-          decimals={3}
-          maxDigits={3}
-          open={kgOpen}
-          onOpenChange={setKgOpen}
-          validate={(g) => (g > 0 && g < source.netG ? undefined : msg('split.bad', { kg: kgText(source.netG) }))}
+        <AppText variant="label" style={{ color: t.color.inkSoft }}>{msg('split.kgLabel', { point: pointName(source.aPointId) })}</AppText>
+        <TypedReading
+          startKg={Math.round((offsetG + source.netG * 0.7) / 1000)}
+          offsetKg={offsetG / 1000}
+          onChange={(kg) => {
+            setReadingKg(kg);
+            setTyped(true);
+          }}
         />
         {bad ? <AppText testID="split-bad" variant="bodySm" style={{ color: t.color.reject }}>{msg('split.bad', { kg: kgText(source.netG) })}</AppText> : null}
       </View>

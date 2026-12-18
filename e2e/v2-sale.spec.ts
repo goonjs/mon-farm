@@ -1166,8 +1166,9 @@ test.describe('E04-S27 split a full basket between two points', () => {
     await id('split-open').click();
     await expect(id('split-a')).toContainText('จุด 1');
     await expect(id('split-a')).toContainText('อัตโนมัติ');
-    for (const k of '35') await id(`split-kg-pad-key-${k}`).click();
-    await id('split-kg-done').click();
+    // Scale reading 37 (basket 2 kg): the net rubber 35 follows — same entry as the short-basket tool.
+    for (const k of '37') await id(`reading-pad-key-${k}`).click();
+    await expect(id('reading-net-value')).toHaveText('35');
     await expect(id('split-sum')).toContainText('เข่ง 21 ไม่เต็ม 35');
     await expect(id('split-sum')).toContainText('เติม 15');
     await shot(page, '../../e04-s27/build/2-split');
@@ -1198,8 +1199,9 @@ test.describe('E04-S27 split a full basket between two points', () => {
     const id = on(page);
     const { id21 } = await seedSplitSale(page, 'sale-split3', { completed: true, clearing: true });
     await page.goto(`/v2/sale/sale-split3/split?basket=${id21}`);
-    for (const k of '35') await id(`split-kg-pad-key-${k}`).click();
-    await id('split-kg-done').click();
+    await id('reading-net').click();
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await expect(id('split-sum')).toContainText('เติม 15');
     await id('split-go').click();
     await expect(id('split-confirm')).toContainText('คิดเงินแล้ว');
     await shot(page, '../../e04-s27/build/4-confirm');

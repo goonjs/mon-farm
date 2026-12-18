@@ -94,6 +94,14 @@ describe('splitPlan — void + short at A + top-up at B, nothing else', () => {
     expect(rows.find((x) => x.basketNo === 21)).toMatchObject({ pointId: 'p1', netG: 50_000, partsG: [35_000, 15_000], short: false });
   });
 
+  it('with a scale skew the short basket is recorded as a reading: net = reading − basket − skew', () => {
+    const { events, id21 } = sale();
+    const r = splitPlan(events, projectSale(events, 's'), master(), DAY, 'per-tapper', id21, 35_000, 1_000);
+    expect(r).toMatchObject({ ok: true, restG: 15_000 });
+    if (!r.ok) return;
+    expect(r.writes[1]).toMatchObject({ readingG: 38_000, tareG: 2_000, skewG: 1_000 });
+  });
+
   it('50.3 kg basket with 50.1 kg at A is allowed (the top-up is 0.2 kg), full because 50.3 ≥ A\'s 50', () => {
     const { events, id21, b } = sale(50_300);
     const r = plan(events, id21, 50_100);

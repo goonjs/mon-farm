@@ -33,7 +33,7 @@ export interface SplitSource {
 /** What the app appends, in order. The same shapes `append` takes. */
 export type SplitWrite =
   | { readonly kind: 'correction'; readonly pileId: string; readonly targetId: string; readonly mode: 'void'; readonly reason: 'split' }
-  | { readonly kind: 'short'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly readingG: number; readonly tareG: number; readonly editOf: string }
+  | { readonly kind: 'short'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly readingG: number; readonly tareG: number; readonly skewG?: number; readonly editOf: string }
   | { readonly kind: 'accept'; readonly pileId: string; readonly pointId: string; readonly basketNo: number; readonly input: 'edit'; readonly netG: number; readonly tareG: number; readonly partOf?: string };
 
 export type SplitSourceResult = { readonly ok: true; readonly source: SplitSource } | { readonly ok: false; readonly reason: SplitRefusal };
@@ -93,6 +93,8 @@ export function splitPlan(
   mode: NumberingMode,
   basketId: string,
   keptG: number,
+  /** The sale's scale skew (D-75): the scale reads net + basket + skew. */
+  skewG = 0,
 ): SplitPlanResult {
   const r = splitSource(events, state, master, day, mode, basketId);
   if (!r.ok) return r;
@@ -106,7 +108,7 @@ export function splitPlan(
     restG,
     writes: [
       { kind: 'correction', pileId: source.original.pileId, targetId: source.original.id, mode: 'void', reason: 'split' },
-      { kind: 'short', pileId: source.aPointId, pointId: source.aPointId, basketNo: source.basketNo, readingG: keptG + source.aTareG, tareG: source.aTareG, editOf: source.original.id },
+      { kind: 'short', pileId: source.aPointId, pointId: source.aPointId, basketNo: source.basketNo, readingG: keptG + source.aTareG + skewG, tareG: source.aTareG, ...(skewG ? { skewG } : {}), editOf: source.original.id },
       { kind: 'accept', pileId: source.bPointId, pointId: source.bPointId, basketNo: source.basketNo, input: 'edit', netG: restG, tareG: source.original.tareG },
     ],
   };
