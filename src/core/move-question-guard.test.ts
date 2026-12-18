@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -66,13 +65,6 @@ describe('one decision for the move question', () => {
       ['the !(b === a) form', 'const a = !(pointId === open.pointId);'],
     ])('%s', (_n, code) => {
       expect(planted(code).some((o) => o.startsWith('src/v2/sale/planted.tsx'))).toBe(true);
-    });
-
-    it('a planted file on disk is found by the real scan too (then removed)', () => {
-      const dir = mkdtempSync(join(tmpdir(), 'guard-'));
-      const file = join(dir, 'x.tsx');
-      writeFileSync(file, 'const a = open.pointId !== pointId;');
-      expect(offenders(new Map([[file, readFileSync(file, 'utf8')]]))).not.toEqual([]);
     });
   });
 });

@@ -54,7 +54,7 @@ describe('moveQuestion — what to ask when the position changes (one function, 
     expect(planMove(ev, projectSale(ev, 's'), master(), DAY, to, 'per-tapper', 'skip').ask?.basketNo ?? null).toBe(basketNo);
   });
 
-  it('two devices both recorded a short #2 at p1 offline, then synced: both are open, the later number wins, same answer in any order', () => {
+  it('two devices both recorded a short #2 at p1 offline, then synced: dev-1\'s reading wins, same answer in any order', () => {
     const a = base().acceptAt('p1', 1);
     const dev1 = a.fork('dev-1').shortAt('p1', 2, 37_000);
     const dev2 = a.fork('dev-2').shortAt('p1', 2, 30_000);
