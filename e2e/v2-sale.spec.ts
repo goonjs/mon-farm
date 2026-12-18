@@ -1197,6 +1197,22 @@ test.describe('E04-S27 split a full basket between two points', () => {
     await expect(page.getByTestId(`hist-row-${id22}`).filter({ visible: true })).not.toHaveAttribute('role', 'button');
   });
 
+  test('the check page (ตรวจยอด) shows the split basket with its two parts', async ({ page }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split5');
+    await page.goto(`/v2/sale/sale-split5/split?basket=${id21}`);
+    for (const k of '37') await id(`reading-pad-key-${k}`).click();
+    await id('split-go').click();
+    await expect(id('history')).toBeVisible();
+    await page.goto('/v2/sale/sale-split5/check');
+    await expect(id('check-card')).toBeVisible();
+    await shot(page, '../../e04-s27/build/5-check-before');
+    await expect(id('check-joined-row')).toContainText('จุด 1 35 + จุด 2 15');
+    await expect(id('check-joined')).toContainText('1');
+    await shot(page, '../../e04-s27/build/6-check-after');
+    expect(await textFit(page)).toEqual([]);
+  });
+
   test('a basket entered afterwards (บันทึกย้อนหลัง) splits too, and stays labelled so (owner basket 35)', async ({ page }) => {
     const id = on(page);
     const { id21 } = await seedSplitSale(page, 'sale-split4', { backfilled: true });

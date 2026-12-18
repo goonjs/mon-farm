@@ -249,6 +249,8 @@ export interface BasketRow {
   readonly by: { readonly deviceId: string; readonly ts: number };
   /** A basket made of parts at several points: each part's net, "(20 + 30)" (E04-S06). */
   readonly partsG?: readonly number[];
+  /** The point each of those parts was weighed at, in the same order (E04-S27: the check page says where). */
+  readonly partPoints?: readonly string[];
   /** Entered afterwards as a point total (E04-S10): "บันทึกย้อนหลัง". */
   readonly backfill?: boolean;
   /** A short basket weighed on its own: what the scale read and the basket's weight (E04-S15 "22 − 2 = 20"). */
@@ -288,7 +290,7 @@ export function basketList(events: readonly SaleEvent[], opts: { withUndone?: bo
       pointId: e.pointId,
       netG: bridged ? bridged.netG : basketNetG(e),
       short: bridged ? bridged.status !== 'full' : e.kind === 'short',
-      ...(bridged ? { partsG: bridged.partsG } : {}),
+      ...(bridged ? { partsG: bridged.partsG, partPoints: bridged.parts.map((x) => x.pointId ?? '') } : {}),
       ...((e.kind === 'accept' && e.input === 'backfill') || (e.kind === 'short' && (e.backfill || e.afterwards)) ? { backfill: true } : {}),
       ...(e.kind === 'short' && !bridged ? { reading: { readingG: e.readingG, tareG: e.tareG } } : {}),
       status: wasUndone ? 'undone' : live.has(e.id) ? 'live' : 'voided',

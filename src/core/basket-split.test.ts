@@ -135,7 +135,7 @@ describe('splitPlan — void + short at A + top-up at B, nothing else', () => {
     // 22 is untouched; 21 is one joined basket (35 + 15) rooted at A
     const rows = basketList(after).filter((x) => x.status === 'live');
     expect(rows.find((x) => x.basketNo === 22)).toMatchObject({ pointId: 'p2', netG: 50_000 });
-    expect(rows.find((x) => x.basketNo === 21)).toMatchObject({ pointId: 'p1', netG: 50_000, partsG: [35_000, 15_000], short: false });
+    expect(rows.find((x) => x.basketNo === 21)).toMatchObject({ pointId: 'p1', netG: 50_000, partsG: [35_000, 15_000], partPoints: ['p1', 'p2'], short: false });
   });
 
   it('with a scale skew the short basket is recorded as a reading: net = reading − basket − skew', () => {
