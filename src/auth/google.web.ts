@@ -12,13 +12,14 @@ import { userFromSignIn } from '../core/user';
 import { failureFromCode, SignInError } from './errors';
 import { firebaseAuth } from './firebase-web';
 import type { GoogleSignIn } from './google';
+import { googleProvider } from './google-provider';
 
 export const googleSignIn: GoogleSignIn = {
   async signIn() {
     // Known offline: say so at once rather than open a popup that cannot load.
     if (globalThis.navigator?.onLine === false) throw new SignInError('offline');
     try {
-      const { user } = await signInWithPopup(firebaseAuth(), new GoogleAuthProvider());
+      const { user } = await signInWithPopup(firebaseAuth(), googleProvider());
       const google = user.providerData.find((p) => p.providerId === GoogleAuthProvider.PROVIDER_ID);
       return userFromSignIn(user.uid, user.displayName, { provider: 'google', subject: google?.uid ?? user.uid }, user.email ?? google?.email);
     } catch (err) {

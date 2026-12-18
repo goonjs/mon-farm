@@ -22,10 +22,13 @@ type Problem = 'nameRequired' | 'createFailed' | null;
 export function GroupStartScreen({
   displayName,
   onCreate,
+  onJoin,
 }: {
   displayName: string | null;
   /** Rejects with `EmptyGroupNameError` for a blank name, anything else when it cannot be kept. */
   onCreate: (name: string) => Promise<void>;
+  /** Opens the code screen (E02-S03). */
+  onJoin: () => void;
 }) {
   const t = useTheme();
   const msg = useT();
@@ -68,6 +71,14 @@ export function GroupStartScreen({
             {msg('acct.group.needGroup')}
           </AppText>
         </View>
+        <Card style={{ padding: t.space.sm }}>
+          <Button testID="group-join" variant="row" onPress={onJoin}>
+            {msg('acct.group.join')}
+          </Button>
+          <AppText variant="caption" style={{ color: t.color.inkSoft, paddingHorizontal: t.space.xs }}>
+            {msg('acct.group.joinSoon')}
+          </AppText>
+        </Card>
         <Card style={{ padding: t.space.md, gap: t.space.md }}>
           <TextField
             testID="group-name"
@@ -90,15 +101,6 @@ export function GroupStartScreen({
           <CTA testID="group-create" onPress={submit} disabled={busy}>
             {busy ? msg('acct.group.creating') : msg('acct.group.create')}
           </CTA>
-        </Card>
-        {/* E02-S03 (invite codes) is not built yet: shown, not usable. */}
-        <Card style={{ padding: t.space.sm }}>
-          <Button testID="group-join" variant="row" disabled>
-            {msg('acct.group.join')}
-          </Button>
-          <AppText variant="caption" style={{ color: t.color.inkSoft, paddingHorizontal: t.space.xs }}>
-            {msg('acct.group.joinSoon')}
-          </AppText>
         </Card>
       </ScrollView>
     </View>

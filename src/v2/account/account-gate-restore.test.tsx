@@ -63,9 +63,9 @@ const press = async (testID: string) => {
   await flush();
 };
 
-async function render(accounts: MemoryAccountStore, lookup: Lookup, connect: jest.Mock = jest.fn(async () => null), signedInEmail: () => Promise<string | null> = async () => null) {
+async function render(accounts: MemoryAccountStore, lookup: Lookup, connect: jest.Mock = jest.fn(async () => null), signedInEmail: () => Promise<string | null> = async () => null, joinWithCode?: (code: string) => Promise<{ groupId: string }>) {
   wrap(
-    <AccountGate accounts={accounts} google={{ signIn: async () => somchai }} lookup={lookup} connect={connect} signedInEmail={signedInEmail}>
+    <AccountGate accounts={accounts} google={{ signIn: async () => somchai }} lookup={lookup} connect={connect} signedInEmail={signedInEmail} joinWithCode={joinWithCode}>
       {home}
     </AccountGate>,
   );
@@ -427,5 +427,106 @@ describe('the signed-in email (E02-q-show-email)', () => {
   it('the picker has no such line when there is no email', async () => {
     await render(await signedInAccounts(), groupsOf({ ...farm, sales: 1 }, { ...second, sales: 0 }));
     expect(screen.queryByTestId('group-pick-email')).toBeNull();
+  });
+});
+
+// E02-S03 INV-3 / INV-4 / INV-9 — the join flow, from the start screen (I3) to the group (I6). Owner 2026-12-16: the
+// success note says which group and which account.
+describe('joining with an invite code (E02-S03)', () => {
+  const withEmail = userFromSignIn('uid-1', 'สมชาย', { provider: 'google', subject: 'g-1' }, 'somchai@gmail.com');
+  const joined: Ref = { groupId: 'g-joined', name: 'สวนครอบครัว', role: 'owner' };
+  const sdk = (code: string, reason: string) => Object.assign(new Error(code), { code: `functions/${code}`, details: { reason } });
+  const typeCode = async (digits: string) => {
+    for (const d of digits) await press(`join-pad-key-${d}`);
+  };
+
+  /** A person with an account and no group; what the server lists changes when the join call succeeds. */
+  async function atJoinScreen(call: (code: string, setGroups: (g: Ref[]) => void) => Promise<{ groupId: string }>) {
+    let groups: Ref[] = [];
+    const lookup: Lookup = async () => ({ myGroups: async () => groups });
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(withEmail);
+    await render(accounts, lookup, jest.fn(async () => null), async () => null, (code) => call(code, (g) => (groups = g)));
+    expect(screen.getByTestId('group-start')).toBeTruthy();
+    await press('group-join');
+    return accounts;
+  }
+
+  it('the join row of the start screen is usable and opens the code screen, which says the account; back returns', async () => {
+    await atJoinScreen(jest.fn());
+    expect(screen.getByTestId('join')).toBeTruthy();
+    expect(screen.getByTestId('join-account')).toHaveTextContent('ล็อกอินเข้ากลุ่มด้วย somchai@gmail.com');
+    await press('join-back');
+    expect(screen.getByTestId('group-start')).toBeTruthy();
+  });
+
+  it('a good code: the group is kept, the app opens in it, and a note names the group and the account', async () => {
+    const call = jest.fn(async (_code: string, setGroups: (g: Ref[]) => void) => {
+      setGroups([joined]);
+      return { groupId: 'g-joined' };
+    });
+    const accounts = await atJoinScreen(call);
+    await typeCode('482915');
+    await press('join-go');
+    expect(call).toHaveBeenCalledWith('482915', expect.any(Function));
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(sessionGroupId()).toBe('g-joined');
+    expect(screen.getByTestId('joined-note')).toHaveTextContent('เข้ากลุ่ม สวนครอบครัว ด้วย somchai@gmail.com');
+    expect((await accounts.memberships()).map((m) => m.groupId)).toEqual(['g-joined']);
+    expect(screen.getByTestId('probe-email')).toHaveTextContent('somchai@gmail.com');
+  });
+
+  it.each([
+    ['failed-precondition', 'expired', /หมดอายุ/],
+    ['failed-precondition', 'used', /ถูกใช้ไปแล้ว/],
+    ['not-found', 'not-found', /ไม่พบรหัสนี้/],
+    ['already-exists', 'already-member', /อยู่ในกลุ่มนี้แล้ว/],
+    ['resource-exhausted', 'too-many-attempts', /ลองผิดหลายครั้ง/],
+  ])('the server says %s / %s: the reason is said in Thai, nothing opens, no group is kept', async (code, reason, text) => {
+    const accounts = await atJoinScreen(async () => {
+      throw sdk(code, reason);
+    });
+    await typeCode('482915');
+    await press('join-go');
+    expect(screen.getByTestId('join-problem')).toHaveTextContent(text);
+    expect(screen.queryByTestId('app-inside')).toBeNull();
+    expect(await accounts.memberships()).toEqual([]);
+  });
+
+  it('no network: the call cannot be made, and that is said', async () => {
+    await atJoinScreen(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await typeCode('482915');
+    await press('join-go');
+    expect(screen.getByTestId('join-problem')).toHaveTextContent(/ต้องต่อเน็ต/);
+  });
+
+  it('joined, but the group cannot be fetched right now: the existing "could not ask" screen with its retry, never the code again; the retry finds the group', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let groups: Ref[] = [];
+    let failList = false;
+    const lookup: Lookup = async () => ({
+      myGroups: async () => {
+        if (failList) throw new Error('offline');
+        return groups;
+      },
+    });
+    const accounts = new MemoryAccountStore();
+    await accounts.saveUser(withEmail);
+    await render(accounts, lookup, jest.fn(async () => null), async () => null, async () => {
+      groups = [joined];
+      failList = true;
+      return { groupId: 'g-joined' };
+    });
+    await press('group-join');
+    await typeCode('482915');
+    await press('join-go');
+    expect(screen.getByTestId('group-check-failed')).toBeTruthy();
+    expect(screen.queryByTestId('join')).toBeNull();
+    failList = false;
+    await press('group-check-retry');
+    expect(screen.getByTestId('app-inside')).toBeTruthy();
+    expect(sessionGroupId()).toBe('g-joined');
   });
 });
