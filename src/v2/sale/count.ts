@@ -8,6 +8,7 @@
 
 import { openBasketIn, stdNetOfLog } from '../../core/bridge';
 import { canCount } from '../../core/project';
+import { moveQuestion } from '../../core/sale-move';
 import { recorderFigures } from '../../core/sale-points';
 import type { useSaleView } from './pieces';
 
@@ -22,8 +23,9 @@ export function countModel(view: ReturnType<typeof useSaleView>, pointId: string
   const counted = recorderFigures(events, master, day, pointId, mode, state.price?.satangPerKg ?? null);
   const open = openBasketIn(events, master, day, pointId, mode, stdNetOfLog(events));
   // `next`: the short basket is left as it is, chosen at the next point. At its own point the point is finished: nothing counts there (owner 2026-10-17).
-  const leftShort = open && open.pointId !== pointId && fillParam === 'next' ? open : null;
-  const filling = !!open && open.pointId !== pointId && !leftShort;
+  const asked = moveQuestion(events, master, day, pointId, mode);
+  const leftShort = asked && fillParam === 'next' ? asked : null;
+  const filling = !!asked && !leftShort;
   const waiting = !!open && open.pointId === pointId;
   const fill: Fill = fillParam === 'part' ? 'part' : 'full';
   const figs = leftShort ? { ...counted, currentNo: leftShort.basketNo + 1 } : counted;
