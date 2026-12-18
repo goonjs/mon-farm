@@ -41,6 +41,9 @@ describe('moveQuestion — what to ask when the position changes (one function, 
     ['a backfilled point total at the same point below the live partial', () => base().backfillAt('p1', 1).backfillAt('p1', 2).acceptAt('p1', 3).shortAt('p1', 4, 37_000).build(), 'p2', 4],
     ['a short topped up to full: nothing left to ask', () => { const root = base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).build().at(-1)!.id; return base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).partAt(root, 'p1', 2, 15_000).build(); }, 'p2', null],
     ['undo of the partial: the question goes away', () => { const t = base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).build().at(-1)!.id; return base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).undo('p1', t).build(); }, 'p2', null],
+    ['soft-deleted partial: the question goes away', () => { const t = base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).build().at(-1)!.id; return base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).remove(t).build(); }, 'p2', null],
+    ['soft-deleted, then restored: the question comes back', () => { const t = base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).build().at(-1)!.id; return base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).remove(t).restore(t).build(); }, 'p2', 2],
+    ['sale closed after the partial: the function still answers (screens leave a closed sale before asking)', () => base().acceptAt('p1', 1).shortAt('p1', 2, 37_000).sys({ t: 'sale_closed' }).build(), 'p2', 2],
   ])('%s', (_name, log, to, basketNo) => {
     const ev = log();
     expect(q(ev, to)?.basketNo ?? null).toBe(basketNo);
@@ -49,6 +52,19 @@ describe('moveQuestion — what to ask when the position changes (one function, 
     expect(q([...ev, ...ev], to)?.basketNo ?? null).toBe(basketNo);
     // planMove is the same decision, not a copy
     expect(planMove(ev, projectSale(ev, 's'), master(), DAY, to, 'per-tapper', 'skip').ask?.basketNo ?? null).toBe(basketNo);
+  });
+
+  it('two devices both recorded a short #2 at p1 offline, then synced: both are open, the later number wins, same answer in any order', () => {
+    const a = base().acceptAt('p1', 1);
+    const dev1 = a.fork('dev-1').shortAt('p1', 2, 37_000);
+    const dev2 = a.fork('dev-2').shortAt('p1', 2, 30_000);
+    const merged = [...dev1.build(), ...dev2.build().filter((e) => !dev1.build().some((x) => x.id === e.id))];
+    const ask = q(merged, 'p2');
+    expect(ask?.basketNo).toBe(2);
+    // pinned: the first in fold order (dev-1's 35 kg); a conflict never merges the two readings
+    expect(ask?.haveG).toBe(35_000);
+    expect(q([...merged].reverse(), 'p2')).toEqual(ask);
+    expect(q([...merged, ...merged], 'p2')).toEqual(ask);
   });
 
   it('numbering per point: each point keeps its own open basket, so moving never asks', () => {
