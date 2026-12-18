@@ -93,6 +93,7 @@ section{display:flex;flex-direction:column;gap:10px}
 .hrow .kg{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}.hrow .chev{font-size:22px;color:var(--ns)}
 .hrow.on{background:#eaf1fa;margin:0 -8px;padding:8px}
 .tag2{font-size:11.5px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--sunk);color:var(--ns)}
+.tg{display:block;width:max-content;margin-top:3px;white-space:nowrap}
 .tag2.w{background:var(--ws);color:var(--w)}
 .opt{display:flex;align-items:center;gap:12px;min-height:60px;border:1px solid var(--ru);border-radius:14px;padding:8px 14px}
 .opt b{flex:1}.opt .chev{font-size:22px;color:var(--ns)}
@@ -117,13 +118,13 @@ section{display:flex;flex-direction:column;gap:10px}
 <div class="card"><span class="lbl">ที่จุด A มียางกี่ กก.</span><div class="field on"><div class="k"><small>น้ำหนักยางสุทธิ</small><span class="v">35<span class="u"> กก.</span></span></div></div><span class="hint">ตาชั่งอ่าน 37 (หักเข่ง 2 กก.) · ตาชั่งอ่านแทนได้</span></div>
 <div class="sum"><span>จุด A · เข่ง 21 ไม่เต็ม <b>35 กก.</b></span><span>จุด B · เติม <b>15 กก.</b> ให้เต็ม 50</span></div>
 <div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn">⌫</span><span>0</span><span class="ok">✓</span></div></div>
-<div class="btn" style="margin:0 16px 16px">แบ่งเข่ง 21</div></div><p class="note">น้ำหนักเป็น กก. สุทธิ เหมือนเครื่องมือเข่งไม่เต็มบนหน้านับ (สลับอ่านตาชั่งได้) · ค่าต้องน้อยกว่า 50 กก. มิฉะนั้นปุ่มไม่เปิด · ส่วนที่เหลือคิดให้ ไม่ต้องใส่</p></div></div></section>
+<div class="btn" style="margin:0 16px 16px">แบ่งเข่ง 21</div></div><p class="note">น้ำหนักเป็น กก. สุทธิ เหมือนเครื่องมือเข่งไม่เต็มบนหน้านับ (สลับอ่านตาชั่งได้) · ค่าต้องมากกว่า 0 และน้อยกว่าน้ำหนักเข่ง 21 เดิม (50 กก.) มิฉะนั้นปุ่มไม่เปิด · ส่วนที่เหลือ = น้ำหนักเข่งเดิม − ค่าที่จุด A คิดให้ ไม่ต้องใส่</p></div></div></section>
 <section><h2>3 · ผลในประวัติเข่ง</h2><div class="pair"><div class="col"><span class="tag after">เสนอ</span><div class="phone" id="s3-done"><div class="ab"><span class="back">‹</span><div class="t"><b>รายการเข่ง</b><small>การขาย 17 พ.ย. 2569</small></div><span class="sync">ซิงก์แล้ว</span></div><div class="body">
 <div class="card"><div class="hrow"><span class="no">22</span><div class="m"><b>จุด B</b><small>สมชาย · เข่งเต็ม</small></div><span class="kg">50 กก.</span><span class="chev">›</span></div>
-<div class="hrow"><span class="no">21</span><div class="m"><b>จุด B</b><small>สมชาย · เติมส่วนที่เหลือ <span class="tag2 w">ต่อจากจุด A</span></small></div><span class="kg">15 กก.</span><span class="chev">›</span></div>
-<div class="hrow"><span class="no">21</span><div class="m"><b>จุด A</b><small>สมชาย · เข่งไม่เต็ม <span class="tag2 w">แบ่งทีหลัง</span></small></div><span class="kg">35 กก.</span><span class="chev">›</span></div>
+<div class="hrow"><span class="no">21</span><div class="m"><b>จุด B</b><small>สมชาย · เติมส่วนที่เหลือ<span class="tag2 w tg">ต่อจากจุด A</span></small></div><span class="kg">15 กก.</span><span class="chev">›</span></div>
+<div class="hrow"><span class="no">21</span><div class="m"><b>จุด A</b><small>สมชาย · เข่งไม่เต็ม<span class="tag2 w tg">แบ่งทีหลัง</span></small></div><span class="kg">35 กก.</span><span class="chev">›</span></div>
 <div class="hrow"><span class="no">20</span><div class="m"><b>จุด A</b><small>สมชาย · เข่งเต็ม</small></div><span class="kg">50 กก.</span><span class="chev">›</span></div></div>
-<div class="sum"><span>ยอดรวมเท่าเดิม <b>Σ 135 กก.</b></span></div></div></div><p class="note">เลขเข่ง 21 คงเดิม ยอดรวมกก. เท่าเดิม · เข่ง 21 เดิมถูกยกเลิก (ขีดฆ่า) เก็บเหตุผล "แบ่งเข่ง" · ไม่มีปุ่มรวมกลับ ถ้าผิดให้ยกเลิกแล้วบันทึกใหม่</p></div></div></section>
+<div class="sum"><span>ยอด 4 แถวนี้ <b>Σ 150 กก.</b> เท่าก่อนแบ่ง</span></div></div></div><p class="note">เลขเข่ง 21 คงเดิม ยอดรวมกก. เท่าเดิม · เข่ง 21 เดิมถูกยกเลิก (ขีดฆ่า) เก็บเหตุผล "แบ่งเข่ง" · ไม่มีปุ่มรวมกลับ ถ้าผิดให้ยกเลิกแล้วบันทึกใหม่</p></div></div></section>
 <section><h2>คำถามถึงเจ้าของ (ร่าง)</h2><p class="why"><b>Q1</b> ใส่น้ำหนักที่จุด A เป็น กก. สุทธิ (สลับอ่านตาชั่งได้) ตามเครื่องมือเข่งไม่เต็มเดิม โอเคไหม? · <b>Q2</b> ถ้าจุด A กับจุด B เป็นคนกรีดคนละคน (เงินเปลี่ยน) ให้ไม่เปิดตัวเลือกนี้ แล้วให้ยกเลิกเข่งและบันทึกใหม่เหมือนเดิม โอเคไหม? · <b>Q3</b> ถ้ามีการติ๊กจ่ายเงินแล้ว (ล็อกการนับ) ปิดตัวเลือกนี้ โอเคไหม?</p></section>
 </main>
 </body></html>
