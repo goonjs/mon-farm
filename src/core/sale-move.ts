@@ -19,6 +19,25 @@ export interface MovePlan {
   readonly gate: boolean;
 }
 
+/**
+ * THE question asked when weighing moves to `pointId`: the same tapper's short
+ * basket still open at another point → ask fill / part / next (D-57). Every
+ * screen that decides this (picker, counter, resume after reload) calls this
+ * and nothing else (`move-question-guard.test.ts`). Only numbering per tapper
+ * shares a basket between points; per point each point keeps its own (D-46).
+ */
+export function moveQuestion(
+  events: readonly SaleEvent[],
+  master: MasterState,
+  day: string,
+  pointId: string,
+  mode: NumberingMode,
+): OpenBasket | null {
+  if (mode !== 'per-tapper') return null;
+  const open = openBasketIn(events, master, day, pointId, mode, stdNetOfLog(events));
+  return open && open.pointId !== pointId ? open : null;
+}
+
 export function planMove(
   events: readonly SaleEvent[],
   state: SaleState,
@@ -30,9 +49,8 @@ export function planMove(
 ): MovePlan {
   const farmId = master.points.find((p) => p.id === pointId)?.propertyId ?? '';
   const std = stdNetOfLog(events);
-  const open = mode === 'per-tapper' ? openBasketIn(events, master, day, pointId, mode, std) : null;
   return {
-    ask: open && open.pointId !== pointId ? open : null,
+    ask: moveQuestion(events, master, day, pointId, mode),
     closes: tapperChangeClosures(events, master, day, pointId, mode, std),
     gate: pointGateNeeded(state, events, pointId, farmId, zeroCheck),
   };
