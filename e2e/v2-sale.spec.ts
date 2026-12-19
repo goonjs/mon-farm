@@ -246,6 +246,7 @@ test('back from the summary to the check page and forward again keeps what was c
   await expect(id('co-summary')).toBeVisible();
   await expect(id('co-deduct-nat')).toContainText('0.00');
   await expect(id('co-confirm')).toBeEnabled();
+  await evidence(page, 'docs/ux/screenshots/e05-draft/after-reload.png');
 });
 
 test('a sale for an earlier day takes part of a later-dated debt as separate cash (E05-S10)', async ({ page }) => {
