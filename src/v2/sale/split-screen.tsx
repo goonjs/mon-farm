@@ -18,7 +18,7 @@ import { tapperOn } from '../../core/master';
 import { useFinance } from '../../finance/use-finance';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AppText, BottomSheet, Button, cardStyle, Chip, CTA } from '../../ui';
+import { AppText, BottomSheet, Button, cardStyle, CTA } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { Banner, kgText, useSaleView } from './pieces';
 import { TypedReading } from './short-reading';
@@ -81,32 +81,30 @@ export function SplitScreen() {
     >
       <View style={{ ...cardStyle(t), padding: t.space.md, gap: t.space.sm }}>
         <AppText variant="label" style={{ color: t.color.inkSoft }}>{msg('split.where', { n: source.basketNo })}</AppText>
-        <View testID="split-a" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, borderWidth: t.border.hair, borderColor: t.color.rule, borderRadius: t.radius.md, padding: t.space.sm }}>
-          <View style={{ flex: 1 }}>
-            <AppText variant="heading">{pointName(source.aPointId)}</AppText>
-            <AppText variant="caption">{msg('split.whereAuto', { name: tapperName })}</AppText>
-          </View>
-          <Chip label={msg('split.auto')} />
+        <View testID="split-a" style={{ borderWidth: t.border.hair, borderColor: t.color.rule, borderRadius: t.radius.md, padding: t.space.sm }}>
+          <AppText variant="heading">{pointName(source.aPointId)}</AppText>
+          <AppText variant="caption">{msg('split.whereAuto', { name: tapperName })}</AppText>
         </View>
       </View>
       <View style={{ ...cardStyle(t), padding: t.space.md, gap: t.space.sm }}>
         <AppText variant="label" style={{ color: t.color.inkSoft }}>{msg('split.kgLabel', { point: pointName(source.aPointId) })}</AppText>
         <TypedReading
+          initial="net"
           startKg={Math.round((offsetG + source.netG * 0.7) / 1000)}
           offsetKg={offsetG / 1000}
           onChange={(kg) => {
             setReadingKg(kg);
             setTyped(true);
           }}
+          between={
+            <View testID="split-sum" style={{ backgroundColor: t.color.surfaceSunk, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xxs }}>
+              <AppText variant="body">{msg('split.sumA', { point: pointName(source.aPointId), n: source.basketNo, kg: plan?.ok ? kgText(plan.keptG) : '–' })}</AppText>
+              <AppText variant="body">{msg('split.sumB', { point: pointName(source.bPointId), kg: plan?.ok ? kgText(plan.restG) : '–', full: kgText(source.netG) })}</AppText>
+              {bad ? <AppText testID="split-bad" variant="bodySm" style={{ color: t.color.reject }}>{msg('split.bad', { kg: kgText(source.netG) })}</AppText> : null}
+            </View>
+          }
         />
-        {bad ? <AppText testID="split-bad" variant="bodySm" style={{ color: t.color.reject }}>{msg('split.bad', { kg: kgText(source.netG) })}</AppText> : null}
       </View>
-      {plan?.ok ? (
-        <View testID="split-sum" style={{ backgroundColor: t.color.surfaceSunk, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xxs }}>
-          <AppText variant="body">{msg('split.sumA', { point: pointName(source.aPointId), n: source.basketNo, kg: kgText(plan.keptG) })}</AppText>
-          <AppText variant="body">{msg('split.sumB', { point: pointName(source.bPointId), kg: kgText(plan.restG), full: kgText(source.netG) })}</AppText>
-        </View>
-      ) : null}
       <BottomSheet open={confirm} onClose={() => setConfirm(false)} title={msg('split.confirmTitle')} testID="split-confirm">
         <AppText variant="body">{msg('split.confirmBody', { name: tapperName, n: source.basketNo })}</AppText>
         <Button testID="split-confirm-go" variant="primary" onPress={run}>

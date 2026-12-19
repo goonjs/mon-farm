@@ -21,7 +21,7 @@ import { basketList, type BasketRow } from '../../core/sale-points';
 import { clockSeconds } from '../../core/thai-date';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AlertIcon, AppText, BasketIcon, BottomSheet, Button, cardStyle, Check, ChevronRight, Chip, RadioCard, ScaleIcon, SegmentedControl, TextLink, ValueBox } from '../../ui';
+import { AlertIcon, AppText, BasketIcon, BottomSheet, cardStyle, Check, ChevronRight, Chip, RadioCard, ScaleIcon, SegmentedControl, TextLink, ValueBox } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { Banner, IconLine, kgText, useSaleView } from './pieces';
 
@@ -183,9 +183,19 @@ export function HistoryScreen() {
         </>
       )}
       <BottomSheet open={splitRow !== null} onClose={() => setSplitRow(null)} title={splitRow ? msg('split.sheetTitle', { n: splitRow.basketNo, point: place(splitRow), kg: kgText(splitRow.netG) }) : ''} testID="split-row-sheet">
-        <Button testID="split-open" variant="row" onPress={() => { const id = splitRow?.id; setSplitRow(null); if (id) router.push(`/v2/sale/${saleId}/split?basket=${id}` as Href); }}>
-          {msg('split.row')}
-        </Button>
+        <Pressable
+          testID="split-open"
+          accessibilityRole="button"
+          onPress={() => {
+            const id = splitRow?.id;
+            setSplitRow(null);
+            if (id) router.push(`/v2/sale/${saleId}/split?basket=${id}` as Href);
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.min + t.space.md, borderWidth: t.border.thick, borderColor: t.color.action, borderRadius: t.radius.md, paddingHorizontal: t.space.md }}
+        >
+          <Text style={{ flex: 1, fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, color: t.color.ink }}>{msg('split.row')}</Text>
+          <ChevronRight color={t.color.inkSoft} />
+        </Pressable>
       </BottomSheet>
     </FarmScreen>
   );
@@ -246,7 +256,7 @@ function HistoryRow({ row, top, latest, place, tapper, cumG, onOpen }: { row: Ba
           </View>
         ) : null}
       </View>
-      {onOpen ? <ChevronRight color={t.color.inkSoft} /> : null}
+      {onOpen ? <View style={{ alignSelf: 'center' }}><ChevronRight color={t.color.inkSoft} /></View> : null}
     </Pressable>
   );
 }

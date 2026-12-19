@@ -1167,10 +1167,9 @@ test.describe('E04-S27 split a full basket between two points', () => {
     expect(await textFit(page)).toEqual([]);
     await id('split-open').click();
     await expect(id('split-a')).toContainText('จุด 1');
-    await expect(id('split-a')).toContainText('อัตโนมัติ');
-    // Scale reading 37 (basket 2 kg): the net rubber 35 follows — same entry as the short-basket tool.
-    for (const k of '37') await id(`reading-pad-key-${k}`).click();
-    await expect(id('reading-net-value')).toHaveText('35');
+    // The net rubber is typed first (owner 2026-12-19); the scale reading (basket 2 kg) follows — same entry as the short-basket tool.
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await expect(id('reading-scale-value')).toHaveText('37');
     await expect(id('split-sum')).toContainText('เข่ง 21 ไม่เต็ม 35');
     await expect(id('split-sum')).toContainText('เติม 15');
     await shot(page, '../../e04-s27/build/2-split');
@@ -1201,13 +1200,13 @@ test.describe('E04-S27 split a full basket between two points', () => {
     const id = on(page);
     const { id21 } = await seedSplitSale(page, 'sale-split5');
     await page.goto(`/v2/sale/sale-split5/split?basket=${id21}`);
-    for (const k of '37') await id(`reading-pad-key-${k}`).click();
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
     await id('split-go').click();
     await expect(id('history')).toBeVisible();
     await page.goto('/v2/sale/sale-split5/check');
     await expect(id('check-card')).toBeVisible();
     await shot(page, '../../e04-s27/build/5-check-before');
-    await expect(id('check-joined-row')).toContainText('จุด 1 35 + จุด 2 15');
+    await expect(id('check-joined-row')).toContainText('จุด 1 · 35 กก. + จุด 2 · 15 กก.');
     await expect(id('check-joined')).toContainText('1');
     await shot(page, '../../e04-s27/build/6-check-after');
     expect(await textFit(page)).toEqual([]);
@@ -1219,7 +1218,7 @@ test.describe('E04-S27 split a full basket between two points', () => {
     await page.goto('/v2/sale/sale-split4/history');
     await id(`hist-row-${id21}`).click();
     await id('split-open').click();
-    for (const k of '37') await id(`reading-pad-key-${k}`).click();
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
     await id('split-go').click();
     await expect(id('history')).toBeVisible();
     await expect(page.locator('[data-testid^="hist-joined-tag-"]').filter({ visible: true })).toHaveCount(1);

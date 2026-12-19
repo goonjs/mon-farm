@@ -69,11 +69,25 @@ const CFG: EntryConfig = { kind: 'decimal', maxDigits: 3, decimals: 1 };
  * Starts from `startKg` (the scale reading). `onChange` gets the scale reading
  * the typed weight means, or `null` while nothing usable is typed.
  */
-export function TypedReading({ startKg, offsetKg, onChange }: { startKg: number; offsetKg: number; onChange: (readingKg: number | null) => void }) {
+export function TypedReading({
+  startKg,
+  offsetKg,
+  onChange,
+  initial = 'scale',
+  between,
+}: {
+  startKg: number;
+  offsetKg: number;
+  onChange: (readingKg: number | null) => void;
+  /** Which card is typed first (the short-basket tool: the scale; the basket split: the net rubber, E04-S27). */
+  initial?: Side;
+  /** A screen's own lines between the two cards and the pad (E04-S27: what the split will record). */
+  between?: React.ReactNode;
+}) {
   const t = useTheme();
   const msg = useT();
-  const [src, setSrc] = useState<Side>('scale');
-  const [entry, setEntry] = useState<EntryState>(() => startEntry(fieldKg(startKg)));
+  const [src, setSrc] = useState<Side>(initial);
+  const [entry, setEntry] = useState<EntryState>(() => startEntry(fieldKg(initial === 'net' ? netFromReading(startKg, offsetKg) : startKg)));
   const [guess, setGuess] = useState(true);
   const typed = parseKg(entry.raw);
   const other = typed === null ? '' : fieldKg(src === 'scale' ? netFromReading(typed, offsetKg) : readingFromNet(typed, offsetKg));
@@ -167,6 +181,7 @@ export function TypedReading({ startKg, offsetKg, onChange }: { startKg: number;
         {msg(offsetKg === 0 ? 'v2s.eqZero' : 'v2s.eqOffset', { n: fieldKg(offsetKg) })}
       </AppText>
       {field('net')}
+      {between}
       <NumberPad variant="decimal" onKey={press} onDone={() => {}} testID="reading-pad" />
     </View>
   );
