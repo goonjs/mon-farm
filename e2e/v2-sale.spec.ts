@@ -241,6 +241,11 @@ test('back from the summary to the check page and forward again keeps what was c
   await expect(id('co-summary')).toBeVisible();
   await expect(id('co-deduct-nat')).toContainText('0.00');
   await expect(id('co-confirm')).toBeEnabled();
+  // a page reload (refresh, reopened app, new deploy) keeps it too (owner 2026-12-18 "อย่าให้รีเซต")
+  await page.reload();
+  await expect(id('co-summary')).toBeVisible();
+  await expect(id('co-deduct-nat')).toContainText('0.00');
+  await expect(id('co-confirm')).toBeEnabled();
 });
 
 test('a sale for an earlier day takes part of a later-dated debt as separate cash (E05-S10)', async ({ page }) => {

@@ -44,6 +44,7 @@ import { lastRepay, lastRounding, localPreferenceStore, rememberCloseout, type P
 import { sessionGroupId } from '../../../store/session';
 import { useSaleMoney } from '../../money/sale/use-sale-money';
 import { useMaster } from '../../farm/pieces';
+import { draftKey, readDraft, removeDraft, writeDraft, type DraftStorage } from './draft-storage';
 
 // ── the draft, in memory, per sale ──────────────────────────────────────────
 
@@ -73,11 +74,36 @@ export interface CloseoutDraft {
 const EMPTY_DRAFT: CloseoutDraft = { workers: {}, rounding: null, debtChecked: [], debtAnswered: false, owedChecked: [], owedAnswered: false, owedChoice: {}, seen: {} };
 
 const drafts = new Map<string, CloseoutDraft>();
+/** Sales whose saved copy was already looked for this session. */
+const looked = new Set<string>();
+/** Tests give their own storage; the app uses the browser's. */
+let storageOverride: DraftStorage | null | undefined;
+export function setDraftStorage(storage: DraftStorage | null | undefined): void {
+  storageOverride = storage;
+}
+/** Forgets what is in memory but not what is saved — what a page reload does. */
+export function forgetDraftMemory(): void {
+  drafts.clear();
+  looked.clear();
+}
+const keyOf = (saleId: string) => draftKey(groupOr(), saleId);
+/** The draft of a sale: in memory, else the copy saved on this device (looked for once), else empty. */
+function draftOf(saleId: string): CloseoutDraft {
+  const mem = drafts.get(saleId);
+  if (mem) return mem;
+  if (!saleId || looked.has(saleId)) return EMPTY_DRAFT;
+  looked.add(saleId);
+  const saved = readDraft(keyOf(saleId), storageOverride);
+  if (saved) drafts.set(saleId, saved);
+  return saved ?? EMPTY_DRAFT;
+}
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
 export function updateDraft(saleId: string, change: (d: CloseoutDraft) => CloseoutDraft): void {
-  drafts.set(saleId, change(drafts.get(saleId) ?? EMPTY_DRAFT));
+  const next = change(draftOf(saleId));
+  drafts.set(saleId, next);
+  if (saleId) writeDraft(keyOf(saleId), next, storageOverride);
   notify();
 }
 
@@ -96,6 +122,8 @@ export function afterConfirm(d: CloseoutDraft): CloseoutDraft {
 
 export function clearDraft(saleId: string): void {
   drafts.delete(saleId);
+  looked.add(saleId);
+  if (saleId) removeDraft(keyOf(saleId), storageOverride);
   notify();
 }
 
@@ -105,7 +133,7 @@ export function useCloseoutDraft(saleId: string): CloseoutDraft {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    () => drafts.get(saleId) ?? EMPTY_DRAFT,
+    () => draftOf(saleId),
     () => EMPTY_DRAFT,
   );
 }
@@ -138,6 +166,10 @@ export function useCloseout(store: PreferenceStore = localPreferenceStore) {
   const debts = useMemo(() => projectDebts(fin.events ?? [], counts), [fin.events, counts]);
   /** A completed sale is read-only (review #2): nothing here writes for it. */
   const closed = money.loaded && statusCountsAsClosed(money.state);
+  // A finished sale needs no draft: the saved copy goes too (it would only be stale).
+  useEffect(() => {
+    if (closed && saleId) clearDraft(saleId);
+  }, [closed, saleId]);
 
   const ready = money.loaded && !!money.settlement && fin.events !== null && fin.state !== null;
 
