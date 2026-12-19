@@ -78,9 +78,8 @@ function fakeStorage(broken = false) {
   };
   return {
     m,
-    getItem: (k: string) => f(() => m.get(k) ?? null) as string | null,
-    setItem: (k: string, v: string) => void f(() => m.set(k, v)),
-    removeItem: (k: string) => void f(() => m.delete(k)),
+    get: (k: string) => f(() => m.get(k) ?? null) as string | null,
+    set: (k: string, v: string) => void f(() => m.set(k, v)),
   };
 }
 
@@ -158,7 +157,9 @@ describe('the close-out draft survives a reload (owner 2026-12-18: "อย่า
     setDraftStorage(st);
     updateDraft(SALE, (d) => ({ ...d, debtAnswered: true }));
     clearDraft(SALE);
-    expect(st.m.size).toBe(0);
+    expect([...st.m.values()].every((v) => v === '')).toBe(true);
+    forgetDraftMemory();
+    expect(renderHook(() => useCloseoutDraft(SALE)).result.current.debtAnswered).toBe(false);
   });
 
   it('after a reload the summary still shows what was chosen (แดง ไม่หัก = 0.00)', async () => {
@@ -190,7 +191,7 @@ describe('the close-out draft survives a reload (owner 2026-12-18: "อย่า
     const r = wrap(<SaleProvider saleId={DONE}><CloseoutSummaryScreen /></SaleProvider>);
     await flush();
     await flush();
-    expect(st.m.size).toBe(0);
+    expect([...st.m.values()].every((v) => v === '')).toBe(true);
     r.unmount();
   });
 });
