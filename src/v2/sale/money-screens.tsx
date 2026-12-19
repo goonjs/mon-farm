@@ -102,6 +102,8 @@ function SaleFigures({ s, prefix, children }: { s: Settlement; prefix: string; c
   const msg = useT();
   const { events, master, day, nameOf } = useSaleView();
   const shorts = basketList(events).filter((r) => r.status === 'live' && r.short);
+  // A basket made of parts (topped up, or split between two points) is full but not one weighing: say where each part was.
+  const joined = basketList(events).filter((r) => r.status === 'live' && !r.short && !r.part && (r.partsG?.length ?? 0) > 1);
   const placeOf = (pointId: string) => {
     const pt = master?.points.find((p) => p.id === pointId);
     return `${master?.properties.find((f) => f.id === pt?.propertyId)?.name ?? ''} ${pt?.name ?? ''}`;
@@ -118,6 +120,17 @@ function SaleFigures({ s, prefix, children }: { s: Settlement; prefix: string; c
       <Kv label={msg('v2s.shortCount', { n: s.totals.shortBaskets })} value={msg('v2f.kg', { n: kgText(s.totals.shortNetG) })} testID={`${prefix}-short`} />
       {shorts.map((r) => (
         <Kv key={r.id} testID={`${prefix}-short-row`} indent tone="muted" label={ownerOf(r.pointId) ? msg('v2s.shortAtBy', { place: placeOf(r.pointId), n: r.basketNo, name: ownerOf(r.pointId) }) : msg('v2s.shortAt', { place: placeOf(r.pointId), n: r.basketNo })} value={msg('v2f.kg', { n: kgText(r.netG) })} />
+      ))}
+      {joined.length ? <Kv label={msg('v2s.joinedCount', { n: joined.length })} value={msg('v2f.kg', { n: kgText(joined.reduce((a, r) => a + r.netG, 0)) })} testID={`${prefix}-joined`} /> : null}
+      {joined.map((r) => (
+        <Kv
+          key={r.id}
+          testID={`${prefix}-joined-row`}
+          indent
+          tone="muted"
+          label={msg('v2s.joinedAt', { n: r.basketNo, parts: (r.partsG ?? []).map((g, i) => msg('v2s.joinedPart', { point: master?.points.find((p) => p.id === r.partPoints?.[i])?.name ?? '', kg: kgText(g) })).join(' + ') })}
+          value={msg('v2f.kg', { n: kgText(r.netG) })}
+        />
       ))}
       {children}
       <TotalRow label={msg('v2s.saleTotal')} value={baht(s.grossSatang)} unit={msg('v2s.bahtUnit')} testID={`${prefix}-total`} size={26} />
