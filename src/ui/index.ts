@@ -11,6 +11,7 @@ export { ActionTile, type TileBadge, type TileState } from './action-tile';
 export { BottomSheet } from './bottom-sheet';
 export { Button, CTA, PinnedActions, type ButtonVariant } from './button';
 export { Card, CardLabel, cardStyle } from './card';
+export { Carousel, type CarouselPage } from './carousel';
 export { Chip, type ChipTone } from './chip';
 export { ChoiceTile, ChoiceTiles, QuickLinks, TileGrid, ValueBox, type ChoiceKind, type ChoiceTone } from './choice-tiles';
 export { DateField, type DateFieldProps } from './date-field';
