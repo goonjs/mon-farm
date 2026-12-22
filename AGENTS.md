@@ -339,7 +339,8 @@ question blocks the commit, and the commit is what a push is waiting on.
 - **The PR that does the work updates its story** (owner 2026-12-22). Tick the
   AC it meets (the AC text stays as agreed) and update `Status:`, keeping the
   quoted yes. A PR that finishes a story sets `Status: Done` itself, before
-  review, so it takes effect on merge and needs no follow-up PR.
+  review, so it takes effect on merge and needs no follow-up PR. On the branch
+  that `Done` is provisional: if review or CI fails, fix it or set it back.
 - **Milestone order is in `docs/epics/README.md`** (owner 2026-12-22). Do not
   list the dashboard's whole `board` collection (about 100k tokens); read one
   document if you need it.
