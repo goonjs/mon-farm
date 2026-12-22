@@ -186,8 +186,8 @@ export const th = {
 
   // sources sheet (CO-9, A8, A25)
   'co.src.title': 'ที่มาของเงินแต่ละก้อน',
-  'co.src.pageMoney': 'เงินแต่ละก้อน',
-  'co.src.pageRubber': 'ยางแต่ละจุด',
+  'co.src.secMoney': 'เงินแต่ละก้อน',
+  'co.src.secRubber': 'ยางแต่ละจุด',
   'co.hist.line': '{kg} × {price} × {pct}%',
   'co.hist.debt': '− หนี้ {amount}',
   'co.hist.netting': '+ หักกลบ {amount}',

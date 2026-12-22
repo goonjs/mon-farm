@@ -647,10 +647,3 @@ use `ink` at `figure`/`displayXl` size on `surfaceRaised`, ≥7:1.
 พื้นการ์ด (`surfaceRaised` + มุม `lg`) พร้อมช่องไอคอนสีอ่อน (`md`) และสไตล์ไอคอน (§12.7); แถบนำทางล่าง FAB
 แดชบอร์ด และการชั่งแบบเป็นขั้น ๆ ไม่ใช่ requirement ใช้ทำ mockup วาง flow ก่อน แล้วค่อยเขียน story:
 [`mockups/flow-v1.html`](mockups/flow-v1.html)
-
-## 13. Carousel (E05-S13, owner 2026-12-22)
-
-`Carousel` (`src/ui/carousel.tsx`): pages swiped left and right, each page's name
-on top with a mark under it (long bar = on screen, dot = not). The names are tap
-targets too. Use it for two or three read-only views of one thing, inside a place
-that already scrolls down. Not for forms or steps that must be done in order.

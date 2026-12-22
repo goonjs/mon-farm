@@ -85,14 +85,15 @@ async function openSheet() {
 }
 
 describe('E05-S13 · ดูที่มา', () => {
-  it('one sheet, two named pages (PS-2, PS-3)', async () => {
+  it('one page: the rubber first, then the money, each under its heading (PS-2, PS-3)', async () => {
     await openSheet();
-    expect(screen.getByTestId('src-pages-tab-money')).toHaveTextContent('เงินแต่ละก้อน');
-    expect(screen.getByTestId('src-pages-tab-rubber')).toHaveTextContent('ยางแต่ละจุด');
-    expect(screen.getByTestId('co-src-shares')).toBeTruthy();
+    const shown = JSON.stringify(screen.toJSON());
+    const order = ['"ยางแต่ละจุด"', 'src-total', `src-tapper-note-${farm.red}`, '"เงินแต่ละก้อน"', 'co-src-shares'].map((x) => shown.indexOf(x));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('page 1 shows each tapper\'s debt: taken today and left now, not tappable (PS-4)', async () => {
+  it('the money part shows each tapper\'s debt: taken today and left now, not tappable (PS-4)', async () => {
     await openSheet();
     const red = screen.getByTestId(`co-debt-row-${farm.red}`);
     expect(red).toHaveTextContent(/−3,250\.00/);
@@ -103,12 +104,12 @@ describe('E05-S13 · ดูที่มา', () => {
     expect(screen.getByTestId(`co-debt-row-${farm.nat}`)).toHaveTextContent(/ตอนนี้เหลือ 4,750\.00/);
   });
 
-  it('page 2 shows the sale figures, each tapper per point and the pay line (PS-5)', async () => {
+  it('the rubber part shows the sale figures, each tapper per point and the pay line (PS-5)', async () => {
     await openSheet();
-    expect(screen.getByTestId('src-total', { includeHiddenElements: true })).toHaveTextContent('28,875.00');
-    expect(screen.getByTestId(`src-tapper-kg-${farm.red}`, { includeHiddenElements: true })).toHaveTextContent(/367\.5/);
-    expect(screen.getByTestId(`src-tapper-note-${farm.red}`, { includeHiddenElements: true })).toHaveTextContent('367.5 กก. × 50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
-    expect(screen.getByTestId(`src-tapper-note-${farm.nat}`, { includeHiddenElements: true })).toHaveTextContent('210 กก. × 50 × 50% − หนี้ 5,250 = 0');
+    expect(screen.getByTestId('src-total')).toHaveTextContent('28,875.00');
+    expect(screen.getByTestId(`src-tapper-kg-${farm.red}`)).toHaveTextContent(/367\.5/);
+    expect(screen.getByTestId(`src-tapper-note-${farm.red}`)).toHaveTextContent('367.5 กก. × 50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
+    expect(screen.getByTestId(`src-tapper-note-${farm.nat}`)).toHaveTextContent('210 กก. × 50 × 50% − หนี้ 5,250 = 0');
   });
 
   it('no result on the pay line when the recorded deduction cannot be right (double or invalid)', () => {
@@ -124,8 +125,6 @@ describe('E05-S13 · ดูที่มา', () => {
   it('nothing to write and nothing written (PS-2, PS-7)', async () => {
     const before = [(await store().load(S)).length, (await financeStore.load()).length];
     await openSheet();
-    fireEvent.press(screen.getByTestId('src-pages-tab-rubber'));
-    await flush();
     for (const id of ['check-match', 'check-diff', 'co-debt-ok', 'co-debt-add', 'co-deduct-ok']) expect(screen.queryByTestId(id)).toBeNull();
     expect([(await store().load(S)).length, (await financeStore.load()).length]).toEqual(before);
   });

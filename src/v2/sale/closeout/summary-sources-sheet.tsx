@@ -20,7 +20,7 @@ import type { CloseoutPlan, SourcesSheet as Sources } from '../../../core/financ
 import type { BuyerOwes } from '../../../core/finance/pending-repays';
 import { useT } from '../../../i18n';
 import { useTheme } from '../../../theme';
-import { AppText, BottomSheet, Carousel, cardStyle, Check } from '../../../ui';
+import { AppText, BottomSheet, cardStyle, Check } from '../../../ui';
 import { signed } from '../person-money';
 import { baht, Line, MARK, shortBaht, WarnMark } from './summary-parts';
 
@@ -52,6 +52,16 @@ function Box({ n, title, ok, okText, children, testID, tint }: { n?: number; tit
   );
 }
 
+/** E05-S13: the two parts of the look-back sheet. */
+function Heading({ text }: { text: string }) {
+  const t = useTheme();
+  return (
+    <AppText accessibilityRole="header" style={{ fontWeight: t.font.weight.bold, fontSize: t.font.size.headingMd, borderBottomWidth: t.border.thick, borderBottomColor: t.color.ink, paddingBottom: t.space.xs }}>
+      {text}
+    </AppText>
+  );
+}
+
 export function SourcesSheet({
   src,
   plan,
@@ -65,7 +75,7 @@ export function SourcesSheet({
   saleTotalSatang: number;
   /** What the buyer still owes the farm on this sale (E06-S08); absent = nothing shown. */
   owes?: BuyerOwes;
-  /** E05-S13 (payment page): each tapper's debt under ②, and a second page for the rubber. */
+  /** E05-S13 (payment page): each tapper's debt under ②, and the rubber above the money. */
   history?: { readonly debt: ReactNode; readonly rubber: ReactNode };
   onClose: () => void;
 }) {
@@ -165,13 +175,12 @@ export function SourcesSheet({
   return (
     <BottomSheet open onClose={onClose} title={msg('co.src.title')} testID="co-sources-sheet" closeLabel={msg('co.close')}>
       {history ? (
-        <Carousel
-          testID="src-pages"
-          pages={[
-            { key: 'money', title: msg('co.src.pageMoney'), content: money },
-            { key: 'rubber', title: msg('co.src.pageRubber'), content: history.rubber },
-          ]}
-        />
+        <>
+          <Heading text={msg('co.src.secRubber')} />
+          {history.rubber}
+          <Heading text={msg('co.src.secMoney')} />
+          {money}
+        </>
       ) : (
         money
       )}

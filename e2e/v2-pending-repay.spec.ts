@@ -209,9 +209,9 @@ test('the largest text size: the ledger card and the sheet stay on screen, nothi
   console.log(`E06-S08 largest text, received sheet ÷ 844: ${h.toFixed(2)}`);
 });
 
-/** E05-S13: "ดูที่มา" is one read-only sheet with two swipe pages; nothing is cut, nothing is written. */
+/** E05-S13: "ดูที่มา" is one read-only sheet, rubber then money; nothing is cut, nothing is written. */
 for (const size of ['m', 'l'] as const) {
-  test(`ดูที่มา: two pages, read only, on screen at text size ${size} (E05-S13)`, async ({ page }) => {
+  test(`ดูที่มา: one page, read only, on screen at text size ${size} (E05-S13)`, async ({ page }) => {
     test.setTimeout(60_000);
     const id = on(page);
     if (size === 'l') await page.setViewportSize({ width: 320, height: 720 });
@@ -231,40 +231,31 @@ for (const size of ['m', 'l'] as const) {
     await seedFinance(page, [finEvent(1, now, 'd-red-1', loan(RED, 1_579_000, '2026-10-01')), finEvent(2, now, 'd-nat-1', loan(NAT, 835_000, '2026-10-01')), paid(3, RED, 325_000), paid(4, NAT, 525_000), finEvent(5, now, 'sale-rounding-sale-src', { t: 'sale_rounding_set', saleId: 'sale-src', mode: 'worker' })]);
     const written = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /event|finance/i.test(k)).sort()));
 
-    // Text on the page being viewed that crosses the screen's edge (the other page waits off screen, to be swiped to).
+    // Text in the sheet that crosses the screen's edge.
     const cut = () =>
-      page.evaluate(() => {
-        const pager = document.querySelector('[data-testid="src-pages-pager"]')!;
-        const box = pager.getBoundingClientRect();
-        return [...pager.querySelectorAll('div')]
-          .filter((d) => d !== pager.firstElementChild && (d.textContent ?? '').trim() !== '')
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="co-sources-sheet-panel"] div')]
+          .filter((d) => (d.textContent ?? '').trim() !== '')
           .map((d) => ({ d, r: d.getBoundingClientRect() }))
-          .filter(({ r }) => r.right > box.left + 1 && r.left < box.right - 1 && (r.right > Math.min(box.right, innerWidth) + 1 || r.left < box.left - 1))
-          .map(({ d }) => (d.textContent ?? '').slice(0, 30));
-      });
+          .filter(({ r }) => r.width > 0 && (r.right > innerWidth + 1 || r.left < -1))
+          .map(({ d }) => (d.textContent ?? '').slice(0, 30)),
+      );
 
     await page.goto('/v2/sale/sale-src/payment');
     await expect(id('payment')).toBeVisible();
     const before = await written();
     await id('pay-sources-open').click();
-    await expect(id('src-pages-tab-money')).toHaveAttribute('aria-selected', 'true');
-    await expect(id('co-debt-row-red')).toContainText('12,540.00');
-    expect(await cut()).toEqual([]);
-    await evidence(page, `docs/ux/screenshots/e05-s13/build/${size}-1-money.png`);
-
-    // a sideways swipe moves the mark
-    // react-native-web replaces the node's own scrollTo, so move it as a finger would: set scrollLeft.
-    await page.getByTestId('src-pages-pager').evaluate((el) => void (el.scrollLeft = el.clientWidth));
-    await expect(id('src-pages-tab-rubber')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('src-tapper-note-red')).toHaveText('350 กก. × 52.50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
-    await expect(page.getByTestId('src-tapper-note-red')).toBeInViewport();
     expect(await cut()).toEqual([]);
     await evidence(page, `docs/ux/screenshots/e05-s13/build/${size}-2-rubber.png`);
 
-    // and the name is a tap target, both ways
-    await id('src-pages-tab-money').click();
-    await expect(id('src-pages-tab-money')).toHaveAttribute('aria-selected', 'true');
+    // the money is further down the same page
+    await id('co-debt-row-red').scrollIntoViewIfNeeded();
+    await expect(id('co-debt-row-red')).toContainText('12,540.00');
+    await page.getByTestId('co-src-shares').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await expect(page.getByTestId('co-src-shares')).toBeInViewport();
+    expect(await cut()).toEqual([]);
+    await evidence(page, `docs/ux/screenshots/e05-s13/build/${size}-1-money.png`);
     expect(await written()).toEqual(before);
   });
 }
