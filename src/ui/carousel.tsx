@@ -5,7 +5,7 @@
  * the height follows the page on screen, so a short page leaves no blank tail.
  * Meant for a place that already scrolls down (a sheet, a screen). Tokens only.
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -23,15 +23,33 @@ export function Carousel({ pages, testID = 'carousel' }: { pages: readonly Carou
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const height = heights[pages[index]?.key ?? ''];
+  // While a tap's own scroll runs, the positions on the way must not move the mark back.
+  const target = useRef<number | null>(null);
   const go = (i: number) => {
+    target.current = width && i !== index ? i : null;
     setIndex(i);
     pager.current?.scrollTo({ x: i * width, animated: true });
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!width) return;
-    const i = Math.round(e.nativeEvent.contentOffset.x / width);
+    const x = e.nativeEvent.contentOffset.x;
+    if (target.current !== null) {
+      if (Math.abs(x - target.current * width) < 1) target.current = null;
+      return;
+    }
+    const i = Math.round(x / width);
     if (i !== index && i >= 0 && i < pages.length) setIndex(i);
   };
+
+  // A new width (rotation, window resize) keeps the same page on screen.
+  const shown = useRef(index);
+  useEffect(() => {
+    shown.current = index;
+  }, [index]);
+  useEffect(() => {
+    target.current = null;
+    pager.current?.scrollTo({ x: shown.current * width, animated: false });
+  }, [width]);
 
   return (
     <View testID={testID} style={{ gap: t.space.sm }}>
@@ -64,13 +82,23 @@ export function Carousel({ pages, testID = 'carousel' }: { pages: readonly Carou
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={onScroll}
+        onScrollBeginDrag={() => {
+          target.current = null;
+        }}
+        onTouchStart={() => {
+          target.current = null;
+        }}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={height ? { height } : undefined}
         contentContainerStyle={{ alignItems: 'flex-start' }}
       >
-        {pages.map((p) => (
+        {pages.map((p, i) => (
           <View
             key={p.key}
+            testID={`${testID}-page-${p.key}`}
+            aria-hidden={i !== index}
+            accessibilityElementsHidden={i !== index}
+            importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
             onLayout={(e) => {
               const h = e.nativeEvent.layout.height;
               setHeights((old) => (old[p.key] === h ? old : { ...old, [p.key]: h }));

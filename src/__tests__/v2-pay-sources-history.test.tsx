@@ -10,6 +10,8 @@ import { SaleProvider } from '../store/SaleProvider';
 import type { EventStore } from '../store/store';
 import { seedMockFarm, seedSale, type MockFarm } from '../test/sale-fixture';
 import { wrap } from '../test/render';
+import { th } from '../i18n/closeout-messages';
+import { payLine } from '../v2/sale/closeout/pay-history';
 import { CloseoutPayScreen } from '../v2/sale/closeout/pay-screen';
 
 jest.setTimeout(20_000);
@@ -96,15 +98,27 @@ describe('E05-S13 · ดูที่มา', () => {
     expect(red).toHaveTextContent(/−3,250\.00/);
     expect(red).toHaveTextContent(/ตอนนี้เหลือ 6,750\.00/);
     expect(red.props.accessibilityRole).toBeUndefined();
+    // The reason is what the app would propose, not what was done here: not said when looking back.
+    expect(red).not.toHaveTextContent(/หักเต็ม|หักครบ|ผ่อน|งวด/);
     expect(screen.getByTestId(`co-debt-row-${farm.nat}`)).toHaveTextContent(/ตอนนี้เหลือ 4,750\.00/);
   });
 
   it('page 2 shows the sale figures, each tapper per point and the pay line (PS-5)', async () => {
     await openSheet();
-    expect(screen.getByTestId('src-total')).toHaveTextContent('28,875.00');
-    expect(screen.getByTestId(`src-tapper-kg-${farm.red}`)).toHaveTextContent(/367\.5/);
-    expect(screen.getByTestId(`src-tapper-note-${farm.red}`)).toHaveTextContent('367.5 กก. × 50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
-    expect(screen.getByTestId(`src-tapper-note-${farm.nat}`)).toHaveTextContent('210 กก. × 50 × 50% − หนี้ 5,250 = 0');
+    expect(screen.getByTestId('src-total', { includeHiddenElements: true })).toHaveTextContent('28,875.00');
+    expect(screen.getByTestId(`src-tapper-kg-${farm.red}`, { includeHiddenElements: true })).toHaveTextContent(/367\.5/);
+    expect(screen.getByTestId(`src-tapper-note-${farm.red}`, { includeHiddenElements: true })).toHaveTextContent('367.5 กก. × 50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
+    expect(screen.getByTestId(`src-tapper-note-${farm.nat}`, { includeHiddenElements: true })).toHaveTextContent('210 กก. × 50 × 50% − หนี้ 5,250 = 0');
+  });
+
+  it('no result on the pay line when the recorded deduction cannot be right (double or invalid)', () => {
+    const msg = ((k: keyof typeof th | 'v2f.kg', v: Record<string, unknown> = {}) =>
+      (k === 'v2f.kg' ? '{n} กก.' : th[k]).replace(/\{(\w+)\}/g, (_, n: string) => String(v[n]))) as never;
+    const base = { totalSatang: 800_000, nettingSatang: 0, cashSatang: 0, adjustSatang: 0, doubled: false, invalid: false };
+    const line = (w: object) => payLine(msg, { netG: 200_000, satangPerKg: 5000, ownerPct: 50 }, { ...base, ...w });
+    expect(line({})).toBe('200 กก. × 50 × 50% − หนี้ 8,000 = 0');
+    expect(line({ doubled: true })).toBe('200 กก. × 50 × 50%');
+    expect(line({ invalid: true })).toBe('200 กก. × 50 × 50%');
   });
 
   it('nothing to write and nothing written (PS-2, PS-7)', async () => {

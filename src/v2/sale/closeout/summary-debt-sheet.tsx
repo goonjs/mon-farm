@@ -42,7 +42,8 @@ export function DebtRow({ w, pieces, edited, onPress }: { w: CloseoutWorker; pie
             <View style={{ flexShrink: 1 }}>
               <AppText style={{ fontWeight: t.font.weight.bold, fontSize: t.font.size.headingMd }}>{w.name}</AppText>
               <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{msg('co.debt.pieces', { n: pieces.length })}</AppText>
-              <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{edited ? msg('co.reason.edited') : (installmentLabel(msg, w) ?? msg(`co.reason.${w.reason}` as 'co.reason.plan'))}</AppText>
+              {/* The reason belongs to what is proposed now; looking back it would be a guess. */}
+              {onPress ? <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{edited ? msg('co.reason.edited') : (installmentLabel(msg, w) ?? msg(`co.reason.${w.reason}` as 'co.reason.plan'))}</AppText> : null}
             </View>
             <View style={{ marginLeft: 'auto', alignItems: 'flex-end' }}>
               <AppText style={{ fontWeight: t.font.weight.black, fontSize: t.font.size.headingLg, fontVariant: ['tabular-nums'], color: t.color.debtIn }}>{minus(w.totalSatang)}</AppText>
