@@ -33,12 +33,12 @@ export interface SaleListRow {
   readonly unassignedG: number;
 }
 
-/** Started, not deleted sales, newest first. */
-export function saleListRows(sales: readonly { id: string; events: readonly SaleEvent[] }[], master: MasterState): SaleListRow[] {
+/** Started, not deleted sales, newest first (`withDeleted`: the deleted ones too, E05-S06 SH-4). */
+export function saleListRows(sales: readonly { id: string; events: readonly SaleEvent[] }[], master: MasterState, { withDeleted = false } = {}): SaleListRow[] {
   const rows: SaleListRow[] = [];
   for (const { id, events } of sales) {
     const state = projectSale(events, id);
-    if (state.deleted || !state.parties) continue;
+    if ((state.deleted && !withDeleted) || !state.parties) continue;
     const day = saleDay(state.startedTs, 0, state.day);
     const rollup = saleRollup(events, master, day);
     rows.push({

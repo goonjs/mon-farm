@@ -37,7 +37,7 @@ export interface UnpaidInput {
   readonly now?: number;
 }
 
-function settlementOf({ events, state, master, now }: UnpaidInput): Settlement | null {
+export function settlementOf({ events, state, master, now }: Pick<UnpaidInput, 'events' | 'state' | 'master' | 'now'>): Settlement | null {
   try {
     if (isPointSale(events)) return master ? settlePoints(events, state, master, saleDay(state.startedTs, now ?? Date.now(), state.day)) : null;
     return settle(events, state);
@@ -47,10 +47,25 @@ function settlementOf({ events, state, master, now }: UnpaidInput): Settlement |
   }
 }
 
+/** One row of money on the payment page: who it is for and how much. */
+export interface SalePile {
+  /** The payee of its tick: the tapper, `debt-cash-<tapper>` or the owner. */
+  readonly id: string;
+  readonly satang: number;
+  readonly kind: 'cash' | 'repay' | 'owner';
+  readonly workerId: string | null;
+}
+
 export function unpaidPiles(input: UnpaidInput): number {
+  const { state, fin } = input;
+  return (salePiles(input) ?? []).filter((p) => !paymentStatus(fin, state.id, p.id, p.satang).done).length;
+}
+
+/** The sale's piles of money, ticked or not; null when it cannot be settled. */
+export function salePiles(input: UnpaidInput): SalePile[] | null {
   const { state, fin, deviceId, counts } = input;
   const settlement = settlementOf(input);
-  if (!settlement) return 0;
+  if (!settlement) return null;
   const saleId = state.id;
   const debts = projectDebts(fin, counts);
   const here = (id: string) => (debts.get(id)?.payments ?? []).filter((p) => p.saleId === saleId && !p.deleted && p.counts);
@@ -67,14 +82,13 @@ export function unpaidPiles(input: UnpaidInput): number {
   let transferIn = 0;
   for (const a of debts.values()) for (const p of a.payments) if (p.saleId === saleId && !p.deleted && p.counts && p.method === 'transfer-with-owner') transferIn += p.amountSatang;
 
-  const piles: { id: string; satang: number }[] = [];
+  const piles: SalePile[] = [];
   rounded.workers.forEach((r) => {
-    if (r.cashSatang > 0) piles.push({ id: r.id, satang: r.cashSatang });
+    if (r.cashSatang > 0) piles.push({ id: r.id, satang: r.cashSatang, kind: 'cash', workerId: r.id });
     const repaid = here(r.id).filter((p) => p.method === 'cash-from-share' || p.method === 'buyer-split').reduce((s, p) => s + p.amountSatang, 0);
-    if (repaid > 0) piles.push({ id: `debt-cash-${r.id}`, satang: repaid });
+    if (repaid > 0) piles.push({ id: `debt-cash-${r.id}`, satang: repaid, kind: 'repay', workerId: r.id });
   });
   const ownerTransfer = rounded.ownerSatang + transferIn;
-  if (ownerTransfer > 0) piles.push({ id: OWNER_PAYEE, satang: ownerTransfer });
-
-  return piles.filter((p) => !paymentStatus(fin, saleId, p.id, p.satang).done).length;
+  if (ownerTransfer > 0) piles.push({ id: OWNER_PAYEE, satang: ownerTransfer, kind: 'owner', workerId: null });
+  return piles;
 }

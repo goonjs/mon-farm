@@ -31,6 +31,7 @@ import {
 import { projectDebts } from '../../../core/finance/debts';
 import { seenSnapshot } from '../../../core/finance/installments';
 import { headOf } from '../../../core/finance/ledger';
+import { atPaymentPayload, atPaymentTarget } from '../../../core/finance/sale-history';
 import { maxInstallments } from '../../../core/master';
 import type { RoundingMode } from '../../../core/finance/deduct';
 import { FARM_FUNDS } from '../../../core/finance/types';
@@ -299,6 +300,8 @@ export function useCloseout(store: PreferenceStore = localPreferenceStore) {
     if (d.plan.hasFraction && (!money.rounding.choice.asked || money.rounding.choice.mode !== r)) {
       await fin.write(`sale-rounding-${saleId}`, money.rounding.choice.head, { t: 'sale_rounding_set', saleId, mode: r });
     }
+    // E05-S06 SH-1: the history lists the sale from here on, ticked or not.
+    if (!events.some((e) => e.targetId === atPaymentTarget(saleId))) await fin.write(atPaymentTarget(saleId), null, atPaymentPayload(saleId));
     rememberCloseout(
       store,
       groupId,

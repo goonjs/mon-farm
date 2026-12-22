@@ -336,6 +336,7 @@ export function financeSamples(): Record<FinancePayload['t'], FinancePayload> {
     account_changed: p({ t: 'account_changed', patch: { deleted: true }, alsoBasedOn: ['a-2'] }),
     account_default_set: p({ t: 'account_default_set', accountId: null }),
     sale_account_set: p({ t: 'sale_account_set', saleId: 'sale-1', choice: null }),
+    sale_at_payment: p({ t: 'sale_at_payment', saleId: 'sale-1' }),
     sale_rounding_set: p({ t: 'sale_rounding_set', saleId: 'sale-1', mode: 'owner' }),
     payment_mark_set: p({ t: 'payment_mark_set', saleId: 'sale-1', payee: 'owner', done: true, amountSatang: 1_234_500, receivedSatang: 0 }),
     buyer_check_set: p({ t: 'buyer_check_set', saleId: 'sale-1', status: 'matched', basis: { netG: 1_000_000, grossSatang: 5_250_000 }, buyer: null, reason: '' }),
