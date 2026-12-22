@@ -1267,6 +1267,7 @@ async function hsSeed(page: Page, size: 's' | 'm' | 'l') {
     sale('hs-waiting', '2026-11-30'),
     sale('hs-closed', '2026-11-22').sys({ t: 'sale_status_set', status: 'completed' }),
     sale('hs-noprice', '2026-11-15', null),
+    sale('hs-paid', '2026-11-12').sys({ t: 'sale_status_set', status: 'completed' }),
     sale('hs-cancelled', '2026-11-08').sys({ t: 'sale_status_set', status: 'cancelled' }),
     sale('hs-weighing', '2026-11-05'),
   ].map((b) => b.build());
@@ -1296,6 +1297,9 @@ async function hsSeed(page: Page, size: 's' | 'm' | 'l') {
     mark(4, 'hs-waiting', 'nat', true, 525_000),
     mark(5, 'hs-waiting', 'nat', false, 525_000, 'dev-other'),
     mark(6, 'hs-waiting', 'red', true, 918_750),
+    mark(7, 'hs-paid', 'red', true, 918_750),
+    mark(8, 'hs-paid', 'nat', true, 525_000),
+    mark(9, 'hs-paid', 'owner', true, 1_443_750),
   ]);
   await page.evaluate((s) => localStorage.setItem('mon-farm:text-size', s), size);
 }
@@ -1313,9 +1317,10 @@ for (const width of [320, 360, 390]) {
           expect(await smallTargets(page), `${name}: targets`).toEqual([]);
           if (width !== 360 || size !== 'm') return;
           // The page scrolls inside itself: a tall window shows all of it.
-          if (name === 'info') await page.setViewportSize({ width, height: 2400 });
+          const tall = name === 'info' || name === 'info-paid' || name === 'info-open';
+          if (tall) await page.setViewportSize({ width, height: 2400 });
           await evidence(page, `${HS_SHOTS}/${name}.png`);
-          if (name === 'info') await page.setViewportSize({ width, height: 844 });
+          if (tall) await page.setViewportSize({ width, height: 844 });
         };
         await page.goto('/v2/reports');
         await expect(id('sale-row-hs-closed')).toBeVisible();
@@ -1324,8 +1329,18 @@ for (const width of [320, 360, 390]) {
         await expect(id('sale-row-hs-weighing')).toHaveCount(0);
         await check('list');
         await page.goto('/v2/sale/hs-closed/info');
-        await expect(id(`paid-row-owner`)).toBeVisible();
+        await expect(id('info-total')).toContainText('28,875.00');
+        await expect(id('info-status-card')).toContainText('จ่าย/รับเงินแล้ว 1/3');
         await check('info');
+        await page.goto('/v2/sale/hs-paid/info');
+        await expect(id('info-status-card')).toContainText('จ่าย/รับเงินครบ 3/3');
+        await check('info-paid');
+        await id('info-menu').click();
+        await expect(id('info-edit-pay')).toBeVisible();
+        await check('info-menu');
+        await page.goto('/v2/sale/hs-waiting/info');
+        await expect(id('info-status-card')).toContainText('ยังไม่ปิดการขาย');
+        await check('info-open');
         await page.goto('/v2/deleted-sales');
         await expect(id('deleted-row-hs-gone')).toBeVisible();
         await check('deleted');
@@ -1345,8 +1360,8 @@ test('E05-S06 SH-3, SH-4: home tile → report → one sale → payment; restore
   await id('mod-reports').click();
   await expect(id('sale-cancelled')).toContainText('ยกเลิก');
   await id('sale-row-hs-closed').click();
-  await expect(id('info-paid-count')).toHaveText('จ่ายแล้ว 1/3');
-  await id('paid-row-owner').click();
+  await expect(id('info-status-card')).toContainText('จ่าย/รับเงินแล้ว 1/3');
+  await id('info-status-card').click();
   await expect(id('payment')).toBeVisible();
   await expect(id('tick-owner')).toBeVisible();
   await page.goBack();

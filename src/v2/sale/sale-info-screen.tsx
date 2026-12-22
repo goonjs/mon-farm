@@ -1,29 +1,34 @@
 /**
- * /v2/sale/<id>/info — ข้อมูลการขาย (E05-S06 SH-2, SH-6, mockup e05-s06-history.html): one page that only
- * reads. The head facts, who has been paid and when, the rubber point by point and every pile of money (the
- * same pieces as the payment page's "ดูที่มา"). Ticking stays on the payment page: a row not yet paid goes there.
+ * /v2/sale/<id>/info — ข้อมูลการขาย (E05-S06 SH-2, SH-7…SH-10, mockup e05-s06-info-order.html): one page that
+ * only reads. The sale total, where it stands (closed, paid n/N — a way to the payment page until both are
+ * done), the head facts, the rubber point by point and every pile of money (the same pieces as the payment
+ * page's "ดูที่มา"). Closed and all paid: ⋮ has the one row that goes back to edit the payment.
  */
 
 import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { buyerCheck, saleFigures } from '../../core/finance/buyer-check';
 import { sourcesSheet } from '../../core/finance/closeout';
-import { formatSatang } from '../../core/finance/money';
-import { paymentStatus, type PaymentStatus } from '../../core/finance/payments';
+import { paymentStatus } from '../../core/finance/payments';
 import { buyerOwes } from '../../core/finance/pending-repays';
 import { rowConflicts, settled } from '../../core/finance/sale-history';
-import { salePiles, type SalePile } from '../../core/finance/sale-unpaid';
+import { salePiles } from '../../core/finance/sale-unpaid';
 import { formatSaleDate } from '../../core/master';
+import { saleListRows } from '../../core/sale-list';
+import { closedTs } from '../../core/sale-status';
 import { useSaleCounts } from '../../finance/use-live-sales';
 import { useI18n, useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AlertIcon, AppText, Button, cardStyle, Check, ChevronRight, Chip } from '../../ui';
+import { AlertIcon, AppText, BottomSheet, cardStyle, Check, ChevronRight, Chip, DotsIcon, FarmMateArt } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { PayDebts, PayRubber } from './closeout/pay-history';
+import { baht } from './closeout/summary-parts';
 import { Heading, SourcesMoney } from './closeout/summary-sources-sheet';
 import { useCloseout } from './closeout/use-closeout';
-import { Banner, useSaleView } from './pieces';
+import { Banner, kgText, useSaleView } from './pieces';
+import { MENU_ART, MenuRow } from './sale-menu';
 
 /** Bangkok clock time, "15:20". */
 const clock = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(11, 16);
@@ -36,8 +41,9 @@ export function SaleInfoScreen() {
   const view = useSaleView();
   const co = useCloseout();
   const counts = useSaleCounts();
+  const [menu, setMenu] = useState(false);
   const { money, fin } = co;
-  const { saleId, state, events, master, nameOf, saleTitle } = view;
+  const { saleId, state, events, master, saleTitle } = view;
   const title = msg('info.title');
   const fallback = '/v2/reports' as Href;
   const log = fin.events;
@@ -62,60 +68,67 @@ export function SaleInfoScreen() {
     [msg('info.check'), msg(matched ? 'hist.matched' : check?.status === 'diff' ? 'info.checkDiff' : 'info.checkPending')],
   ];
 
-  const pileTitle = (p: SalePile) => (p.kind === 'owner' ? msg('info.ownerGot') : msg(p.kind === 'cash' ? 'info.payCash' : 'info.repayCash', { name: nameOf(p.workerId) }));
-  const sub = (p: SalePile, s: PaymentStatus) => {
-    if (s.conflict) return msg('v2s.tickConflict');
-    if (!s.done) return msg(p.kind === 'cash' ? 'info.notPaid' : 'info.notReceived');
-    return s.at ? `${day(s.at, null)} · ${clock(s.at)}` : '';
-  };
-
   const owes = buyerOwes(log, counts, { ownerTransfer: (id) => (id === saleId ? money.ownerTransferSatang : undefined) }).find((o) => o.saleId === saleId);
 
-  const paidRow = (p: SalePile) => {
-    const s = status.get(p.id)!;
-    // A row still to tick, or to tick again, leads to the payment page.
-    const todo = !settled(s);
-    // What the buyer owes today on this row, as on the payment page — never the gap at tick time.
-    const owesHere = !s.done ? 0 : p.kind === 'owner' ? (owes?.transferSatang ?? 0) : p.kind === 'repay' ? (owes?.cash.find((c) => c.workerId === p.workerId)?.satang ?? 0) : 0;
-    return (
-      <Pressable
-        key={p.id}
-        testID={`paid-row-${p.id}`}
-        accessibilityRole="checkbox"
-        aria-checked={s.done}
-        accessibilityState={{ checked: s.done, disabled: !todo }}
-        disabled={!todo}
-        onPress={pay}
-        style={{
-          ...cardStyle(t),
-          minHeight: t.target.min,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: t.space.md,
-          padding: t.space.md,
-          borderWidth: s.done ? t.border.thick : t.border.hair,
-          borderColor: s.done ? t.color.accept : t.color.ruleStrong,
-          backgroundColor: s.done ? t.color.acceptSunk : t.color.surfaceRaised,
-        }}
-      >
-        <View style={{ width: 28, height: 28, borderRadius: t.radius.sm, borderWidth: t.border.thick, borderColor: s.done ? t.color.accept : t.color.ruleStrong, backgroundColor: s.done ? t.color.accept : t.color.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-          {s.done ? <Check color={t.color.inkInverse} size={12} /> : null}
+  const netG = saleListRows([{ id: saleId, events }], master, { withDeleted: true })[0]?.netG ?? 0;
+  const satangPerKg = settlement?.satangPerKg ?? state.price?.satangPerKg ?? null;
+  const totals: [string, string][] = [
+    [msg('info.date'), state.startedTs === null ? '' : day(state.startedTs, state.day)],
+    [msg('v2s.weight'), msg('v2f.kg', { n: kgText(netG) })],
+    [msg('info.pricePerKg'), state.priceConflict ? msg('pc.chip') : satangPerKg === null ? msg('hist.noPrice') : msg('v2s.perKg', { price: baht(satangPerKg) })],
+  ];
+
+  const closed = view.closed && !cancelled;
+  const closedAt = closed ? closedTs(events) : null;
+  // Read only once it is closed, settles, has no ticks standing against each other and every pile is ticked.
+  const complete = closed && !!settlement && !conflict && done === piles.length;
+  const allPaid = piles.length > 0 && done === piles.length;
+  const latest = Math.max(0, ...[...status.values()].map((v) => v.at ?? 0));
+  const stamp = (at: number) => `${day(at, null)} · ${clock(at)}`;
+
+  const line = (ok: boolean, text: string, sub: string) => (
+    <View style={{ flexDirection: 'row', gap: t.space.sm }}>
+      <View aria-hidden style={{ width: 20, alignItems: 'center', paddingTop: t.space.xs }}>
+        {ok ? <Check color={t.color.accept} size={12} /> : <AppText style={{ color: t.color.warn }}>◐</AppText>}
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText style={{ fontWeight: t.font.weight.bold, color: ok ? t.color.accept : t.color.warn }}>{text}</AppText>
+        {sub ? <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{sub}</AppText> : null}
+      </View>
+    </View>
+  );
+  const goes = !cancelled && !complete;
+  const statusStyle = { ...cardStyle(t), minHeight: t.target.min, flexDirection: 'row', alignItems: 'center', gap: t.space.md, padding: t.space.md } as const;
+  const statusBody = (
+    <>
+      <View style={{ flex: 1, gap: t.space.sm }}>
+        {cancelled ? (
+          line(false, msg('info.cancelledSale'), msg('hist.cancelledNote'))
+        ) : (
+          <>
+            {closed ? line(true, msg('info.closedSale'), closedAt === null ? '' : stamp(closedAt)) : line(false, msg('info.notClosed'), msg('hist.waiting'))}
+            {piles.length
+              ? allPaid
+                ? line(true, msg('info.paidComplete', { done, total: piles.length }), latest ? msg('info.latest', { at: stamp(latest) }) : '')
+                : line(false, msg('info.paidOpen', { done, total: piles.length }), msg('info.left', { n: piles.length - done }))
+              : null}
+            {conflict ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Chip tone="reject" label={msg('hist.conflict')} />
+              </View>
+            ) : null}
+          </>
+        )}
+      </View>
+      {goes ? (
+        <View testID="info-status-go">
+          <View aria-hidden>
+            <ChevronRight color={t.color.inkSoft} size={18} />
+          </View>
         </View>
-        <View style={{ flex: 1, gap: t.space.xxs }}>
-          <AppText style={{ fontWeight: t.font.weight.bold }}>{pileTitle(p)}</AppText>
-          <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{sub(p, s)}</AppText>
-          {owesHere > 0 ? <AppText variant="bodySm" style={{ color: t.color.warn }}>{msg('rp.pay.owes', { amount: formatSatang(owesHere) })}</AppText> : null}
-          {s.recheck ? (
-            <AppText variant="bodySm" style={{ color: t.color.warn }}>{`${msg('v2s.recheck')} · ${msg('info.nowAmount', { amount: formatSatang(p.satang) })}`}</AppText>
-          ) : null}
-        </View>
-        <Text style={{ flexShrink: 0, fontFamily: t.font.family.sans, fontSize: t.font.size.headingMd, fontWeight: t.font.weight.black, fontVariant: ['tabular-nums'], color: t.color.ink }}>
-          {formatSatang(s.done ? (s.amountAtMarkSatang ?? p.satang) : p.satang)}
-        </Text>
-        {todo ? <ChevronRight color={t.color.inkSoft} size={14} /> : null}
-      </Pressable>
-    );
-  };
+      ) : null}
+    </>
+  );
 
   return (
     <FarmScreen
@@ -123,26 +136,54 @@ export function SaleInfoScreen() {
       subtitle={saleTitle}
       fallback={fallback}
       testID="sale-info"
-      footer={
-        cancelled ? null : (
-          <Button testID="info-go-pay" size="large" variant="primary" onPress={pay}>
-            {msg('info.goPay')}
-          </Button>
-        )
+      right={
+        complete ? (
+          <Pressable testID="info-menu" accessibilityRole="button" accessibilityLabel={msg('rec.menu')} onPress={() => setMenu(true)} style={{ minWidth: t.target.min, minHeight: t.target.min, alignItems: 'center', justifyContent: 'center' }}>
+            <DotsIcon color={t.color.appBarInk} size={18} />
+          </Pressable>
+        ) : undefined
+      }
+      overlay={
+        <BottomSheet open={complete && menu} onClose={() => setMenu(false)} title={msg('rec.menu')} testID="info-menu-sheet">
+          <MenuRow
+            testID="info-edit-pay"
+            tone="neutral"
+            icon={() => <FarmMateArt id="finance.otherCost" size={MENU_ART} />}
+            onPress={() => {
+              setMenu(false);
+              pay();
+            }}
+          >
+            {msg('info.editPay')}
+          </MenuRow>
+        </BottomSheet>
       }
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.xs }}>
-        <Chip
-          tone={view.closed ? 'accept' : cancelled ? 'neutral' : 'warn'}
-          label={msg(cancelled ? 'hist.cancelled' : view.closed ? 'status.closed' : 'hist.waiting')}
-          testID="info-status"
-        />
-        {matched ? <Chip tone="accept" label={msg('hist.matched')} /> : null}
-        {piles.length ? (
-          <Chip tone={done === piles.length ? 'accept' : 'warn'} label={done === piles.length ? msg('hist.paidAll') : msg('hist.paidN', { done, total: piles.length })} />
+      <View testID="info-total" style={{ backgroundColor: t.color.action, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.xs }}>
+        <AppText style={{ color: t.color.inkInverse, fontWeight: t.font.weight.black, fontSize: t.font.size.headingMd }}>{msg('info.saleTotal')}</AppText>
+        {totals.map(([label, value]) => (
+          <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: t.space.sm }}>
+            <AppText style={{ color: t.color.inkInverse }}>{label}</AppText>
+            <AppText style={{ marginLeft: 'auto', color: t.color.inkInverse, fontWeight: t.font.weight.bold }}>{value}</AppText>
+          </View>
+        ))}
+        {settlement ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'flex-end', columnGap: t.space.sm, marginTop: t.space.sm, paddingTop: t.space.sm, borderTopWidth: t.border.hair, borderTopColor: t.color.inkInverse }}>
+            <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.figure, fontWeight: t.font.weight.black, fontVariant: ['tabular-nums'], color: t.color.inkInverse }}>{baht(settlement.grossSatang)}</Text>
+            <AppText style={{ color: t.color.inkInverse }}>{msg('info.baht')}</AppText>
+          </View>
         ) : null}
-        {conflict ? <Chip tone="reject" label={msg('hist.conflict')} /> : null}
       </View>
+      {goes ? (
+        <Pressable testID="info-status-card" accessibilityRole="button" onPress={pay} style={statusStyle}>
+          {statusBody}
+        </Pressable>
+      ) : (
+        <View testID="info-status-card" style={statusStyle}>
+          {statusBody}
+        </View>
+      )}
+      {state.priceConflict ? <Banner tone="bad" icon={(c) => <AlertIcon color={c} size={14} />} title={msg('pc.chip')} lines={[msg('pc.payLine')]} testID="info-price-conflict" /> : null}
       <View testID="info-head" style={{ ...cardStyle(t), padding: t.space.md, gap: t.space.xs }}>
         {facts.map(([label, value]) => (
           <View key={label} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: t.space.sm }}>
@@ -151,19 +192,6 @@ export function SaleInfoScreen() {
           </View>
         ))}
       </View>
-      {state.priceConflict ? <Banner tone="bad" icon={(c) => <AlertIcon color={c} size={14} />} title={msg('pc.chip')} lines={[msg('pc.payLine')]} testID="info-price-conflict" /> : null}
-      {!state.price && !state.priceConflict ? <AppText variant="bodySm">{msg('hist.noPrice')}</AppText> : null}
-      {piles.length ? (
-        <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: t.space.sm }}>
-            <AppText style={{ fontWeight: t.font.weight.bold }}>{msg('info.whoPaid')}</AppText>
-            <AppText testID="info-paid-count" variant="bodySm" style={{ color: t.color.inkSoft }}>
-              {done === piles.length ? msg('hist.paidAll') : msg('hist.paidN', { done, total: piles.length })}
-            </AppText>
-          </View>
-          {piles.map(paidRow)}
-        </>
-      ) : null}
       {settlement && plan ? (
         <>
           <Heading text={msg('co.src.secRubber')} />

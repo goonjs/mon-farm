@@ -170,8 +170,8 @@ export function SourcesMoney({
           {allOk && short ? msg('rp.src.equation') : allOk ? msg('co.src.allOk') : msg(plan.tally.diffSatang < 0 ? 'co.tally.short' : 'co.tally.over', { amount: baht(Math.abs(plan.tally.diffSatang)) })}
         </AppText>
       </View>
-      {/* the sale total, for the eye: the paid Σ above must equal it */}
-      <AppText variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>{`${msg(past ? 'info.total' : 'v2s.saleToday')} ${baht(saleTotalSatang)}`}</AppText>
+      {/* the sale total, for the eye: the paid Σ above must equal it; a sale's information page has it on top */}
+      {past ? null : <AppText variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>{`${msg('v2s.saleToday')} ${baht(saleTotalSatang)}`}</AppText>}
     </>
   );
 }
