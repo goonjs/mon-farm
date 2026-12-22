@@ -60,11 +60,14 @@ test('one open sale: เริ่มการขาย goes back to it; the ⋯ 
   await page.locator('[data-testid^="sale-ask-sale-"]').first().click();
   await expect(id('pick')).toBeVisible();
   await expect(id('sale-start')).toHaveCount(0);
-  await page.goto('/v2/sales');
-  await expect(id('sale-rows').locator('[data-testid^="sale-row-"]')).toHaveCount(1);
+  // E05-S06: a sale still being weighed is not in the past-sales report.
+  await page.goto('/v2/reports');
+  await expect(id('sales')).toBeVisible();
+  await expect(id('sale-rows')).toHaveCount(0);
 
   // A stray open sale can be deleted; then เริ่มการขาย starts a new one.
-  await id('sale-rows').locator('[data-testid^="sale-row-"]').first().click();
+  await page.goto('/v2');
+  await id('home-open-sale').click();
   await id('pick-menu').click();
   await id('menu-delete').click();
   await shot(page, '22-delete-sale');
@@ -301,7 +304,7 @@ test.describe('the story example at 390×844 (E05-S11)', () => {
     await tap('close-sale');
     // E15-S07 HE-3: closing lands on the home; the list still says closed.
     await expect(id('home-sale-start')).toBeVisible();
-    await page.goto('/v2/sales');
+    await page.goto('/v2/reports');
     await expect(id('sale-rows')).toContainText('ปิดแล้ว');
     test.info().annotations.push({ type: 'taps', description: `${toPay} to pay, ${taps} with close` });
     console.log(`E05-S11 story example: ${toPay} taps to the pay page (${taps} with close), summary ${height.toFixed(2)} screens`);
@@ -605,7 +608,7 @@ test('start → point → empty scale → count → short → switch and fill �
     await expect(id('hold')).toHaveCount(0);
   }
   // ── การขายทั้งหมด (page 4) ──
-  await page.goto('/v2/sales');
+  await page.goto('/v2/reports');
   await expect(id('sales')).toBeVisible();
   await expect(id('sale-rows')).toContainText('450 กก.');
   await expect(id('sale-rows')).toContainText('ปิดแล้ว');
@@ -1242,4 +1245,129 @@ test.describe('E04-S27 split a full basket between two points', () => {
     await id('split-confirm-go').click();
     await expect(id('history')).toBeVisible();
   });
+});
+
+/**
+ * E05-S06 · the past-sales report: only sales that got to the payment page or closed, one page of information
+ * per sale, cancelled apart, deleted behind a link with restore (SH-1..SH-6). Offline, on the real web build.
+ */
+const HS_SHOTS = 'docs/ux/screenshots/e05-s06/after';
+
+async function hsSeed(page: Page, size: 's' | 'm' | 'l') {
+  await seedMaster(page, FARM);
+  const sale = (id: string, day: string, price: number | null = 5250) => {
+    const b = new LogBuilder(id);
+    b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm', day });
+    if (price !== null) b.sys({ t: 'price_set', satangPerKg: price, indexRef: '' });
+    for (let n = 1; n <= 7; n++) b.acceptAt('a1', n);
+    for (let n = 1; n <= 4; n++) b.acceptAt('a4', n);
+    return b;
+  };
+  const logs = [
+    sale('hs-waiting', '2026-11-30'),
+    sale('hs-closed', '2026-11-22').sys({ t: 'sale_status_set', status: 'completed' }),
+    sale('hs-noprice', '2026-11-15', null),
+    sale('hs-paid', '2026-11-12').sys({ t: 'sale_status_set', status: 'completed' }),
+    sale('hs-cancelled', '2026-11-08').sys({ t: 'sale_status_set', status: 'cancelled' }),
+    sale('hs-weighing', '2026-11-05'),
+  ].map((b) => b.build());
+  const gone = sale('hs-gone', '2026-11-02').build();
+  logs.push([...gone, { ...gone[0], id: 'hs-gone-del', seq: 99, deviceSeq: 99, kind: 'delete', targetId: 'hs-gone' } as (typeof gone)[number]]);
+  const at = Date.parse('2026-11-30T00:42:00Z');
+  for (const events of logs) await seedEvents(page, events.map((e) => ({ ...e, ts: at })));
+  const fin = (n: number, targetId: string, payload: FinancePayload, device = 'dev-seed'): FinanceEvent => ({
+    id: `hs-f${n}`,
+    groupId: FIXTURE_GROUP_ID,
+    deviceSeq: n,
+    ts: at + n * 60_000,
+    actor: { userId: 'pre-login', deviceId: device },
+    source: 'app',
+    targetId,
+    baseEventId: null,
+    payload,
+  });
+  const atPay = (n: number, saleId: string) => fin(n, `sale-at-payment-${saleId}`, { t: 'sale_at_payment', saleId });
+  const mark = (n: number, saleId: string, payee: string, done: boolean, amountSatang: number, device?: string) =>
+    fin(n, `payment-${saleId}-${payee}`, { t: 'payment_mark_set', saleId, payee, done, amountSatang }, device);
+  await seedFinance(page, [
+    atPay(1, 'hs-waiting'),
+    atPay(2, 'hs-noprice'),
+    mark(3, 'hs-closed', 'red', true, 918_750),
+    // Ticked on one phone, unticked on another: "ขัดกัน".
+    mark(4, 'hs-waiting', 'nat', true, 525_000),
+    mark(5, 'hs-waiting', 'nat', false, 525_000, 'dev-other'),
+    mark(6, 'hs-waiting', 'red', true, 918_750),
+    mark(7, 'hs-paid', 'red', true, 918_750),
+    mark(8, 'hs-paid', 'nat', true, 525_000),
+    mark(9, 'hs-paid', 'owner', true, 1_443_750),
+  ]);
+  await page.evaluate((s) => localStorage.setItem('mon-farm:text-size', s), size);
+}
+
+for (const width of [320, 360, 390]) {
+  for (const size of ['s', 'm', 'l'] as const) {
+    test.describe(`E05-S06 ${width} wide at ${size.toUpperCase()}`, () => {
+      test.use({ viewport: { width, height: 844 } });
+      test('SH-5: the list, one sale and the deleted sales: nothing cut, every target ≥ 48', async ({ page }) => {
+        const id = on(page);
+        await hsSeed(page, size);
+        const check = async (name: string) => {
+          await page.waitForTimeout(300);
+          expect(await textFit(page), `${name}: nothing cut`).toEqual([]);
+          expect(await smallTargets(page), `${name}: targets`).toEqual([]);
+          if (width !== 360 || size !== 'm') return;
+          // The page scrolls inside itself: a tall window shows all of it.
+          const tall = name === 'info' || name === 'info-paid' || name === 'info-open';
+          if (tall) await page.setViewportSize({ width, height: 2400 });
+          await evidence(page, `${HS_SHOTS}/${name}.png`);
+          if (tall) await page.setViewportSize({ width, height: 844 });
+        };
+        await page.goto('/v2/reports');
+        await expect(id('sale-row-hs-closed')).toBeVisible();
+        await expect(id('sale-status-hs-waiting')).toHaveAttribute('aria-label', 'รอปิดยอด');
+        await expect(id('sale-conflict-hs-waiting')).toBeVisible();
+        await expect(id('sale-row-hs-weighing')).toHaveCount(0);
+        await check('list');
+        await page.goto('/v2/sale/hs-closed/info');
+        await expect(id('info-total')).toContainText('28,875.00');
+        await expect(id('info-status-card')).toContainText('จ่าย/รับเงินแล้ว 1/3');
+        await check('info');
+        await page.goto('/v2/sale/hs-paid/info');
+        await expect(id('info-status-card')).toContainText('จ่าย/รับเงินครบ 3/3');
+        await check('info-paid');
+        await id('info-menu').click();
+        await expect(id('info-edit-pay')).toBeVisible();
+        await check('info-menu');
+        await page.goto('/v2/sale/hs-waiting/info');
+        await expect(id('info-status-card')).toContainText('ยังไม่ปิดการขาย');
+        await check('info-open');
+        await page.goto('/v2/deleted-sales');
+        await expect(id('deleted-row-hs-gone')).toBeVisible();
+        await check('deleted');
+        await id('deleted-row-hs-gone').click();
+        await expect(id('restore-sheet')).toBeVisible();
+        await check('restore');
+      });
+    });
+  }
+}
+
+test('E05-S06 SH-3, SH-4: home tile → report → one sale → payment; restore a deleted sale (offline)', async ({ page, context }) => {
+  const id = on(page);
+  await hsSeed(page, 'm');
+  await page.goto('/v2');
+  await context.setOffline(true);
+  await id('mod-reports').click();
+  await expect(id('sale-cancelled')).toContainText('ยกเลิก');
+  await id('sale-row-hs-closed').click();
+  await expect(id('info-status-card')).toContainText('จ่าย/รับเงินแล้ว 1/3');
+  await id('info-status-card').click();
+  await expect(id('payment')).toBeVisible();
+  await expect(id('tick-owner')).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await id('deleted-sales-link').click();
+  await id('deleted-row-hs-gone').click();
+  await id('restore-confirm').click();
+  await expect(id('deleted-row-hs-gone')).toHaveCount(0);
 });

@@ -15,7 +15,7 @@ jest.mock('expo-router', () => ({
 describe('v2 route table (D-82) — one placeholder per v1.1.0 mockup section', () => {
   it('covers every farm-mockup section', () => {
     expect(FARM_SECTIONS.map((s) => s.slug)).toEqual(
-      expect.arrayContaining(['farm', 'people', 'buyers', 'accounts', 'farms', 'points', 'shares', 'expenses', 'debts', 'sales', 'sync']),
+      expect.arrayContaining(['farm', 'people', 'buyers', 'accounts', 'farms', 'points', 'shares', 'expenses', 'debts', 'reports', 'sync']),
     );
   });
 

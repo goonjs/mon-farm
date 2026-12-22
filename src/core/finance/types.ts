@@ -411,6 +411,11 @@ export type FinancePayload =
   /** targetId `sale-rounding-<saleId>` (E05-S02). The latest one this device wrote is next sale's default. */
   | { readonly t: 'sale_rounding_set'; readonly saleId: string; readonly mode: 'worker' | 'owner' | 'none' }
   /**
+   * E05-S06 SH-1 (owner 2026-12-22): the sale got to the page waiting to be closed — written once, on
+   * "ยืนยันยอด", targetId `sale-at-payment-<saleId>`, so the history can list it before anything is ticked.
+   */
+  | { readonly t: 'sale_at_payment'; readonly saleId: string }
+  /**
    * E05-S03: the one-time check against the buyer's figures, targetId
    * `buyer-check-<saleId>`. `basis` is our figures at the moment of the
    * check, so a basket edited afterwards shows as "check again" without a

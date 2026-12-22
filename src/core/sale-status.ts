@@ -26,6 +26,12 @@ export function statusCountsAsClosed(sale: SaleState): boolean {
   return sale.saleStatus === 'completed' || sale.status === 'closed';
 }
 
+/** When a closed sale was closed: the latest event that closed it (E05-S06 SH-8); null without one. */
+export function closedTs(events: readonly SaleEvent[]): number | null {
+  const closing = events.filter((e) => e.kind === 'sys' && (e.payload.t === 'sale_closed' || (e.payload.t === 'sale_status_set' && e.payload.status === 'completed')));
+  return closing.length ? [...closing].sort(compareEvents)[closing.length - 1].ts : null;
+}
+
 const MONEY_SYS = new Set(['price_set', 'split_set']);
 
 /** Whether recording this would change a tapper's total, the owner's share or the sale total. */

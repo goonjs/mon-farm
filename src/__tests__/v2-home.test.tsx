@@ -126,7 +126,7 @@ describe('V2Home — empty farm', () => {
     expect(screen.getByLabelText('ภาพปก: สวนยางริมลำธาร')).toBeTruthy();
 
     const home = screen.getByTestId('v2-home');
-    const order = ['home-cover', 'home-prepare', 'home-sale-start', 'home-record-expense', 'home-to-know', 'home-sales', 'home-go-to'];
+    const order = ['home-cover', 'home-prepare', 'home-sale-start', 'home-record-expense', 'home-to-know', 'home-go-to'];
     const all = within(home).getAllByTestId(new RegExp(`^(${order.join('|')})$`));
     expect(all.map((n) => n.props.testID)).toEqual(order);
 
@@ -204,7 +204,6 @@ describe('V2Home — empty farm', () => {
       'home-sale-start': '/v2/sale/start',
       'home-record-expense': '/v2/expense/new',
       'mod-care': '/v2/care',
-      'home-sales': '/v2/sales',
       'mod-reports': '/v2/reports',
       'mod-weather': '/v2/weather',
       'mod-payables': '/v2/payables',
@@ -217,7 +216,9 @@ describe('V2Home — empty farm', () => {
       fireEvent.press(screen.getByTestId(id));
       expect(mockRouter.push).toHaveBeenLastCalledWith(href);
     }
-    expect(within(screen.getByTestId('home-sales')).getByText('ดูการขายทั้งหมด')).toBeTruthy();
+    // E05-S06 SH-0: one way into the past sales — the reports tile.
+    expect(screen.queryByTestId('home-sales')).toBeNull();
+    expect(screen.queryByText('ดูการขายทั้งหมด')).toBeNull();
   });
 });
 
@@ -248,7 +249,7 @@ describe('V2Home — FarmMate originals (E03-S11 FM-6)', () => {
     expect(art('nav-points')).toEqual(['farm.weighPoint']);
     expect(art('nav-shares')).toEqual(['people.profitShare']);
     expect(art('nav-debts')).toEqual(['finance.otherCost']);
-    expect(art('nav-sales')).toEqual(['analysis.saleHistory']);
+    expect(art('nav-reports')).toEqual(['analysis.saleHistory']);
     expect(art('nav-device')).toEqual(['system.multiDevice']);
     expect(art('nav-sync')).toEqual(['system.sync']);
   });

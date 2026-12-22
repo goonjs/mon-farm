@@ -66,7 +66,8 @@ async function seed(page: Page) {
     finEvent(3, 'x-own', owes({ id: 'own', name: 'เจ้าของสวน' }, 80_000)),
     finEvent(4, 'd-red', { t: 'debt_added', fields: { worker: { id: 'red', name: 'แดง' }, kind: 'loan', amountSatang: 300_000, date: '2026-10-01', note: '', lender: null, fertilizer: null, carriedForward: false } }),
   ];
-  await seedFinance(page, events);
+  // E05-S06: the past-sales report lists a sale once it got to the payment page.
+  await seedFinance(page, [...events, finEvent(5, 'sale-at-payment-sale-art', { t: 'sale_at_payment', saleId: 'sale-art' })]);
 }
 
 interface ArtReading {
@@ -163,7 +164,7 @@ const FARM_SCREENS: Screen[] = [
 // E03-S11 FM-8: the sale and fertilizer screens. Not opened here: the close-out summary and its sheets
 // (their text fit is v2-text-size.spec.ts; their ids are asserted in jest), the check screen, the order-detail sheets.
 const SALE_FERT: Screen[] = [
-  { name: 'sales', min: 1, open: async (page) => { await page.goto('/v2/sales'); await page.getByTestId('sale-row-sale-art').waitFor(); } },
+  { name: 'sales', min: 1, open: async (page) => { await page.goto('/v2/reports'); await page.getByTestId('sale-row-sale-art').waitFor(); } },
   { name: 'sale-point', min: 1, open: async (page) => { await page.goto('/v2/sale/sale-art/point'); await page.getByTestId('pick-point-a1').waitFor(); } },
   { name: 'zero-tare', min: 2, open: async (page) => { await page.goto('/v2/sale/sale-art/zero-tare?point=a1&net=50000&basket=2000'); await page.getByTestId('expect-kg').waitFor(); } },
   { name: 'counter', min: 2, open: async (page) => { await page.goto('/v2/sale/sale-art/counter?point=a1'); await page.getByTestId('tool-history').waitFor(); } },
