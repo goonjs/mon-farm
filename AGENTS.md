@@ -333,6 +333,10 @@ question blocks the commit, and the commit is what a push is waiting on.
 - **One-story chat: hand over at 150k context** (owner 2026-12-22). Check with
   `get_session` (`context_usage.used_tokens`) before the first line of code and
   after several rounds of reading pictures.
+- **The PR that does the work updates its story** (owner 2026-12-22). Tick the
+  AC it meets (the AC text stays as agreed) and update `Status:`, keeping the
+  quoted yes. A PR that finishes a story sets `Status: Done` itself, before
+  review, so it takes effect on merge and needs no follow-up PR.
 - Docs are versioned in this repo under `docs/` and reviewed like code.
 - No PRD/architecture content should be invented ahead of the user — those
   are authored collaboratively, not assumed.
