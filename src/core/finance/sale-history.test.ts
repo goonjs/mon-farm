@@ -100,6 +100,11 @@ describe('saleHistory rows', () => {
     expect(history([log('s1', b)], [reached('s1'), on, off]).rows[0].conflict).toBe(true);
   });
 
+  it('a log that never started a sale (the finance scope) is no row, listed or deleted', () => {
+    const scope = { id: 'farm-finance', events: new LogBuilder('farm-finance').sys({ t: 'sale_status_set', status: 'completed' }).build() };
+    expect(history([scope])).toEqual({ rows: [], cancelled: [], deleted: [] });
+  });
+
   it('newest first; cancelled apart, deleted apart even while weighing', () => {
     const a = log('a', sale('a', '2026-11-01'));
     const b = log('b', sale('b', '2026-11-08'));

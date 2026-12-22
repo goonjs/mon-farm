@@ -18,7 +18,7 @@ export interface V2Section {
 
 const farm = (slug: string, titleId: MessageId): V2Section => ({ slug, titleId, kind: 'farm' });
 
-/** Farm mockup sections, plus the sale list and sync screens, at /v2/<slug>. */
+/** Farm mockup sections, plus the sync screen, at /v2/<slug>. */
 export const FARM_SECTIONS: readonly V2Section[] = [
   farm('farm', 'v2.farmData'),
   farm('people', 'v2.people'),
@@ -31,7 +31,6 @@ export const FARM_SECTIONS: readonly V2Section[] = [
   farm('expenses', 'v2.expenses'),
   farm('debts', 'v2.debts'),
   farm('device', 'v2.device'),
-  farm('sales', 'v2.sales'),
   farm('sync', 'v2.sync'),
   // E01-S29: วิธีใช้, the last row of the ☰ menu (section ช่วยเหลือ).
   farm('help', 'help.title'),
@@ -57,7 +56,7 @@ export function saleHref(id: string, at: { closed: boolean; point: string | null
 }
 
 /** Sections with their own route file; the rest render the placeholder. */
-export const BUILT_SECTIONS: ReadonlySet<string> = new Set(['farm', 'people', 'buyers', 'farms', 'points', 'shares', 'sale-settings', 'expenses', 'debts', 'device', 'sales', 'stock', 'prepare', 'help']);
+export const BUILT_SECTIONS: ReadonlySet<string> = new Set(['farm', 'people', 'buyers', 'farms', 'points', 'shares', 'sale-settings', 'expenses', 'debts', 'device', 'reports', 'stock', 'prepare', 'help']);
 
 export const V2_HOME = '/v2' as Href;
 

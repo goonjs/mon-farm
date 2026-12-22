@@ -93,7 +93,7 @@ test('/ → splash → home: as drawn, empty, then live rows from the local log,
   await page.reload();
   await context.setOffline(true);
   await page.getByTestId('open-menu').click();
-  await page.getByTestId('nav-sales').click();
+  await page.getByTestId('nav-reports').click();
   await page.goBack();
 
   await expect(page.getByTestId('home-open-sale')).toContainText('9 ต.ค. 2569 · 150 กก.');
@@ -132,8 +132,8 @@ test('/ → splash → home: as drawn, empty, then live rows from the local log,
   await expect(page).toHaveURL(/\/v2\/sale\/e2e-now\/counter\?point=p1$/);
   await expect(page.getByTestId('sale-start')).toHaveCount(0);
   await page.goBack();
-  await page.getByTestId('home-sales').click();
-  await expect(page).toHaveURL(/\/v2\/sales\/?$/);
+  await page.getByTestId('mod-reports').click();
+  await expect(page).toHaveURL(/\/v2\/reports\/?$/);
   await page.goBack();
   // ข้อมูลคนงาน opens คน on its tappers only (v1.1.0 screen 26) ...
   await page.getByTestId('mod-workers').click();

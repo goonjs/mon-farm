@@ -7,6 +7,7 @@
 import type { MasterState } from '../master';
 import { saleListRows, type SaleListRow } from '../sale-list';
 import { statusCountsAsClosed } from '../sale-status';
+import { deletedIds } from '../soft-delete';
 import type { SaleEvent, SaleState } from '../types';
 import { buyerCheck, saleFigures } from './buyer-check';
 import { paymentStatus, salePaymentConflicts } from './payments';
@@ -54,16 +55,19 @@ export interface HistoryInput {
   readonly master: MasterState;
   readonly fin: readonly FinanceEvent[];
   readonly deviceId: string;
-  readonly counts: (saleId: string) => boolean;
+  /** Whether a sale still counts for the debts; defaults to "not deleted". */
+  readonly counts?: (saleId: string) => boolean;
   readonly now?: number;
 }
 
 export function saleHistory({ sales, master, fin, deviceId, counts, now }: HistoryInput): SaleHistory {
   const logs = new Map(sales.map((s) => [s.id, s.events]));
+  const gone = new Set(sales.filter((s) => deletedIds(s.events).has(s.id)).map((s) => s.id));
+  const stillCounts = counts ?? ((id: string) => !gone.has(id));
   const all = saleListRows(sales, master, { withDeleted: true }).map((r): HistoryRow => {
     const events = logs.get(r.id)!;
     const { state } = r;
-    const input = { events, state, fin, master, deviceId, counts, now };
+    const input = { events, state, fin, master, deviceId, counts: stillCounts, now };
     const settlement = state.priceConflict ? null : settlementOf(input);
     const piles = settlement ? (salePiles(input) ?? []) : [];
     const deletedTs = state.deleted ? Math.max(0, ...events.filter((e) => e.kind === 'delete' && e.targetId === r.id).map((e) => e.ts)) : null;

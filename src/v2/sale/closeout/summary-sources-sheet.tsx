@@ -53,7 +53,7 @@ function Box({ n, title, ok, okText, children, testID, tint }: { n?: number; tit
 }
 
 /** E05-S13: the two parts of the look-back sheet. */
-function Heading({ text }: { text: string }) {
+export function Heading({ text }: { text: string }) {
   const t = useTheme();
   return (
     <AppText accessibilityRole="header" style={{ fontWeight: t.font.weight.bold, fontSize: t.font.size.headingMd, borderBottomWidth: t.border.thick, borderBottomColor: t.color.ink, paddingBottom: t.space.xs }}>
@@ -62,22 +62,24 @@ function Heading({ text }: { text: string }) {
   );
 }
 
-export function SourcesSheet({
+/** The money part on its own: the sheet shows it, and so does a sale's information page (E05-S06). */
+export function SourcesMoney({
   src,
   plan,
   saleTotalSatang,
   owes,
-  history,
-  onClose,
+  debt,
+  past,
 }: {
   src: Sources;
   plan: CloseoutPlan;
   saleTotalSatang: number;
   /** What the buyer still owes the farm on this sale (E06-S08); absent = nothing shown. */
   owes?: BuyerOwes;
-  /** E05-S13 (payment page): each tapper's debt under ②, and the rubber above the money. */
-  history?: { readonly debt: ReactNode; readonly rubber: ReactNode };
-  onClose: () => void;
+  /** Each tapper's debt, under ②. */
+  debt?: ReactNode;
+  /** A sale looked back at (E05-S06): the words do not say "today". */
+  past?: boolean;
 }) {
   const t = useTheme();
   const msg = useT();
@@ -98,7 +100,7 @@ export function SourcesSheet({
     return `${msg('co.src.farm')} ${MARK.out} ${msg('co.src.farmOut', { name: l.name })}`;
   };
   const debtSub = !src.debt.lines.length
-    ? msg('co.src.noDebt')
+    ? msg(past ? 'info.noDebt' : 'co.src.noDebt')
     : `${msg('co.src.notSale')} · ${
         netted
           ? msg('co.src.downNet', { down: shortBaht(src.debt.downSatang), got: shortBaht(src.debt.receivedSatang), net: shortBaht(src.debt.nettedSatang) })
@@ -108,7 +110,7 @@ export function SourcesSheet({
   const paidLabel = (l: Sources['paid']['lines'][number]) =>
     l.kind === 'transfer' ? `${MARK.swap} ${msg('co.src.transfer')}` : l.kind === 'repay-cash' ? msg('co.src.repayCash', { name: l.name }) : msg('co.src.cash', { name: l.name });
   const tone = (way: 'in' | 'out') => (way === 'in' ? t.color.debtIn : t.color.debtOut);
-  const money = (
+  return (
     <>
       <Box testID="co-src-shares" n={1} title={msg('co.src.shares')} ok={src.shares.ok} okText={msg('co.src.sharesOk')}>
         {src.shares.lines.map((l) => (
@@ -125,7 +127,7 @@ export function SourcesSheet({
         ))}
       </Box>
 
-      {history?.debt}
+      {debt}
 
       <Box testID="co-src-rounding" n={3} title={msg('co.src.round', { mode: msg(`co.round.${plan.rounding}` as 'co.round.worker') })} ok={src.rounding.ok} okText={msg('co.src.roundOk')}>
         {src.rounding.lines.length ? (
@@ -169,9 +171,30 @@ export function SourcesSheet({
         </AppText>
       </View>
       {/* the sale total, for the eye: the paid Σ above must equal it */}
-      <AppText variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>{`${msg('v2s.saleToday')} ${baht(saleTotalSatang)}`}</AppText>
+      <AppText variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>{`${msg(past ? 'info.total' : 'v2s.saleToday')} ${baht(saleTotalSatang)}`}</AppText>
     </>
   );
+}
+
+export function SourcesSheet({
+  src,
+  plan,
+  saleTotalSatang,
+  owes,
+  history,
+  onClose,
+}: {
+  src: Sources;
+  plan: CloseoutPlan;
+  saleTotalSatang: number;
+  /** What the buyer still owes the farm on this sale (E06-S08); absent = nothing shown. */
+  owes?: BuyerOwes;
+  /** E05-S13 (payment page): each tapper's debt under ②, and the rubber above the money. */
+  history?: { readonly debt: ReactNode; readonly rubber: ReactNode };
+  onClose: () => void;
+}) {
+  const msg = useT();
+  const money = <SourcesMoney src={src} plan={plan} saleTotalSatang={saleTotalSatang} owes={owes} debt={history?.debt} />;
   return (
     <BottomSheet open onClose={onClose} title={msg('co.src.title')} testID="co-sources-sheet" closeLabel={msg('co.close')}>
       {history ? (

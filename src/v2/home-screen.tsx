@@ -50,7 +50,6 @@ import {
   cardStyle,
   Check,
   Chip,
-  ChevronRight,
   AppText,
   ClockIcon,
   CoinIcon,
@@ -327,19 +326,6 @@ export function V2Home() {
             ))
           )}
         </View>
-        <Link href={href('sales')} asChild>
-          <Pressable
-          testID="home-sales"
-          accessibilityRole="link"
-          style={{ alignSelf: 'flex-end', minHeight: t.target.min, marginVertical: -t.space.md, flexDirection: 'row', alignItems: 'center', gap: t.space.xs, paddingHorizontal: t.space.xs }}
-        >
-          <Text style={{ fontFamily: t.font.family.sans, fontSize: t.font.size.bodyMd, fontWeight: t.font.weight.semibold, color: t.color.action }}>
-            {msg('home.allSales')}
-          </Text>
-          <ChevronRight color={t.color.action} size={7} />
-          </Pressable>
-        </Link>
-
         <Heading>{msg('home.goTo')}</Heading>
         {/* The old order (owner 2026-11-16); the long รายการที่ต้องจ่าย row is now two short tiles with การดูแลสวน (E16-S05 HM-4), and stock and tappers share a row (HM-4). */}
         <View testID="home-go-to" style={{ gap: t.space.sm }}>
@@ -445,7 +431,7 @@ function HomeMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         {item('points', 'action', () => <FarmMateArt id="farm.weighPoint" />)}
         {item('shares', 'action', () => <FarmMateArt id="people.profitShare" />)}
         {item('debts', 'cream', () => <FarmMateArt id="finance.otherCost" />)}
-        {item('sales', 'accept', () => <FarmMateArt id="analysis.saleHistory" />)}
+        {item('reports', 'accept', () => <FarmMateArt id="analysis.saleHistory" />)}
       </MenuSection>
       <MenuSection title={msg('menu.device')}>
         {item('device', 'neutral', () => <FarmMateArt id="system.multiDevice" />, [

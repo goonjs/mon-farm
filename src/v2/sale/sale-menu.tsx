@@ -185,9 +185,9 @@ export function SaleMenu({
           testID="menu-sales"
           tone="neutral"
           icon={() => <FarmMateArt id="analysis.saleHistory" size={MENU_ART} />}
-          onPress={go("/v2/sales")}
+          onPress={go("/v2/reports")}
         >
-          {msg("v2.sales")}
+          {msg("v2.reports")}
         </MenuRow>
       </MenuGroup>
       <View

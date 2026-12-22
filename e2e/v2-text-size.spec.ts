@@ -357,7 +357,7 @@ test('×1.3 on top of L: the header title and the Banner still fit (TS-6, TS-7)'
   await seed(page, 'l');
   for (const [path, ready, name] of [
     ['/v2/sale/sale-ts/settlement', 'co-summary', 'x130-a1-summary'],
-    ['/v2/sales', 'sales', 'x130-sales-banner'],
+    ['/v2/reports', 'sales', 'x130-reports'],
     ['/v2/fertilizer-settings', 'screen-title', 'x130-fert-settings'],
   ] as const) {
     await page.goto(path);

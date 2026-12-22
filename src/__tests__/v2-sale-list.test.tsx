@@ -2,23 +2,34 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { LogBuilder } from '../core/fixtures';
+import { atPaymentPayload, atPaymentTarget } from '../core/finance/sale-history';
+import { writeFinance } from '../store/finance-write';
 import type { MasterStore } from '../store/master-store';
 import type { EventStore } from '../store/store';
-import { seedMockFarm, seedSale } from '../test/sale-fixture';
+import { seedMockFarm, seedSale, type MockFarm } from '../test/sale-fixture';
 import { wrap } from '../test/render';
 import { FarmMateArt } from '../ui';
+import { DeletedSalesScreen } from '../v2/sale/deleted-sales-screen';
 import { SalesScreen } from '../v2/sale/sales-screen';
+
+/** E05-S06 SH-1, SH-2a, SH-3, SH-4 · the sale history and the deleted sales. */
 
 /** The traced originals drawn inside the element with this testID (E03-S11). */
 const art = (testID: string): string[] => within(screen.getByTestId(testID)).UNSAFE_queryAllByType(FarmMateArt).map((a) => a.props.id as string);
 
-jest.mock('../store/people', () => {
-  const { MemoryPeopleStore } = jest.requireActual('../store/people-memory');
-  return { peopleStore: new MemoryPeopleStore() };
+jest.mock('../store/finance', () => {
+  const { MemoryFinanceStore } = jest.requireActual('../store/finance-memory');
+  return { financeStore: new MemoryFinanceStore() };
 });
 jest.mock('../store/store', () => {
   const { MemoryStore } = jest.requireActual('../store/memory-store');
   return { store: new MemoryStore() };
+});
+jest.mock('../store/people', () => {
+  const { MasterStore } = jest.requireActual('../store/master-store');
+  const { createDeviceClock } = jest.requireActual('../store/device-clock');
+  const { store } = jest.requireMock('../store/store');
+  return { peopleStore: new MasterStore(store, createDeviceClock(store)) };
 });
 jest.mock('expo-router', () => {
   const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
@@ -36,54 +47,92 @@ const store = () => (jest.requireMock('../store/store') as { store: EventStore }
 const router = () => (jest.requireMock('expo-router') as { router: Record<'push', jest.Mock> }).router;
 
 async function flush() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-  });
+  for (let i = 0; i < 4; i++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+}
+const press = async (id: string) => {
+  await act(async () => fireEvent.press(screen.getByTestId(id)));
+  await flush();
+};
+
+function sale(f: MockFarm, id: string, day: string, price: number | null = 5000) {
+  const b = new LogBuilder(id).sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', buyerId: f.buyer, manager: '', workerLead: '', where: 'farm', day });
+  if (price !== null) b.sys({ t: 'price_set', satangPerKg: price, indexRef: '' });
+  return b.acceptAt(f.a[0], 1).acceptAt(f.a[0], 2).acceptAt(f.a[3], 1);
 }
 
-const at = (b: LogBuilder, ts: number) => b.build().map((e) => ({ ...e, ts }));
+beforeAll(async () => {
+  const f = await seedMockFarm(master());
+  await seedSale(store(), sale(f, 'sale-weighing', '2026-11-20').build());
+  await seedSale(store(), sale(f, 'sale-waiting', '2026-11-18').build());
+  await seedSale(store(), sale(f, 'sale-closed', '2026-11-04').sys({ t: 'sale_status_set', status: 'completed' }).build());
+  await seedSale(store(), sale(f, 'sale-noprice', '2026-11-11', null).build());
+  await seedSale(store(), sale(f, 'sale-cancelled', '2026-11-02').sys({ t: 'sale_status_set', status: 'cancelled' }).build());
+  const gone = sale(f, 'sale-gone', '2026-11-01');
+  const events = gone.build();
+  await seedSale(store(), [...events, { ...events[0], id: 'gone-del', seq: 99, deviceSeq: 99, ts: Date.UTC(2026, 10, 3, 3), kind: 'delete', targetId: 'sale-gone' }]);
+  await writeFinance(atPaymentTarget('sale-waiting'), null, atPaymentPayload('sale-waiting'));
+  await writeFinance(atPaymentTarget('sale-noprice'), null, atPaymentPayload('sale-noprice'));
+});
 
-describe('v2 sales list (sale mockup page 4)', () => {
-  it('lists sales newest first with each tapper\'s kg and the state; tapping opens the sale', async () => {
-    const f = await seedMockFarm(master());
-    const open = new LogBuilder('sale-new');
-    open.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', buyerId: f.buyer, manager: '', workerLead: '', where: 'farm' });
-    open.acceptAt(f.a[0], 1).acceptAt(f.a[0], 2).acceptAt(f.a[3], 1);
-    const closed = new LogBuilder('sale-old');
-    closed.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ข', manager: '', workerLead: '', where: 'farm' });
-    closed.acceptAt(f.a[3], 1);
-    closed.sys({ t: 'price_set', satangPerKg: 5000, indexRef: '' });
-    closed.sys({ t: 'sale_status_set', status: 'completed' });
-    await seedSale(store(), at(open, Date.UTC(2026, 8, 18, 3)));
-    await seedSale(store(), at(closed, Date.UTC(2026, 8, 4, 3)));
+beforeEach(() => router().push.mockClear());
 
+describe('รายงานการขายย้อนหลัง', () => {
+  it('lists only sales that reached the payment page or closed, newest first, and opens the sale info', async () => {
     wrap(<SalesScreen />);
     await flush();
 
-    expect(screen.getByTestId('screen-title').props.children).toBe('การขายทั้งหมด');
-    expect(screen.getByText('ใหม่สุดก่อน · แตะเพื่อดูสรุปการขาย')).toBeTruthy();
-    expect(screen.getByText('18 ก.ย. 2569')).toBeTruthy();
-    expect(screen.getByTestId('sale-kg-sale-new').props.children).toBe('150 กก.');
-    expect(screen.getByTestId('sale-status-sale-new').props.accessibilityLabel).toBe('กำลังชั่ง');
-    expect(screen.getByTestId('sale-status-sale-old').props.accessibilityLabel).toBe('ปิดแล้ว');
-    expect(screen.getByTestId(`sale-tapper-sale-new-${f.red}`)).toHaveTextContent('แดง100 กก.');
-    expect(screen.getByTestId(`sale-tapper-sale-new-${f.nat}`)).toHaveTextContent('นัด50 กก.');
+    expect(screen.getByTestId('screen-title').props.children).toBe('รายงานการขายย้อนหลัง');
+    const ids = within(screen.getByTestId('sale-rows')).getAllByTestId(/^sale-row-/).map((r) => r.props.testID);
+    expect([...new Set(ids)]).toEqual(['sale-row-sale-waiting', 'sale-row-sale-noprice', 'sale-row-sale-closed']);
+    expect(screen.queryByTestId('sale-row-sale-weighing')).toBeNull();
+    expect(screen.queryByText('ใหม่สุดก่อน · แตะเพื่อดูสรุปการขาย')).toBeNull();
 
-    // E03-S11: each sale's tile is the sale original.
-    expect(art('sale-row-sale-new')).toEqual(['sale.sale']);
-    fireEvent.press(screen.getByTestId('sale-row-sale-new'));
-    expect(router().push).toHaveBeenLastCalledWith(`/v2/sale/sale-new/counter?point=${f.a[3]}`);
-    fireEvent.press(screen.getByTestId('sale-row-sale-old'));
-    expect(router().push).toHaveBeenLastCalledWith('/v2/sale/sale-old/payment');
+    expect(screen.getByTestId('sale-kg-sale-waiting').props.children).toBe('150 กก.');
+    expect(screen.getByTestId('sale-status-sale-waiting').props.accessibilityLabel).toBe('รอปิดยอด');
+    expect(screen.getByTestId('sale-status-sale-closed').props.accessibilityLabel).toBe('ปิดแล้ว');
+    expect(screen.getByTestId('sale-amount-sale-waiting')).toHaveTextContent(/7,500/);
+    expect(screen.getByTestId('sale-amount-sale-noprice')).toHaveTextContent('ยังไม่มีราคา');
+    expect(screen.getByTestId('sale-paid-sale-waiting').props.accessibilityLabel).toBe('จ่ายแล้ว 0/3');
+    expect(screen.queryByTestId('sale-paid-sale-noprice')).toBeNull();
+    expect(art('sale-row-sale-waiting')).toEqual(['sale.sale']);
+
+    await press('sale-row-sale-waiting');
+    expect(router().push).toHaveBeenLastCalledWith('/v2/sale/sale-waiting/info');
+  });
+
+  it('keeps cancelled sales apart and links to the deleted ones', async () => {
+    wrap(<SalesScreen />);
+    await flush();
+    const cancelled = screen.getByTestId('sale-cancelled');
+    expect(cancelled).toHaveTextContent(/ยกเลิกแล้ว.*ไม่นับรวมยอด/);
+    expect(within(cancelled).getByTestId('sale-status-sale-cancelled').props.accessibilityLabel).toBe('ยกเลิก');
+    expect(within(cancelled).getByTestId('sale-amount-sale-cancelled')).toHaveTextContent('ไม่นับ');
+    expect(screen.queryByTestId('sale-row-sale-gone')).toBeNull();
+    await press('deleted-sales-link');
+    expect(router().push).toHaveBeenLastCalledWith('/v2/deleted-sales');
   });
 
   it('tapping a date switches the era', async () => {
-    const open = new LogBuilder('sale-1');
-    open.sys({ t: 'sale_started', farmName: '', buyer: 'x', manager: '', workerLead: '', where: 'farm' });
-    await seedSale(store(), at(open, Date.UTC(2026, 6, 1, 3)));
     wrap(<SalesScreen />);
     await flush();
-    fireEvent.press(screen.getByTestId('sale-date-sale-1'));
-    expect(screen.getByText('1 ก.ค. 2026')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('sale-date-sale-closed'));
+    expect(screen.getByText('4 พ.ย. 2026')).toBeTruthy();
+  });
+});
+
+describe('การขายที่ลบ', () => {
+  it('asks before restoring, then the sale is back', async () => {
+    wrap(<DeletedSalesScreen />);
+    await flush();
+    expect(screen.getByTestId('deleted-row-sale-gone')).toHaveTextContent(/1 พ\.ย\. 2569.*150 กก\..*ลบ 3 พ\.ย\./);
+    await press('deleted-row-sale-gone');
+    expect(screen.getByTestId('restore-sheet')).toHaveTextContent(/กู้คืนการขาย 1 พ\.ย\. 2569\?/);
+    await press('restore-confirm');
+    expect((await store().load('sale-gone')).filter((e) => e.kind === 'restore')).toHaveLength(1);
+    expect(screen.queryByTestId('deleted-row-sale-gone')).toBeNull();
   });
 });

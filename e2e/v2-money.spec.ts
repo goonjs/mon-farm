@@ -548,10 +548,14 @@ test('E01-S28 r1: the finance scope is no sale, and a higher group minimum close
   await expect(page.getByTestId('home-to-know')).toHaveText('อัปเดตแอปก่อนใช้หน้าเงิน');
   await evidence(page, `${FIN_SHOTS}/after-r2-home-no-sale-row.png`);
 
-  // The sales list is empty, not one blank row (S28-AC12 ข 5).
-  await page.goto('/v2/sales');
-  await expect(page.getByTestId('sales-start')).toBeVisible();
+  // E05-S06: the past-sales report shows amounts, so it is closed like the other money screens; no row leaks.
+  await page.goto('/v2/reports');
+  await expect(page.getByTestId('money-update-app')).toBeVisible();
   await expect(page.getByTestId('sale-row-farm-finance')).toHaveCount(0);
+  // The deleted sales show no money and stay open; the finance scope is no deleted sale either (S28-AC12 ข 5).
+  await page.goto('/v2/deleted-sales');
+  await expect(page.getByTestId('deleted-sales')).toBeVisible();
+  await expect(page.getByTestId('deleted-row-farm-finance')).toHaveCount(0);
 
   await page.goto('/v2/sale/start');
   await expect(page.getByTestId('sale-start')).toBeVisible();
