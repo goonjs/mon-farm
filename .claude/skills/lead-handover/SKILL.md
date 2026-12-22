@@ -10,7 +10,7 @@ AGENTS.md and docs/process.md stay binding; this skill covers what they do not.
 
 ## 0. Work budget routine (owner rule 2026-12-05, AGENTS.md Conventions)
 
-Run this at the start of every 5-hour usage window. It replaces the 2-hour heartbeat.
+Lead sessions only; a one-story chat skips this (owner 2026-12-22). Run this at the start of every 5-hour usage window. It replaces the 2-hour heartbeat.
 
 1. **Refresh the รอคุณ tab first** (dashboard collection `owner_items`, then `board/owner_meta.updated_at`).
    - `type: "pr"` = a critical PR that is reviewed, green and waits for the owner's "merge".
@@ -128,6 +128,8 @@ The owner's words, in the lead chat at about 00:35 Bangkok on 2026-11-18 (sent w
 
 ## 6. When to hand over
 
+Lead sessions only. A one-story chat hands over at 150k context instead (AGENTS.md Conventions).
+
 - Context over ~60%: hand over at the next resting point (no PR mid-review, nothing half-merged).
 - Context over ~80%: hand over now.
 - Starting a new flow with context over ~40%: hand over first.
@@ -172,14 +174,14 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 6. Happy path first. Small PRs, one at a time.
 7. Tests first, and red on the old code. Never weaken or delete a test.
 8. Branch from the latest dev as `feature/`, `fix/`, `docs/` or `chore/`. Never commit or push to dev or main. Conventional Commits, subject of 50 characters or less.
-9. Don't commit anything that depends on an unanswered owner question.
+9. Don't commit anything that depends on an unanswered owner question (draft mockup or story excepted, AGENTS.md).
 10. No new dependencies. No `npx` for packages outside the lockfile. No deleting tracked files without the owner's yes. Nothing outside the repo.
 
 **After each push**
 10a. PR descriptions: English, from `.github/pull_request_template.md` via `node scripts/pr-body.mjs`; send the spec JSON with your brief.
-11. Write the dashboard `pushes` card, with evidence and `next_step`.
+11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: AGENTS.md).
 12. Send the lead the six-point brief.
-13. Never merge, label, post to Discord, or run the Deploy or APK workflows. Don't push to a PR under review unless the lead asks.
+13. Merge, push and Discord rules: AGENTS.md (Security gates, Discord). Team additions: don't label, don't run the Deploy or APK workflows, don't merge or post to Discord yourself, and don't push to a PR under review unless the lead asks.
 14. Critical paths (AGENTS.md list): tell the lead before you go there.
 
 **Coordination**

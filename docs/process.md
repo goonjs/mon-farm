@@ -84,7 +84,8 @@ its own sake.
    file *in the same working session*, not as cleanup afterward. The docs
    should never lag behind what was actually decided or built.
 6. **Commit** following the git conventions below — but **never ahead of an
-   unanswered question**. If the change depends on something the owner has
+   unanswered question** (one exception: a
+   draft mockup or draft story on a work branch, `AGENTS.md`). If the change depends on something the owner has
    been asked and has not answered yet, it stays in the working tree until
    the answer arrives.
 
@@ -104,7 +105,7 @@ its own sake.
    what changed, why it's ready (CI state / what was run), what it does
    not cover, and anything irreversible or outward-facing.
 
-   Right after the push, the dashboard `pushes` card (see `AGENTS.md`)
+   The dashboard `pushes` card (see `AGENTS.md` for when to write it)
    carries the evidence and the next step:
    - **UI change:** the mockup, the real page on `dev` before the change
      and the real page at the head after it, each with a caption. Take
