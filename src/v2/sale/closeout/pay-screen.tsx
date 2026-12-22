@@ -62,6 +62,7 @@ import { FarmScreen } from '../../farm/pieces';
 import { V2_HOME } from '../../routes';
 import { Banner, IconLine, markClosing, useSaleView } from '../pieces';
 import { SourcesPill } from './summary-cards';
+import { PayDebts, PayRubber } from './pay-history';
 import { SourcesSheet } from './summary-sources-sheet';
 import { WarnMark } from './summary-parts';
 import { useShareSplit } from './cash-pieces';
@@ -513,7 +514,7 @@ function PayBody({ bump }: { bump: () => void }) {
             />
           );
         }
-        if (sources) return <SourcesSheet src={src} plan={plan} saleTotalSatang={s.grossSatang} owes={owes} onClose={() => setSources(false)} />;
+        if (sources) return <SourcesSheet src={src} plan={plan} saleTotalSatang={s.grossSatang} owes={owes} history={{ debt: <PayDebts plan={plan} saleId={saleId} debts={money.debts} />, rubber: <PayRubber s={s} plan={plan} /> }} onClose={() => setSources(false)} />;
         const lessRow = lessFor ? payees.find((p) => p.id === lessFor) : undefined;
         if (lessRow && lessRow.kind !== 'cash') {
           const who = lessRow.kind === 'repay' ? { id: lessRow.tp.id, name: lessRow.tp.name } : transferWorker;

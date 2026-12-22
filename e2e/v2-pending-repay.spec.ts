@@ -208,3 +208,54 @@ test('the largest text size: the ledger card and the sheet stay on screen, nothi
   const h = await height(page);
   console.log(`E06-S08 largest text, received sheet ÷ 844: ${h.toFixed(2)}`);
 });
+
+/** E05-S13: "ดูที่มา" is one read-only sheet, rubber then money; nothing is cut, nothing is written. */
+for (const size of ['m', 'l'] as const) {
+  test(`ดูที่มา: one page, read only, on screen at text size ${size} (E05-S13)`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const id = on(page);
+    if (size === 'l') await page.setViewportSize({ width: 320, height: 720 });
+    await seedMaster(page, FARM);
+    await page.evaluate((s) => localStorage.setItem('mon-farm:text-size', s), size);
+    const b = new LogBuilder('sale-src');
+    b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
+    b.sys({ t: 'price_set', satangPerKg: 5250, indexRef: '' });
+    for (const p of ['a1', 'a2', 'a4']) b.sys({ t: 'pile_added', pileId: p, zoneId: 'fa', name: p, tareG: 2_000, stdNetG: 50_000 });
+    for (let n = 1; n <= 4; n++) b.acceptAt('a1', n);
+    for (let n = 1; n <= 3; n++) b.acceptAt('a2', n);
+    for (let n = 1; n <= 4; n++) b.acceptAt('a4', n);
+    const now = Date.now();
+    await seedEvents(page, b.build().map((e) => ({ ...e, ts: now })));
+    const paid = (n: number, worker: typeof RED, amountSatang: number) =>
+      finEvent(n, now, `dp-src-${worker.id}`, { t: 'debt_payment_recorded', fields: { worker, creditor: FARM_PAYER, amountSatang, date: '2026-10-29', note: '', method: 'transfer-with-owner', saleId: 'sale-src' } });
+    await seedFinance(page, [finEvent(1, now, 'd-red-1', loan(RED, 1_579_000, '2026-10-01')), finEvent(2, now, 'd-nat-1', loan(NAT, 835_000, '2026-10-01')), paid(3, RED, 325_000), paid(4, NAT, 525_000), finEvent(5, now, 'sale-rounding-sale-src', { t: 'sale_rounding_set', saleId: 'sale-src', mode: 'worker' })]);
+    const written = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /event|finance/i.test(k)).sort()));
+
+    // Text in the sheet that crosses the screen's edge.
+    const cut = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="co-sources-sheet-panel"] div')]
+          .filter((d) => (d.textContent ?? '').trim() !== '')
+          .map((d) => ({ d, r: d.getBoundingClientRect() }))
+          .filter(({ r }) => r.width > 0 && (r.right > innerWidth + 1 || r.left < -1))
+          .map(({ d }) => (d.textContent ?? '').slice(0, 30)),
+      );
+
+    await page.goto('/v2/sale/sale-src/payment');
+    await expect(id('payment')).toBeVisible();
+    const before = await written();
+    await id('pay-sources-open').click();
+    await expect(page.getByTestId('src-tapper-note-red')).toHaveText('350 กก. × 52.50 × 50% − หนี้ 3,250 = 5,938 (ปัด)');
+    expect(await cut()).toEqual([]);
+    await evidence(page, `docs/ux/screenshots/e05-s13/build/${size}-2-rubber.png`);
+
+    // the money is further down the same page
+    await id('co-debt-row-red').scrollIntoViewIfNeeded();
+    await expect(id('co-debt-row-red')).toContainText('12,540.00');
+    await page.getByTestId('co-src-shares').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(page.getByTestId('co-src-shares')).toBeInViewport();
+    expect(await cut()).toEqual([]);
+    await evidence(page, `docs/ux/screenshots/e05-s13/build/${size}-1-money.png`);
+    expect(await written()).toEqual(before);
+  });
+}

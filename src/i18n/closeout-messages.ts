@@ -32,6 +32,7 @@ export const th = {
   'co.debt.add': 'จดหนี้เพิ่ม',
   'co.debt.oldestFirst': 'หักก้อนเก่าที่สุดก่อน',
   'co.debt.leftAfterFull': 'คงเหลืออีก {amount}',
+  'co.debt.leftNow': 'ตอนนี้เหลือ {amount}',
   'co.debt.pieceLeft': 'เหลือ {amount}',
   'co.debt.pieceOpen': 'แก้ยอดหักหนี้{name}',
   'co.reason.plan': 'หักตามงวดผ่อน',
@@ -185,6 +186,12 @@ export const th = {
 
   // sources sheet (CO-9, A8, A25)
   'co.src.title': 'ที่มาของเงินแต่ละก้อน',
+  'co.src.secMoney': 'เงินแต่ละก้อน',
+  'co.src.secRubber': 'ยางแต่ละจุด',
+  'co.hist.line': '{kg} × {price} × {pct}%',
+  'co.hist.debt': '− หนี้ {amount}',
+  'co.hist.netting': '+ หักกลบ {amount}',
+  'co.hist.rounded': '(ปัด)',
   'co.src.shares': 'ยอดขายแบ่งกัน',
   'co.src.sharesOk': 'รวม = ยอดขาย',
   'co.src.shareOf': 'ส่วนแบ่ง{name}',

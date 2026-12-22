@@ -52,11 +52,22 @@ function Box({ n, title, ok, okText, children, testID, tint }: { n?: number; tit
   );
 }
 
+/** E05-S13: the two parts of the look-back sheet. */
+function Heading({ text }: { text: string }) {
+  const t = useTheme();
+  return (
+    <AppText accessibilityRole="header" style={{ fontWeight: t.font.weight.bold, fontSize: t.font.size.headingMd, borderBottomWidth: t.border.thick, borderBottomColor: t.color.ink, paddingBottom: t.space.xs }}>
+      {text}
+    </AppText>
+  );
+}
+
 export function SourcesSheet({
   src,
   plan,
   saleTotalSatang,
   owes,
+  history,
   onClose,
 }: {
   src: Sources;
@@ -64,6 +75,8 @@ export function SourcesSheet({
   saleTotalSatang: number;
   /** What the buyer still owes the farm on this sale (E06-S08); absent = nothing shown. */
   owes?: BuyerOwes;
+  /** E05-S13 (payment page): each tapper's debt under ②, and the rubber above the money. */
+  history?: { readonly debt: ReactNode; readonly rubber: ReactNode };
   onClose: () => void;
 }) {
   const t = useTheme();
@@ -95,8 +108,8 @@ export function SourcesSheet({
   const paidLabel = (l: Sources['paid']['lines'][number]) =>
     l.kind === 'transfer' ? `${MARK.swap} ${msg('co.src.transfer')}` : l.kind === 'repay-cash' ? msg('co.src.repayCash', { name: l.name }) : msg('co.src.cash', { name: l.name });
   const tone = (way: 'in' | 'out') => (way === 'in' ? t.color.debtIn : t.color.debtOut);
-  return (
-    <BottomSheet open onClose={onClose} title={msg('co.src.title')} testID="co-sources-sheet" closeLabel={msg('co.close')}>
+  const money = (
+    <>
       <Box testID="co-src-shares" n={1} title={msg('co.src.shares')} ok={src.shares.ok} okText={msg('co.src.sharesOk')}>
         {src.shares.lines.map((l) => (
           <Line key={l.id} label={msg('co.src.shareOf', { name: l.name })} value={baht(l.satang)} />
@@ -111,6 +124,8 @@ export function SourcesSheet({
           <Line key={`${l.id}-${l.way}-${i}`} label={debtLabel(l)} value={signed(l.satang)} tone={l.way === 'out' ? tone('out') : undefined} valueTone={tone(l.way)} />
         ))}
       </Box>
+
+      {history?.debt}
 
       <Box testID="co-src-rounding" n={3} title={msg('co.src.round', { mode: msg(`co.round.${plan.rounding}` as 'co.round.worker') })} ok={src.rounding.ok} okText={msg('co.src.roundOk')}>
         {src.rounding.lines.length ? (
@@ -155,6 +170,20 @@ export function SourcesSheet({
       </View>
       {/* the sale total, for the eye: the paid Σ above must equal it */}
       <AppText variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>{`${msg('v2s.saleToday')} ${baht(saleTotalSatang)}`}</AppText>
+    </>
+  );
+  return (
+    <BottomSheet open onClose={onClose} title={msg('co.src.title')} testID="co-sources-sheet" closeLabel={msg('co.close')}>
+      {history ? (
+        <>
+          <Heading text={msg('co.src.secRubber')} />
+          {history.rubber}
+          <Heading text={msg('co.src.secMoney')} />
+          {money}
+        </>
+      ) : (
+        money
+      )}
     </BottomSheet>
   );
 }
