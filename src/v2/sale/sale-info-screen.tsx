@@ -33,6 +33,15 @@ import { MENU_ART, MenuRow } from './sale-menu';
 /** Bangkok clock time, "15:20". */
 const clock = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(11, 16);
 
+/** ◐ of the mockup, drawn: the glyph is a thin sliver in the app's font. */
+function Half({ color }: { color: string }) {
+  return (
+    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: color, overflow: 'hidden' }}>
+      <View style={{ width: 6, height: 12, backgroundColor: color }} />
+    </View>
+  );
+}
+
 export function SaleInfoScreen() {
   const t = useTheme();
   const msg = useT();
@@ -89,7 +98,7 @@ export function SaleInfoScreen() {
   const line = (ok: boolean, text: string, sub: string) => (
     <View style={{ flexDirection: 'row', gap: t.space.sm }}>
       <View aria-hidden style={{ width: 20, alignItems: 'center', paddingTop: t.space.xs }}>
-        {ok ? <Check color={t.color.accept} size={12} /> : <AppText style={{ color: t.color.warn }}>◐</AppText>}
+        {ok ? <Check color={t.color.accept} size={12} /> : <Half color={t.color.warn} />}
       </View>
       <View style={{ flex: 1 }}>
         <AppText style={{ fontWeight: t.font.weight.bold, color: ok ? t.color.accept : t.color.warn }}>{text}</AppText>
