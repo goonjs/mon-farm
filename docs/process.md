@@ -97,15 +97,12 @@ its own sake.
    commit whose stated *why* was never true. The same applies to pushing,
    which is downstream of this: an open question blocks the commit, and the
    commit is what the push was waiting for.
-7. **Push** — CI (see below) runs build, unit tests, and style/lint checks.
-   Must be green. Per `CLAUDE.md`'s security gates, the agent proposes the
-   push the moment work is ready rather than waiting to be asked, but never
-   pushes without the owner's explicit go-ahead for that specific push. The
-   proposal always carries a brief: branch and target, commit subjects,
-   what changed, why it's ready (CI state / what was run), what it does
-   not cover, and anything irreversible or outward-facing.
+7. **Push** — work branches (`feature/`, `fix/`, `docs/`, `chore/`) are pushed
+   without asking and recorded on the dashboard; any other push needs an
+   explicit yes (`AGENTS.md`, Security gates). CI must be green on the PR. A
+   PR's CI does not run e2e (see `AGENTS.md`, Development process).
 
-   The dashboard `pushes` card (see `AGENTS.md` for when to write it)
+   The dashboard `pushes` card (see "The pushes card" below)
    carries the evidence and the next step:
    - **UI change:** the mockup, the real page on `dev` before the change
      and the real page at the head after it, each with a caption. Take
@@ -140,6 +137,47 @@ and docs drift — the docs are the source of truth for *why*, the code for
 *what actually happens*. This is the same "update docs live" rule from step 5
 above, called out again because it's the rule most likely to get skipped
 under time pressure.
+
+## The pushes card
+
+**When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
+here and below): write the card at the first push of a branch, when the PR
+is opened, and when its stage, CI or next step changes. A draft mockup's
+pictures are uploaded once, when the owner approves it. A PR that changes
+only a story's `Status:` line and its next-step line needs no card (owner
+2026-12-22), unless an agent is going to merge it: the merge rule in
+`AGENTS.md` still needs `agreement` and `reviewer` recorded.
+
+1. **Ledger = the project dashboard.** At those moments, add or update one
+   document to the mon-farm Dashboard artifact
+   (https://claude.ai/artifact/3jHpPwSa3uWgMbW16oNdGa) with `db_write`
+   into collection `pushes`, id `<branch-with-dashes>`:
+   `repo` ("goonjs/mon-farm"), `branch`, `title`, `session`, `pr_url`
+   (empty until a PR exists; update it when opened), `commits` (list of
+   subjects), `what`, `why_ready`, `not_covered`, `irreversible`
+   (the six-point brief in `AGENTS.md`, Security gates), `pushed_at` (ISO),
+   `status: "open"` (later `merged`, `closed` or `superseded`),
+   `stage` (`working`, `review`, `ready`, `merged` or `blocked`; keep it
+   current), `ci` (`ผ่าน`, `แดง` or `รอ`) and, for a merge, `agreement`,
+   `reviewer` and `merged_at` (see the merge rule in `AGENTS.md`). Since
+   2026-11-17 (owner rule, quoted below; effective at once and for every
+   card already open) every push and every pending card also carries:
+   `story` (the story id), `kind` (`ui`, `logic`, `both` or `docs`), `evidence` and `next_step`, and `what` is short
+   Thai that names the story. `evidence` for UI: `mockup`, `before` (the
+   real page on `dev` before the change) and `after` (the real page at
+   the head), each `{url, caption}` with the picture uploaded to the
+   dashboard's asset store; for logic: `flow_before` and `flow_after`
+   (mermaid text or a picture); a slot with nothing to show is
+   `{"none": "<reason>"}`. `next_step` is `{condition, who,
+   waiting_on}`: what must happen before the next stage, who does it,
+   and who it waits on now. The dashboard is a view only:
+   there is no Acknowledge button and no `acked` field any more (owner
+   decision 2026-11-08). The old Push Ledger artifact is retired (owner
+   decision 2026-10-31): do not write to it.
+
+   The owner's words, in the lead's chat on 2026-11-17 at about 14:00
+   Bangkok time: "ช่วยบอกเซสชันของแดชบอร์ดหน่อยให้มีการปรับแดชบอร์ดอันไหนที่มีการทำงานขอให้มีสิ่งเหล่านี้ให้ผมดู 1. หน้า Mockup 2. หน้าจริงก่อนทำ 3. หน้าจริงหลังทำแล้วก็เขียนด้วยว่าทำอะไรเรื่องไหนถ้าเป็นเรื่องของ UI ส่วนถ้าเป็นเรื่องของ Logic ทำคล้ายๆกันคือ Flowchart หรือ Diagram ก่อนทำและ Flowchart หรือ Diagram หลังทำ
+   ให้ effective ทันทีรวมถึงสิ่งที่ค้าอยู่ในแดชบอร์ดทั้งหมดให้เขียนไว้เป็นกฎในงานนี้ของเราแล้วก็ทำไมมี PR ที่ยังไม่ได้ merge อยู่ช่วยบอกเหตุผลด้วย PR ไหนที่พร้อม merge แล้วแต่ยังไม่ merge รออะไรช่วยบอกเหตุผลด้วยอะไรที่ติดขั้นถัดไปอย่างเช่นผมเห็นมีสตอรี่อยู่ที่คาอยู่ในแดชบอร์ดมีการบอกสเตตัสว่าถึงไหนอันนี้โอเคแต่ผมไม่รู้ว่าเงื่อนไขอะไรที่จะทำให้ไปสเต็ปถัดไปให้มีบอกในแดชบอร์ดด้วยให้เป็นกฎ effective ทันทีแล้วก็ moving forward สำหรับทุกใบ"
 
 ## Continuous Integration
 

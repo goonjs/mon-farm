@@ -8,7 +8,7 @@ description: How a mon-farm lead (dispatcher) session runs teams day to day, kee
 Built from Lead 2 (session_01LA7pk7Fp5fefzpFtyFKiHp, 2026-11-14 → 11-18). Every lesson below links the PR or diff that fixed it.
 AGENTS.md and docs/process.md stay binding; this skill covers what they do not.
 
-## 0. Work budget routine (owner rule 2026-12-05, AGENTS.md Conventions)
+## 0. Work budget routine (owner rule 2026-12-05)
 
 Lead sessions only; a one-story chat skips this (owner 2026-12-22). Run this at the start of every 5-hour usage window. It replaces the 2-hour heartbeat.
 
@@ -22,6 +22,34 @@ Lead sessions only; a one-story chat skips this (owner 2026-12-22). Run this at 
 3. **Outside those hours:** no ping. Pile items up and send them in the first window after 08:00.
 4. **Budget:** at most 1 story per window (owner 2026-12-06; was 2 or 20%). Lead practice, not the owner's words: give teams one story at a time and keep team sessions short; a fresh team is cheaper than one with a huge context.
 5. **PR bodies:** English, built with `node scripts/pr-body.mjs spec.json` (template `.github/pull_request_template.md`). Mark each met AC ✔️ with a brief proof and permalinks (no strikethrough), add 🕕 Before / ✔️ After evidence, and write owner decisions out in plain words with why and options, never a bare `answers/<id>: ก`.
+
+### The rule
+
+**Work budget and the owner queue (owner rule, 2026-12-05; replaces the
+2-hour heartbeat, *lead's reading*).** Version 1 missed its date and the owner moved to a
+smaller plan, so (wording marked *lead's reading* is not in the quote; the
+owner can correct it):
+(a) **Budget.** At most **1 story** per 5-hour usage window (owner,
+2026-12-06: "Change to 1 story per 5-hour."; it was 2 stories or 20% of
+the window's tokens). *Lead's reading:* when the story is done, stop and wait
+for the next window rather than start a second.
+(b) **Start of every 5-hour window:** the lead first refreshes the
+dashboard's **รอคุณ** tab (collection `owner_items`, plus `board/owner_meta`
+`updated_at`). PRs waiting for the owner and action items waiting for the
+owner are listed apart. Each item has its epic, story, PR link, why it needs
+the owner, what to consider, and how many stories and PRs wait on it
+(`blocks_stories`, `blocks_prs`, `blocked_list`). An action item also has
+its context, the expected result and the steps to do it.
+(c) **Ping hours, 08:00–20:00 Bangkok.** At the start of a window, if PRs
+wait on the owner (*lead's reading:* or action items), post once to
+`#farm-ai-alerts` (*lead's reading* of the channel) with the number
+of pending PRs, the number of stories that rely on them, and the dashboard
+link. Then wait 30 minutes for the owner before working on those items; if
+nothing comes, pick other work that does not depend on the owner.
+(d) **Outside 08:00–20:00:** keep working on what needs no owner, do not
+ping, and send the piled-up items in the first window after 08:00.
+The owner, in the lead's chat on 2026-12-05 at about 03:00 Bangkok time:
+"We didn't shift the version 1 in time I limit, and I changed to lower package, so we have to change strategy. … All the PR description must be in English concise and easy to consume with why, how, and what, acceptance criteria, evident of UI or test that the work match and crossed out all acceptance criteria. There should be template and script, where possible, to help reduce the token to use to repeat these · For all the action items, give the context, what is the expected result and the steps to do, add anything may be useful for me. · We will now work max 2 stories per 5-hour limit or 20% of 5-hour token · At the beginning for each 5 hour, you will make sure to update the dashboard for the pending PRs · During 8:00-20:00, at the beginning of 5-hour, if there are pending PRs, ping me via Discord, message must show the numbers of pending PRs and how many stories are relying on them. And the link to Dashboard for me to see. And if there are other things relying on me or the PRs, wait 30 minutes for my actions, so if I acted in-time, you can proceed with pending items. If I don't react in 30 minutes, pick something else you can do. · For the outside of the time I told, you may do what you can do but do not ping me, you may pile things pending on me up and send them in the morning."
 
 ## 1. The lead's job
 
@@ -74,7 +102,7 @@ The owner's words, in the lead chat at about 00:35 Bangkok on 2026-11-18 (sent w
 - **Questions:** ก/ข options with (แนะนำ).
   - Only `answers` docs or the owner's own chat words count as an answer.
   - Mark a question `answered` with a `done` line once acted on; the owner asked for stale items to be cleared.
-- **Push cards** follow the AGENTS.md ledger rule:
+- **Push cards** follow docs/process.md, "The pushes card":
   - `story`, `kind`, `evidence` (mockup/before/after or flow_before/after), `next_step`.
   - Upload pictures with Artifact publish `asset:true`.
 - **Picture the right screen.** The owner was confused because a card showed the counter instead of the 3-way sheet. Fix: the evidence on #203's card was re-shot to show the sheet.
@@ -179,7 +207,7 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 
 **After each push**
 10a. PR descriptions: English, from `.github/pull_request_template.md` via `node scripts/pr-body.mjs`; send the spec JSON with your brief.
-11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: AGENTS.md).
+11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: docs/process.md, "The pushes card").
 12. Send the lead the six-point brief.
 13. Merge, push and Discord rules: AGENTS.md (Security gates, Discord). Team additions: don't label, don't run the Deploy or APK workflows, don't merge or post to Discord yourself, and don't push to a PR under review unless the lead asks.
 14. Critical paths (AGENTS.md list): tell the lead before you go there.

@@ -49,6 +49,11 @@ sandbox run, screenshots for any UI change, an independent code review by a
 separate agent/session, and CI green. See `docs/process.md` for the full
 loop and `docs/checklists/` for the gates.
 
+A PR's CI does **not** run the e2e suite (it runs after the merge to
+`dev`/`main`, or early with the `e2e` label). When the UI changes, run the
+story's e2e locally, and the whole suite once (locally or by the label) before
+asking for the merge.
+
 ## Engineering principles (must)
 
 YAGNI, KISS, SOLID, TDD. See `docs/process.md` for how each applies here.
@@ -60,78 +65,22 @@ below is a **one-time allowance only** — an approval never carries forward
 to a later instance of the same action, even later in the same session.
 Ask again, every time.
 
-- **No push to remote** (including branch creation, force-push, tags)
-  without explicit confirmation for that specific push.
-  **Amendment, 2026-10-03 — who may say yes.** The owner delegates the
-  per-push confirmation to the lead (dispatcher) session they run for this
-  repo. The lead may confirm a push of its own or of a team session it
-  dispatched, under the same rules as above: one confirmation per specific
-  push, never carried forward, and only after the six-point brief has been
-  put to the lead. A team session sends its brief to the lead and pushes
-  only on the lead's yes for that push. The owner keeps: pushes to `main`,
-  tags, force-pushes to a branch the agent did not create, and every Deploy
-  Prod run. The owner can withdraw this delegation at any time in chat.
-
-  **Amendment, 2026-10-10 — standing push allowance, replaces
-  per-push confirmation for work branches.** The owner has no time to
-  confirm each push and decides to allow it. An agent may push a branch of
-  its own named `feature/`, `fix/`, `docs/` or `chore/` without asking
-  first. This is enforced and bounded by `.claude/settings.json` (allow for
-  those four prefixes; deny for force-push, delete, tags, `--all`,
-  `--mirror`, refspecs and `dev`/`main`). In exchange the work is
-  recorded on the dashboard (when: below), and that record is not optional
-  (since 2026-11-08 there is no separate acknowledgement step):
-
-  **When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
-  here and below): write the card at the first push of a branch, when the PR
-  is opened, and when its stage, CI or next step changes. A draft mockup's
-  pictures are uploaded once, when the owner approves it. A PR that changes
-  only a story's `Status:` line and its next-step line needs no card (owner
-  2026-12-22), unless an agent is going to merge it: the merge rule below
-  still needs `agreement` and `reviewer` recorded.
-
-  1. **Ledger = the project dashboard.** At those moments, add or update one
-     document to the mon-farm Dashboard artifact
-     (https://claude.ai/artifact/3jHpPwSa3uWgMbW16oNdGa) with `db_write`
-     into collection `pushes`, id `<branch-with-dashes>`:
-     `repo` ("goonjs/mon-farm"), `branch`, `title`, `session`, `pr_url`
-     (empty until a PR exists; update it when opened), `commits` (list of
-     subjects), `what`, `why_ready`, `not_covered`, `irreversible`
-     (the same six-point brief as above), `pushed_at` (ISO),
-     `status: "open"` (later `merged`, `closed` or `superseded`),
-     `stage` (`working`, `review`, `ready`, `merged` or `blocked`; keep it
-     current), `ci` (`ผ่าน`, `แดง` or `รอ`) and, for a merge, `agreement`,
-     `reviewer` and `merged_at` (see the merge rule below). Since
-     2026-11-17 (owner rule, quoted below; effective at once and for every
-     card already open) every push and every pending card also carries:
-     `story` (the story id), `kind` (`ui`, `logic`, `both` or `docs`), `evidence` and `next_step`, and `what` is short
-     Thai that names the story. `evidence` for UI: `mockup`, `before` (the
-     real page on `dev` before the change) and `after` (the real page at
-     the head), each `{url, caption}` with the picture uploaded to the
-     dashboard's asset store; for logic: `flow_before` and `flow_after`
-     (mermaid text or a picture); a slot with nothing to show is
-     `{"none": "<reason>"}`. `next_step` is `{condition, who,
-     waiting_on}`: what must happen before the next stage, who does it,
-     and who it waits on now. The dashboard is a view only:
-     there is no Acknowledge button and no `acked` field any more (owner
-     decision 2026-11-08). The old Push Ledger artifact is retired (owner
-     decision 2026-10-31): do not write to it.
-
-     The owner's words, in the lead's chat on 2026-11-17 at about 14:00
-     Bangkok time: "ช่วยบอกเซสชันของแดชบอร์ดหน่อยให้มีการปรับแดชบอร์ดอันไหนที่มีการทำงานขอให้มีสิ่งเหล่านี้ให้ผมดู 1. หน้า Mockup 2. หน้าจริงก่อนทำ 3. หน้าจริงหลังทำแล้วก็เขียนด้วยว่าทำอะไรเรื่องไหนถ้าเป็นเรื่องของ UI ส่วนถ้าเป็นเรื่องของ Logic ทำคล้ายๆกันคือ Flowchart หรือ Diagram ก่อนทำและ Flowchart หรือ Diagram หลังทำ
-     ให้ effective ทันทีรวมถึงสิ่งที่ค้าอยู่ในแดชบอร์ดทั้งหมดให้เขียนไว้เป็นกฎในงานนี้ของเราแล้วก็ทำไมมี PR ที่ยังไม่ได้ merge อยู่ช่วยบอกเหตุผลด้วย PR ไหนที่พร้อม merge แล้วแต่ยังไม่ merge รออะไรช่วยบอกเหตุผลด้วยอะไรที่ติดขั้นถัดไปอย่างเช่นผมเห็นมีสตอรี่อยู่ที่คาอยู่ในแดชบอร์ดมีการบอกสเตตัสว่าถึงไหนอันนี้โอเคแต่ผมไม่รู้ว่าเงื่อนไขอะไรที่จะทำให้ไปสเต็ปถัดไปให้มีบอกในแดชบอร์ดด้วยให้เป็นกฎ effective ทันทีแล้วก็ moving forward สำหรับทุกใบ"
-  2. **Say so in the same response**: one short summary of what went up.
-  3. **No reminder line.** Nothing waits on an acknowledgement, so no
-     "waiting for ack" line is added to responses.
-  4. The owner still alone decides: pushes to `dev`/`main`, tags,
-     force-pushes, every Deploy Prod run, and merging a PR the merge rule
-     below calls critical. The owner can withdraw this allowance at any time
-     in chat.
-
-  The reasoning in the "Reconsidered" note below still describes what the
-  gate is for. This amendment is the owner's own informed decision to keep
-  that awareness through the dashboard record instead of a per-push word;
-  it is not an agent's proposal to relax the gate.
+- **No push to remote without confirmation, except work branches.** An agent
+  may push a branch of its own named `feature/`, `fix/`, `docs/` or `chore/`
+  without asking first (owner decision 2026-10-10; bounded by
+  `.claude/settings.json`: deny for force-push, delete, tags, `--all`,
+  `--mirror`, refspecs and `dev`/`main`). In exchange the work is recorded on
+  the dashboard (`docs/process.md`, "The pushes card"); that record is not
+  optional. Say what went up in the same response.
+  Any other push (for example `hotfix/`) needs an explicit yes for that push,
+  from the owner or from the lead session the owner delegated on 2026-10-03
+  (for its own push or a team session it dispatched),
+  after this brief: branch and target; commit subjects; what changed; why it
+  is ready (CI, what was run, what was seen); what it does not cover;
+  anything irreversible or outward-facing.
+  The owner alone decides pushes to `dev`/`main`, tags, force-pushes, every
+  Deploy Prod run and merging a critical PR, and can withdraw any allowance
+  at any time in chat.
 
   **Amendment, 2026-11-08 — merge without acknowledgement (replaces the
   2026-10-10 "acknowledge means merge" rule, PRD D-83).** The owner no longer
@@ -156,8 +105,9 @@ Ask again, every time.
      story's acceptance criteria is not covered by that story's agreement.
   2. **An independent review passed on this head commit.** The reviewer is a
      separate session or agent that wrote no commit in the PR, was not
-     started by its author, and is not the lead session that directed the
-     author's work. The review is a comment or GitHub review on the PR that
+     started by its author (exception, owner 2026-12-22: a new subagent the
+     author starts only for this review), and is not the lead session that
+     directed the author's work. The review is a comment or GitHub review on the PR that
      names the reviewer's session and the head commit it reviewed; any new commit needs a new review.
      No blocking finding is open (they are fixed). Record the reviewer and
      that commit in `pushes` (`reviewer`) before merging, and check just
@@ -212,62 +162,6 @@ Ask again, every time.
   infra team only maintains CI and helps in emergencies. A team being
   disbanded hands over first, then raises 🙋🏻‍♂️✅ to the owner, who deletes
   the session.
-
-  **Reconsidered and deliberately kept, 2026-08-11. Do not propose
-  relaxing this again.** (Here and in the 2026-09-01 amendment,
-  "acknowledgement" means the owner's yes to a push, not the merge step.) It was argued that the gate had become redundant
-  once "never commit ahead of an unanswered question" was added below —
-  if nothing is committed without the owner's answer, a push cannot carry
-  anything unapproved, so the check appears to be catching a second time
-  what commit time already caught.
-
-  That argument misses what the gate is for. It is not primarily a filter
-  on content; it is the point at which the owner is *conscious of the
-  concern, acknowledges it, and takes ownership of it*. Pushing is when
-  work stops being local and becomes something CI runs, reviewers read
-  and a merge can carry into `main` — the owner intends to be the one who
-  decides that moment, every time, and to have registered that they
-  decided it.
-
-  Two consequences worth being explicit about, because they are the usual
-  counter-arguments:
-
-  - **The friction is the feature.** A confirmation that becomes
-    automatic has stopped being a decision. The cost — one word, once per
-    push — is what keeps the acknowledgement real rather than ceremonial.
-  - **A rule an agent follows is weaker than a gate it cannot pass.** The
-    commit-time rule depends on the agent correctly judging that a
-    question was answered. This gate does not depend on that judgement
-    being right.
-
-  So: still ask, every time, however obvious the answer seems and however
-  many times in a row it has been yes. Asking is not a failure to read the
-  room — it is the mechanism working.
-
-  **Amendment, 2026-09-01 — who speaks first, not whether the gate stands.**
-  The gate above is unchanged: no push happens without the owner's explicit
-  confirmation for that specific push, every time, never carried forward.
-  What changes is that the agent no longer waits to be asked. The moment
-  work is push-ready — CI has run and is green, or no CI ran and the agent
-  judges the work stands on its own — the agent must raise it rather than
-  let it sit finished and unpushed in the working tree.
-
-  Raising it means proposing, never pushing pre-emptively, and a proposal
-  is not valid without a **mandatory brief**, every time:
-
-  1. branch, and what it is being pushed to
-  2. commit subjects going up
-  3. what changed, in a short paragraph
-  4. why it is ready now — CI state, what was run, what was seen
-  5. what this does **not** cover, and what is still open
-  6. anything irreversible or outward-facing
-
-  This is not the relaxation refused above. The acknowledgement moment is
-  untouched — the owner still says yes to each push, consciously, every
-  time — and the friction is untouched — one word, once per push. Only the
-  obligation to *raise* it moved, from the owner remembering to ask, to the
-  agent remembering to offer. A gate the agent cannot pass is still a gate
-  whichever side opens the conversation.
 - **No file deletion** without explicit confirmation for that specific
   deletion.
 - **No access outside the working directory** (reading, writing, or
@@ -394,30 +288,9 @@ question blocks the commit, and the commit is what a push is waiting on.
   Points (a)–(d) are the lead's wording; the lead reports the owner answered
   "ถูก" and "ทำได้" to them in the same chat. The money/sync/schema/security
   list in (c) and the date in (d) are the lead's reading.
-- **Work budget and the owner queue (owner rule, 2026-12-05; replaces the
-  2-hour heartbeat, *lead's reading*).** Version 1 missed its date and the owner moved to a
-  smaller plan, so (wording marked *lead's reading* is not in the quote; the
-  owner can correct it):
-  (a) **Budget.** At most **1 story** per 5-hour usage window (owner,
-  2026-12-06: "Change to 1 story per 5-hour."; it was 2 stories or 20% of
-  the window's tokens). *Lead's reading:* when the story is done, stop and wait
-  for the next window rather than start a second.
-  (b) **Start of every 5-hour window:** the lead first refreshes the
-  dashboard's **รอคุณ** tab (collection `owner_items`, plus `board/owner_meta`
-  `updated_at`). PRs waiting for the owner and action items waiting for the
-  owner are listed apart. Each item has its epic, story, PR link, why it needs
-  the owner, what to consider, and how many stories and PRs wait on it
-  (`blocks_stories`, `blocks_prs`, `blocked_list`). An action item also has
-  its context, the expected result and the steps to do it.
-  (c) **Ping hours, 08:00–20:00 Bangkok.** At the start of a window, if PRs
-  wait on the owner (*lead's reading:* or action items), post once to
-  `#farm-ai-alerts` (*lead's reading* of the channel) with the number
-  of pending PRs, the number of stories that rely on them, and the dashboard
-  link. Then wait 30 minutes for the owner before working on those items; if
-  nothing comes, pick other work that does not depend on the owner.
-  (d) **Outside 08:00–20:00:** keep working on what needs no owner, do not
-  ping, and send the piled-up items in the first window after 08:00.
-  (e) **PR descriptions** are in English, short and easy to read: Why, How,
+- **Work budget and the owner queue** (lead sessions only): see
+  `.claude/skills/lead-handover/SKILL.md`, section 0.
+- **PR descriptions** (owner rule, 2026-12-05) are in English, short and easy to read: Why, How,
   What, Acceptance criteria (numbered; each met one marked ✔️ with a brief
   proof and permalinks, never struck-through text, which is hard to read),
   Evidence (🕕 Before / ✔️ After screenshots or diagrams, ℹ️ notes), Not
@@ -432,8 +305,6 @@ question blocks the commit, and the commit is what a push is waiting on.
   chat the same day: "Thing like this is not helpful because it is hard to
   recall context, never put like chose ก แนะนำ ... because that not include
   the context and rations, or considerations or options."
-  The owner, in the lead's chat on 2026-12-05 at about 03:00 Bangkok time:
-  "We didn't shift the version 1 in time I limit, and I changed to lower package, so we have to change strategy. … All the PR description must be in English concise and easy to consume with why, how, and what, acceptance criteria, evident of UI or test that the work match and crossed out all acceptance criteria. There should be template and script, where possible, to help reduce the token to use to repeat these · For all the action items, give the context, what is the expected result and the steps to do, add anything may be useful for me. · We will now work max 2 stories per 5-hour limit or 20% of 5-hour token · At the beginning for each 5 hour, you will make sure to update the dashboard for the pending PRs · During 8:00-20:00, at the beginning of 5-hour, if there are pending PRs, ping me via Discord, message must show the numbers of pending PRs and how many stories are relying on them. And the link to Dashboard for me to see. And if there are other things relying on me or the PRs, wait 30 minutes for my actions, so if I acted in-time, you can proceed with pending items. If I don't react in 30 minutes, pick something else you can do. · For the outside of the time I told, you may do what you can do but do not ping me, you may pile things pending on me up and send them in the morning."
 
 ## Discord
 
