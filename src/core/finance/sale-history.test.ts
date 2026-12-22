@@ -83,6 +83,20 @@ describe('saleHistory rows', () => {
     expect(all.paid).toEqual({ done: 2, total: 2 });
   });
 
+  it('a tick at an old amount is not counted as paid (review 1)', () => {
+    const b = sale('s1');
+    const s = amounts('s1', b);
+    const f = [reached('s1'), tick('s1', 'red', s.perWorker[0].workerSatang - 100), tick('s1', OWNER_PAYEE, s.ownerSatang)];
+    expect(history([log('s1', b)], f).rows[0].paid).toEqual({ done: 1, total: 2 });
+  });
+
+  it('a conflict on a payee with no row on the payment page is not flagged (review 3)', () => {
+    const b = sale('s1');
+    const on = tick('s1', 'gone-tapper', 100);
+    const off = fin(paymentTarget('s1', 'gone-tapper'), paymentMarkPayload('s1', 'gone-tapper', false, 100));
+    expect(history([log('s1', b)], [reached('s1'), on, off]).rows[0].conflict).toBe(false);
+  });
+
   it('no price: listed with no amount and no pile', () => {
     const row = history([log('s1', sale('s1', DAY, null))], [reached('s1')]).rows[0];
     expect(row).toMatchObject({ amountSatang: null, paid: null, priced: false });

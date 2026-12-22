@@ -10,7 +10,7 @@ import { statusCountsAsClosed } from '../sale-status';
 import { deletedIds } from '../soft-delete';
 import type { SaleEvent, SaleState } from '../types';
 import { buyerCheck, saleFigures } from './buyer-check';
-import { paymentStatus, salePaymentConflicts } from './payments';
+import { OWNER_PAYEE, paymentStatus, salePaymentConflicts, type PaymentStatus } from './payments';
 import { salePiles, settlementOf } from './sale-unpaid';
 import type { FinanceEvent, FinancePayload } from './types';
 
@@ -50,6 +50,13 @@ export interface SaleHistory {
   readonly deleted: readonly HistoryRow[];
 }
 
+/** Paid at today's amount: a tick made at another amount waits for the recheck the payment page asks for. */
+export const settled = (s: PaymentStatus) => s.done && !s.recheck;
+
+/** Conflicting ticks the payment page can still settle: a payee with a row there (the owner's always has one). */
+export const rowConflicts = (fin: readonly FinanceEvent[], saleId: string, piles: readonly { id: string }[]) =>
+  salePaymentConflicts(fin, saleId).filter((payee) => payee === OWNER_PAYEE || piles.some((p) => p.id === payee));
+
 export interface HistoryInput {
   readonly sales: readonly { id: string; events: readonly SaleEvent[] }[];
   readonly master: MasterState;
@@ -77,9 +84,9 @@ export function saleHistory({ sales, master, fin, deviceId, counts, now }: Histo
       reached: reachedPayment(state, fin),
       priced: state.price !== null,
       amountSatang: settlement?.grossSatang ?? null,
-      paid: piles.length ? { done: piles.filter((p) => paymentStatus(fin, r.id, p.id, p.satang).done).length, total: piles.length } : null,
+      paid: piles.length ? { done: piles.filter((p) => settled(paymentStatus(fin, r.id, p.id, p.satang))).length, total: piles.length } : null,
       matched: !!settlement && ['weight', 'total'].includes(buyerCheck(fin, r.id, saleFigures(settlement)).status),
-      conflict: !!state.priceConflict || salePaymentConflicts(fin, r.id).length > 0,
+      conflict: !!state.priceConflict || (!!settlement && rowConflicts(fin, r.id, piles).length > 0),
       deletedTs,
     };
   });

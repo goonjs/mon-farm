@@ -109,4 +109,19 @@ describe('ข้อมูลการขาย', () => {
     fireEvent.press(screen.getByTestId('info-go-pay'));
     expect(router().push).toHaveBeenLastCalledWith(`/v2/sale/${SALE}/payment`);
   });
+
+  // Review 1 and 2: after the paid row above, the owner's tick is at an old amount and came in short of it.
+  it('a tick at an old amount shows that amount, asks for a recheck and opens the payment page', async () => {
+    await writeFinance(paymentTarget(SALE, 'owner'), null, paymentMarkPayload(SALE, 'owner', true, 2_000_000, 1_900_000));
+    await show();
+    const owner = screen.getByTestId('paid-row-owner');
+    expect(owner).toHaveTextContent(/20,000\.00/);
+    expect(owner).toHaveTextContent(/ยอดตอนนี้ 14,437\.50/);
+    // What the buyer owes is today's figure, as on the payment page: 14,437.50 − 19,000 received → nothing.
+    expect(owner).not.toHaveTextContent(/คนซื้อค้างสวน/);
+    expect(screen.getByTestId('info-paid-count')).toHaveTextContent('จ่ายแล้ว 1/3');
+    router().push.mockClear();
+    fireEvent.press(owner);
+    expect(router().push).toHaveBeenLastCalledWith(`/v2/sale/${SALE}/payment`);
+  });
 });

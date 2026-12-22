@@ -10,8 +10,9 @@ import { Pressable, Text, View } from 'react-native';
 import { buyerCheck, saleFigures } from '../../core/finance/buyer-check';
 import { sourcesSheet } from '../../core/finance/closeout';
 import { formatSatang } from '../../core/finance/money';
-import { paymentStatus, salePaymentConflicts, type PaymentStatus } from '../../core/finance/payments';
+import { paymentStatus, type PaymentStatus } from '../../core/finance/payments';
 import { buyerOwes } from '../../core/finance/pending-repays';
+import { rowConflicts, settled } from '../../core/finance/sale-history';
 import { salePiles, type SalePile } from '../../core/finance/sale-unpaid';
 import { formatSaleDate } from '../../core/master';
 import { useSaleCounts } from '../../finance/use-live-sales';
@@ -47,10 +48,10 @@ export function SaleInfoScreen() {
   const cancelled = state.saleStatus === 'cancelled';
   const piles = settlement && !cancelled ? (salePiles({ events, state, fin: log, master, deviceId: fin.deviceId ?? '', counts }) ?? []) : [];
   const status = new Map(piles.map((p) => [p.id, paymentStatus(log, saleId, p.id, p.satang)]));
-  const done = piles.filter((p) => status.get(p.id)!.done).length;
+  const done = piles.filter((p) => settled(status.get(p.id)!)).length;
   const check = settlement ? buyerCheck(log, saleId, saleFigures(settlement)) : null;
   const matched = check?.status === 'weight' || check?.status === 'total';
-  const conflict = !!state.priceConflict || salePaymentConflicts(log, saleId).length > 0;
+  const conflict = !!state.priceConflict || (!!settlement && rowConflicts(log, saleId, piles).length > 0);
   const pay = () => router.push(`/v2/sale/${saleId}/payment` as Href);
   const day = (at: number, picked: string | null) => formatSaleDate(at, picked, era);
 
@@ -68,9 +69,14 @@ export function SaleInfoScreen() {
     return s.at ? `${day(s.at, null)} · ${clock(s.at)}` : '';
   };
 
+  const owes = buyerOwes(log, counts, { ownerTransfer: (id) => (id === saleId ? money.ownerTransferSatang : undefined) }).find((o) => o.saleId === saleId);
+
   const paidRow = (p: SalePile) => {
     const s = status.get(p.id)!;
-    const todo = !s.done;
+    // A row still to tick, or to tick again, leads to the payment page.
+    const todo = !settled(s);
+    // What the buyer owes today on this row, as on the payment page — never the gap at tick time.
+    const owesHere = !s.done ? 0 : p.kind === 'owner' ? (owes?.transferSatang ?? 0) : p.kind === 'repay' ? (owes?.cash.find((c) => c.workerId === p.workerId)?.satang ?? 0) : 0;
     return (
       <Pressable
         key={p.id}
@@ -98,18 +104,18 @@ export function SaleInfoScreen() {
         <View style={{ flex: 1, gap: t.space.xxs }}>
           <AppText style={{ fontWeight: t.font.weight.bold }}>{pileTitle(p)}</AppText>
           <AppText variant="bodySm" style={{ color: t.color.inkSoft }}>{sub(p, s)}</AppText>
-          {s.shortSatang > 0 ? <AppText variant="bodySm" style={{ color: t.color.warn }}>{msg('rp.pay.owes', { amount: formatSatang(s.shortSatang) })}</AppText> : null}
-          {s.recheck ? <AppText variant="bodySm" style={{ color: t.color.warn }}>{msg('v2s.recheck')}</AppText> : null}
+          {owesHere > 0 ? <AppText variant="bodySm" style={{ color: t.color.warn }}>{msg('rp.pay.owes', { amount: formatSatang(owesHere) })}</AppText> : null}
+          {s.recheck ? (
+            <AppText variant="bodySm" style={{ color: t.color.warn }}>{`${msg('v2s.recheck')} · ${msg('info.nowAmount', { amount: formatSatang(p.satang) })}`}</AppText>
+          ) : null}
         </View>
         <Text style={{ flexShrink: 0, fontFamily: t.font.family.sans, fontSize: t.font.size.headingMd, fontWeight: t.font.weight.black, fontVariant: ['tabular-nums'], color: t.color.ink }}>
-          {formatSatang(p.satang)}
+          {formatSatang(s.done ? (s.amountAtMarkSatang ?? p.satang) : p.satang)}
         </Text>
         {todo ? <ChevronRight color={t.color.inkSoft} size={14} /> : null}
       </Pressable>
     );
   };
-
-  const owes = buyerOwes(log, counts, { ownerTransfer: (id) => (id === saleId ? money.ownerTransferSatang : undefined) }).find((o) => o.saleId === saleId);
 
   return (
     <FarmScreen

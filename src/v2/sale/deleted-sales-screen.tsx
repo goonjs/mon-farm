@@ -52,7 +52,7 @@ export function DeletedSalesScreen() {
         asking ? (
           <BottomSheet open onClose={() => setAsking(null)} title={msg('hist.restoreTitle', { date: dateOf(asking) })} testID="restore-sheet" closeLabel={msg('hist.keep')}>
             <AppText variant="bodySm">{[msg('v2f.kg', { n: kgText(asking.netG) }), msg('sales.baskets', { n: asking.baskets }), asking.buyer].filter(Boolean).join(' · ')}</AppText>
-            <AppText variant="bodySm">{msg(asking.reached ? 'hist.restoreBack' : 'hist.restoreOpen')}</AppText>
+            <AppText variant="bodySm">{msg(asking.reached || asking.status === 'cancelled' ? 'hist.restoreBack' : 'hist.restoreOpen')}</AppText>
             <View style={{ gap: t.space.sm }}>
               <Button testID="restore-confirm" size="large" variant="primary" icon={(c) => <Undo color={c} size={14} />} onPress={() => void restore(asking)}>
                 {msg('hist.restore')}
