@@ -73,7 +73,8 @@ Ask again, every time.
   the dashboard (`docs/process.md`, "The pushes card"); that record is not
   optional. Say what went up in the same response.
   Any other push (for example `hotfix/`) needs an explicit yes for that push,
-  from the owner or from the lead session the owner delegated on 2026-10-03,
+  from the owner or from the lead session the owner delegated on 2026-10-03
+  (for its own push or a team session it dispatched),
   after this brief: branch and target; commit subjects; what changed; why it
   is ready (CI, what was run, what was seen); what it does not cover;
   anything irreversible or outward-facing.
@@ -103,9 +104,10 @@ Ask again, every time.
      count. The PR must stay inside the agreed work, and a PR that changes a
      story's acceptance criteria is not covered by that story's agreement.
   2. **An independent review passed on this head commit.** The reviewer is a
-     separate session or agent that wrote no commit in the PR and is not
-     the lead session that directed the author's work. A new subagent the
-     author starts for the review counts (owner 2026-12-22). The review is a comment or GitHub review on the PR that
+     separate session or agent that wrote no commit in the PR, was not
+     started by its author (exception, owner 2026-12-22: a new subagent the
+     author starts only for this review), and is not the lead session that
+     directed the author's work. The review is a comment or GitHub review on the PR that
      names the reviewer's session and the head commit it reviewed; any new commit needs a new review.
      No blocking finding is open (they are fixed). Record the reviewer and
      that commit in `pushes` (`reviewer`) before merging, and check just
@@ -278,7 +280,9 @@ question blocks the commit, and the commit is what a push is waiting on.
   Points (a)–(d) are the lead's wording; the lead reports the owner answered
   "ถูก" and "ทำได้" to them in the same chat. The money/sync/schema/security
   list in (c) and the date in (d) are the lead's reading.
-- **PR descriptions** are in English, short and easy to read: Why, How,
+- **Work budget and the owner queue** (lead sessions only): see
+  `.claude/skills/lead-handover/SKILL.md`, section 0.
+- **PR descriptions** (owner rule, 2026-12-05) are in English, short and easy to read: Why, How,
   What, Acceptance criteria (numbered; each met one marked ✔️ with a brief
   proof and permalinks, never struck-through text, which is hard to read),
   Evidence (🕕 Before / ✔️ After screenshots or diagrams, ℹ️ notes), Not

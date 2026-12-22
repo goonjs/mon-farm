@@ -102,7 +102,7 @@ The owner's words, in the lead chat at about 00:35 Bangkok on 2026-11-18 (sent w
 - **Questions:** ก/ข options with (แนะนำ).
   - Only `answers` docs or the owner's own chat words count as an answer.
   - Mark a question `answered` with a `done` line once acted on; the owner asked for stale items to be cleared.
-- **Push cards** follow the AGENTS.md ledger rule:
+- **Push cards** follow docs/process.md, "The pushes card":
   - `story`, `kind`, `evidence` (mockup/before/after or flow_before/after), `next_step`.
   - Upload pictures with Artifact publish `asset:true`.
 - **Picture the right screen.** The owner was confused because a card showed the counter instead of the 3-way sheet. Fix: the evidence on #203's card was re-shot to show the sheet.
@@ -207,7 +207,7 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 
 **After each push**
 10a. PR descriptions: English, from `.github/pull_request_template.md` via `node scripts/pr-body.mjs`; send the spec JSON with your brief.
-11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: AGENTS.md).
+11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: docs/process.md, "The pushes card").
 12. Send the lead the six-point brief.
 13. Merge, push and Discord rules: AGENTS.md (Security gates, Discord). Team additions: don't label, don't run the Deploy or APK workflows, don't merge or post to Discord yourself, and don't push to a PR under review unless the lead asks.
 14. Critical paths (AGENTS.md list): tell the lead before you go there.
