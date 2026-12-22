@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E05-S06 ลำดับหน้าข้อมูลการขาย</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px 8px;background:var(--color-surface-sunk);color:var(--color-ink);font:16px/1.45 'Noto Sans Thai',system-ui,sans-serif}
+h1{font-size:20px;margin:0 8px 4px}
+.intro{margin:0 8px 16px;color:var(--color-ink-soft);font-size:14px}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start}
+.col{width:100%;max-width:360px}
+.col h2{font-size:16px;margin:0 0 8px}
+.phone{background:var(--color-surface);border:1px solid var(--color-rule-strong);border-radius:20px;overflow:hidden}
+.bar{background:var(--color-surface-raised);border-bottom:1px solid var(--color-rule);padding:10px 16px;font-weight:800;font-size:20px}
+.bar small{display:block;font-size:13px;font-weight:400;color:var(--color-ink-soft)}
+.body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--color-surface-raised);border:1px solid var(--color-rule);border-radius:12px;padding:12px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:8px}
+.row b{margin-left:auto}
+.soft{color:var(--color-ink-soft);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--color-warn-sunk);color:var(--color-warn)}
+.chip.ok{background:var(--color-accept-sunk);color:var(--color-accept)}
+.stamp{border:2px solid var(--color-accept);border-radius:12px;background:var(--color-accept-sunk);padding:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.stamp .seal{border:2px solid var(--color-accept);color:var(--color-accept);border-radius:8px;padding:4px 10px;font-weight:800;font-size:18px;transform:rotate(-5deg)}
+.stamp.wait{border-style:dashed;border-color:var(--color-warn);background:var(--color-warn-sunk)}
+.stamp.wait .seal{border-color:var(--color-warn);color:var(--color-warn)}
+.stamp .when{flex:1;min-width:130px;font-weight:700}
+.sec{font-weight:800;border-bottom:2px solid var(--color-app-bar);padding-bottom:4px}
+.total{font-size:26px;font-weight:800}
+.pay{display:flex;align-items:center;gap:12px;background:var(--color-surface-raised);border:1px solid var(--color-rule-strong);border-radius:12px;padding:12px;min-height:48px}
+.pay.done{border:2px solid var(--color-accept);background:var(--color-accept-sunk)}
+.pay.ro{border:0;border-bottom:1px solid var(--color-rule);border-radius:0;background:transparent;padding:8px 0}
+.box{width:28px;height:28px;flex:none;border:2px solid var(--color-rule-strong);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.done .box{background:var(--color-accept);border-color:var(--color-accept);color:var(--color-ink-inverse)}
+.tick{color:var(--color-accept);font-weight:800;flex:none}
+.pay .mid{flex:1;min-width:0}
+.pay b{flex:none;font-size:17px}
+.link{display:inline-flex;align-items:center;min-height:48px;color:var(--color-action);text-decoration:underline;font-weight:700}
+.cta{margin:0 16px 16px;min-height:52px;border-radius:999px;background:var(--color-action);color:var(--color-ink-inverse);display:flex;align-items:center;justify-content:center;font-weight:700}
+.swipe{display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch}
+.swipe .stamp{flex:1;min-width:0}
+.swipe .act{width:88px;flex:none;border-radius:12px;background:var(--color-action);color:var(--color-ink-inverse);display:flex;align-items:center;justify-content:center;font-weight:700}
+.note{margin:8px 0 0;font-size:14px;color:var(--color-ink-soft)}
+</style>
+</head>
+<body>
+<h1>หน้าข้อมูลการขาย · ลำดับใหม่ (ร่าง)</h1>
+<p class="intro">ลำดับ: การ์ดแรก → ตราปิดการขาย + เวลา → ยอดขาย (ยางแต่ละจุด) → เงินแต่ละก้อน → ใครรับเงินแล้ว (ล่างสุด)</p>
+<div class="wrap" id="wrap"></div>
+<script>
+const chips = (paid, ok) => `<div class="chips"><span class="chip ok">✓ ตรงกัน</span><span class="chip ${ok ? 'ok' : ''}">${paid}</span></div>`;
+const head = `<div class="card">
+<div class="row soft"><span>วันที่ · เริ่ม</span><b>22 พ.ย. 2569 · 07:42</b></div>
+<div class="row soft"><span>คนรับซื้อยาง</span><b>คนรับซื้อยาง ก</b></div>
+<div class="row soft"><span>ที่ขาย</span><b>ที่สวน</b></div>
+<div class="row soft"><span>ตรวจกับคนซื้อ</span><b>ตรงกัน</b></div></div>`;
+const closed = (extra = '') => `<div class="stamp"><span class="seal">ปิดการขายแล้ว</span><span class="when">22 พ.ย. 2569<br>เวลา 11:05</span>${extra}</div>`;
+const waiting = `<div class="stamp wait"><span class="seal">ยังไม่ปิดการขาย</span><span class="when">รอปิดยอด<br><span class="soft">ถึงขั้นนี้ 22 พ.ย. 2569 · 10:50</span></span></div>`;
+const sales = `<div class="sec">ยางแต่ละจุด</div>
+<div class="card"><div class="row"><span>น้ำหนัก</span><b>550 กก.</b></div><div class="row"><span>ราคา</span><b>52.50 ฿/กก.</b></div>
+<div class="row"><span>จำนวนเข่ง</span><b>11 เข่ง</b></div><div class="row"><span>ยอดเงิน (บาท)</span><b class="total">28,875.00</b></div></div>
+<div class="card soft">การ์ดคนกรีดรายจุด (เหมือนเดิม)</div>
+<div class="sec">เงินแต่ละก้อน</div>
+<div class="card soft">ส่วนแบ่ง · หนี้ · ปัดเศษ · เงินที่จ่าย (เหมือนเดิม)</div>`;
+const pay = (title, when, amount, done) => `<div class="pay ${done ? 'done' : ''}"><span class="box">${done ? '✓' : ''}</span><span class="mid"><b>${title}</b><br><span class="soft">${when}</span></span><b>${amount}</b>${done ? '' : '<span>›</span>'}</div>`;
+const ro = (title, when, amount) => `<div class="pay ro"><span class="tick">✓</span><span class="mid">${title}<br><span class="soft">${when}</span></span><b>${amount}</b></div>`;
+const who = (count, rows) => `<div class="sec row"><span>ใครรับเงินแล้ว</span><span class="soft">${count}</span></div>${rows}`;
+const openRows = who('จ่ายแล้ว 1/3', pay('จ่ายเงินสดให้แดง', '30 พ.ย. 2569 · 07:45', '9,187.50', true) + pay('จ่ายเงินสดให้นัด', 'ยังไม่ได้จ่าย', '5,250.00') + pay('เจ้าของรับเงินโอน', 'ยังไม่ได้รับ', '14,437.50'));
+const paidRows = who('จ่ายครบ', `<div class="card">${ro('จ่ายเงินสดให้แดง', '22 พ.ย. 2569 · 11:00', '9,187.50')}${ro('จ่ายเงินสดให้นัด', '22 พ.ย. 2569 · 11:01', '5,250.00')}${ro('เจ้าของรับเงินโอน', '22 พ.ย. 2569 · 11:03', '14,437.50')}<span class="link">แก้การจ่ายเงิน</span></div>`);
+let n = 0;
+const phone = (label, inner, cta, note) => `<div class="col"><h2>${label}</h2><div class="phone" id="p${++n}"><div class="bar">‹ ข้อมูลการขาย<small>การขาย 22 พ.ย. 2569</small></div><div class="body">${inner}</div>${cta ? '<div class="cta">ไปหน้าจ่ายเงิน</div>' : ''}</div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
+const part = (label, inner, note) => `<div class="col"><h2>${label}</h2><div class="phone" id="p${++n}"><div class="body">${inner}</div></div><p class="note">${note}</p></div>`;
+document.getElementById('wrap').innerHTML =
+  phone('1 · ปิดแล้ว · ยังจ่ายไม่ครบ', chips('◐ จ่ายแล้ว 1/3') + head + closed() + sales + openRows, true, 'แตะแถวที่ยังไม่จ่าย → หน้าจ่ายเงิน (เหมือนเดิม)') +
+  phone('2 · ปิดแล้ว · จ่ายครบ (อ่านอย่างเดียว)', chips('✓ จ่ายครบ', true) + head + closed() + sales + paidRows, false, 'ไม่มีปุ่มใหญ่ล่างจอ มีแค่ลิงก์ "แก้การจ่ายเงิน" ท้ายการ์ด') +
+  phone('3 · ยังไม่ปิดการขาย', chips('◐ จ่ายแล้ว 1/3') + head + waiting + sales + openRows, true) +
+  part('แก้การขาย · แบบ ก (แนะนำ)', closed('<span class="link">แก้การขายนี้</span>'), 'ลิงก์ขีดเส้นใต้ในตราปิดการขาย เห็นง่าย ไม่เด่น') +
+  part('แก้การขาย · แบบ ข', `<div class="soft">ปัดตราไปทางซ้าย</div><div class="swipe">${closed()}<span class="act">แก้ไข</span></div>`, 'ซ่อนกว่า คนที่ไม่รู้จะหาไม่เจอ');
+</script>
+</body>
+</html>
