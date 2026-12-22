@@ -43,15 +43,25 @@ h1{font-size:20px;margin:0 8px 4px}
 .arrow{flex:none;font-size:26px;color:var(--color-ink-soft)}
 .bar.menu{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dots{flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.hero{background:var(--color-action);color:var(--color-ink-inverse);border-radius:16px;padding:16px}
+.hero .t{font-weight:800;font-size:18px;margin-bottom:4px}
+.hero .amt{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:8px;margin-top:12px;padding-top:8px;border-top:1px solid var(--color-ink-inverse)}
+.hero .amt b{font-size:36px;line-height:1.2}
+.num{display:flex;flex-direction:column;gap:2px}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px}
+.who>:last-child{margin-left:auto;text-align:right}
+.hd{font-weight:800;margin-bottom:4px}
+.green{background:var(--color-accept-sunk);border-color:var(--color-accept-sunk)}
 </style>
 </head>
 <body>
-<h1>หน้าข้อมูลการขาย · ร่างรอบ 2</h1>
-<p class="intro">ยอดรวมการขาย → สถานะปิดการขาย และจ่าย/รับเงิน → ข้อมูลการขาย → ยางแต่ละจุด → เงินแต่ละก้อน → ใครรับเงินแล้ว</p>
+<h1>หน้าข้อมูลการขาย · ร่างรอบ 3</h1>
+<p class="intro">ยอดรวมการขาย → สถานะปิดการขาย และจ่าย/รับเงิน → ข้อมูลการขาย → ยางแต่ละจุด → เงินแต่ละก้อน</p>
 <div class="wrap" id="wrap"></div>
 <script>
-const total = `<div class="card"><div class="soft">ยอดรวมการขาย (บาท)</div><div class="total">28,875.00</div>
-<div class="row"><span>วันที่</span><b>22 พ.ย. 2569</b></div><div class="row"><span>น้ำหนัก</span><b>550 กก.</b></div><div class="row"><span>ราคาต่อกิโล</span><b>52.50 ฿/กก.</b></div></div>`;
+const r = (l, v) => `<div class="row"><span>${l}</span><b>${v}</b></div>`;
+const total = `<div class="hero"><div class="t">ยอดรวมการขาย</div>${r('วันที่','22 พ.ย. 2569')}${r('น้ำหนัก','550 กก.')}${r('ราคาต่อกิโล','52.50 ฿/กก.')}
+<div class="amt"><b>28,875.00</b><span>บาท</span></div></div>`;
 const line = (ok, text, sub) => `<div><span class="ic ${ok ? 'ok-t' : 'warn-t'}">${ok ? '✓' : '◐'}</span><b class="${ok ? 'ok-t' : 'warn-t'}">${text}</b><div class="soft">${sub}</div></div>`;
 const status = (closed, paid) => `<div class="card go"><div class="mid">
 ${closed ? line(true, 'ปิดการขายแล้ว', '22 พ.ย. 2569 · 11:05') : line(false, 'ยังไม่ปิดการขาย', 'รอปิดยอด')}
@@ -62,15 +72,19 @@ const head = `<div class="card">
 <div class="row soft"><span>คนรับซื้อยาง</span><b>คนรับซื้อยาง ก</b></div>
 <div class="row soft"><span>ที่ขาย</span><b>ที่สวน</b></div>
 <div class="row soft"><span>ตรวจกับคนซื้อ</span><b>ตรงกัน</b></div></div>`;
-const rest = `<div class="sec">ยางแต่ละจุด</div><div class="card soft">เหมือนเดิม: น้ำหนัก ราคา เข่ง ยอดเงิน และการ์ดคนกรีด</div>
-<div class="sec">เงินแต่ละก้อน</div><div class="card soft">เหมือนเดิม: ส่วนแบ่ง หนี้ ปัดเศษ เงินที่จ่าย</div>`;
-const pay = (title, when, amount, done, tap) => `<div class="pay ${done ? 'done' : ''}"><span class="box">${done ? '✓' : ''}</span><span class="mid"><b>${title}</b><br><span class="soft">${when}</span></span><b>${amount}</b>${tap ? '<span>›</span>' : ''}</div>`;
-const who = (all) => `<div class="sec">ใครรับเงินแล้ว</div>` +
-  pay('จ่ายเงินสดให้แดง', '22 พ.ย. 2569 · 11:00', '9,187.50', true) +
-  pay('จ่ายเงินสดให้นัด', all ? '22 พ.ย. 2569 · 11:01' : 'ยังไม่ได้จ่าย', '5,250.00', all, !all) +
-  pay('เจ้าของรับเงินโอน', all ? '22 พ.ย. 2569 · 11:03' : 'ยังไม่ได้รับ', '14,437.50', all, !all);
+const tapper = (name, kg, baht, formula, point, baskets) => `<div class="who"><span><b>${name}</b><br><span class="soft">⚲ 1 จุด</span></span><span><b>${kg} กก.</b><br><b>฿${baht}</b></span></div>
+<div class="soft" style="text-align:right">${formula}</div>${r(point, `${kg} กก.`)}<div class="row soft"><span>${baskets}</span><b>${kg} กก.</b></div>`;
+const rest = `<div class="sec">ยางแต่ละจุด</div>
+<div class="card">${r('น้ำหนัก','550 กก.')}${r('ราคา','52.50 ฿/กก.')}${r('จำนวนเข่ง','11 เข่ง')}${r('เข่งไม่เต็ม (0 เข่ง)','0 กก.')}${r('ยอดเงิน (บาท)','<span class="total">28,875.00</span>')}</div>
+<div class="card num">${tapper('แดง','350','18,375.00','350 กก. × 52.50 × 50% = 9,187.50','จุด 1','เต็ม 7 เข่ง')}<hr style="width:100%;border:0;border-top:1px solid var(--color-rule)">${tapper('นัด','200','10,500.00','200 กก. × 52.50 × 50% = 5,250.00','จุด 4','เต็ม 4 เข่ง')}</div>
+<div class="sec">เงินแต่ละก้อน</div>
+<div class="card"><div class="hd">① ยอดขายแบ่งกัน</div><div class="soft ok-t">✓ รวม = ยอดขาย</div>${r('ส่วนแบ่งแดง','9,187.50')}${r('ส่วนแบ่งนัด','5,250.00')}${r('ส่วนของสวน','14,437.50')}${r('รวม','28,875.00')}</div>
+<div class="card"><div class="hd">② คนกรีดจ่ายหนี้สวน</div><div class="soft ok-t">✓ หนี้ลด = สวนได้คืน</div><div class="soft">การขายนี้ไม่มีการหักหนี้</div></div>
+<div class="card"><div class="hd">③ ปัดเศษ (ไม่ปัด)</div><div class="soft ok-t">✓ รวม = 0</div><div class="soft">ไม่มีเศษสตางค์</div></div>
+<div class="card green"><div class="hd">เงินที่คนรับซื้อจ่ายจริง</div><div class="soft ok-t">✓ รวม = ยอดขาย</div>${r('฿ เงินสดแดง','9,187.50')}${r('฿ เงินสดนัด','5,250.00')}${r('⇄ โอนเข้าบัญชีสวน','14,437.50')}${r('Σ รวม','28,875.00')}</div>
+<div class="card green ok-t"><b>✓ ตรงถึงสตางค์ ไม่ขาดไม่เกิน</b></div>`;
 let n = 0;
-const phone = (label, closed, paid, menu, note) => `<div class="col"><h2>${label}</h2><div class="phone" id="p${++n}"><div class="bar menu"><span>‹ ข้อมูลการขาย<small>การขาย 22 พ.ย. 2569</small></span>${menu ? '<span class="dots">⋮</span>' : ''}</div><div class="body">${total}${status(closed, paid)}${head}${rest}${who(paid === 3)}</div></div><p class="note">${note}</p></div>`;
+const phone = (label, closed, paid, menu, note) => `<div class="col"><h2>${label}</h2><div class="phone" id="p${++n}"><div class="bar menu"><span>‹ ข้อมูลการขาย<small>การขาย 22 พ.ย. 2569</small></span>${menu ? '<span class="dots">⋮</span>' : ''}</div><div class="body">${total}${status(closed, paid)}${head}${rest}</div></div><p class="note">${note}</p></div>`;
 document.getElementById('wrap').innerHTML =
   phone('1 · ยังไม่ปิดการขาย', false, 1, false, 'แตะการ์ดสถานะ → หน้าจ่ายเงิน (หน้าเดียวกับตอนปิดการขาย)') +
   phone('2 · ปิดแล้ว · ยังจ่ายไม่ครบ', true, 1, false, 'แตะการ์ดสถานะ → หน้าจ่ายเงิน') +
