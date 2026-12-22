@@ -3,77 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>E05-S13 ดูที่มา อ่านอย่างเดียว</title>
+<title>E05-S13 ดูที่มา ในแผ่นเดียว ปัด 2 หน้า</title>
 <link rel="stylesheet" href="../tokens.css">
 <style>
-/* Mockup built from REAL web-build screenshots (dev 080a2eb, 390×844 @2x).
-   "ตอนนี้" = the screen as it is today. "เสนอ" = the same real screen with only
-   write controls hidden and a chip / text link drawn in (DOM edit, no new page,
-   no new component). Colours: tokens.css roles only. */
+/* Mockup composed from crops of REAL web-build screenshots (dev 080a2eb,
+   390×844 @2x). Drawn in: the two text links and the formula line. */
 body { margin: 0; padding: 16px; background: var(--color-surface); color: var(--color-ink); font-family: 'Noto Sans Thai', sans-serif; }
-h1 { font-size: 22px; margin: 0 0 4px; }
-p.lead { margin: 0 0 16px; color: var(--color-ink-soft); font-size: 15px; line-height: 1.5; max-width: 760px; }
-section { margin: 0 0 28px; }
-h2 { font-size: 18px; margin: 0 0 6px; }
-.cap { font-size: 14px; line-height: 1.5; color: var(--color-ink-soft); margin: 0 0 10px; max-width: 760px; }
-.row { display: flex; flex-wrap: wrap; gap: 16px; }
-.col { width: 300px; max-width: 100%; }
-.tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-bottom: 6px; }
-.tag.now { background: var(--color-surface-raised); color: var(--color-ink-soft); border: 1px solid var(--color-rule); }
-.tag.new { background: var(--color-accept-sunk); color: var(--color-accept); }
-.phone { width: 300px; max-width: 100%; padding: 8px; border-radius: 32px; background: var(--color-scrim); box-sizing: border-box; }
-.phone img { display: block; width: 100%; height: auto; border-radius: 24px; }
-.note { font-size: 13px; line-height: 1.45; color: var(--color-ink-soft); margin-top: 6px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 0 0 12px; color: var(--color-ink-soft); font-size: 14px; line-height: 1.5; max-width: 640px; }
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.col { width: 320px; max-width: 100%; }
+.phone { padding: 6px; border-radius: 28px; background: var(--color-scrim); box-sizing: border-box; }
+.phone img { display: block; width: 100%; height: auto; border-radius: 22px; }
 </style>
 </head>
 <body>
-<h1>E05-S13 · "ดูที่มา" ย้อนดูหน้าปิดการขายเดิม แบบอ่านอย่างเดียว</h1>
-<p class="lead">ภาพทุกภาพมาจากแอปจริง (web build ของ dev 080a2eb, จอ 390×844). ซ้าย = ตอนนี้ · ขวา = ที่เสนอ: หน้าเดิมทั้งหมด ซ่อนแค่ปุ่มที่บันทึกข้อมูล เพิ่มป้าย "ดูอย่างเดียว · ปิดการขายแล้ว" และลิงก์ขีดเส้นใต้ "ย้อนดูขั้นก่อน". ไม่มีหน้าใหม่ ไม่มีชิ้นส่วนใหม่. ลำดับ: หน้าจ่ายเงิน → ④ → ③ → ② → ① (ย้อนจากท้ายไปต้น · คำถาม Q1).</p>
-
-<section>
-<h2>0 · หน้าจ่ายเงิน (การขายปิดแล้ว) — จุดเริ่ม</h2>
-<p class="cap">PS-1: กด "ดูที่มา ›" ที่แถบ "ยอดตรงกันแล้ว" เหมือนเดิม. หน้านี้ไม่เปลี่ยน.</p>
+<h1>E05-S13 · "ดูที่มา" ในแผ่นเดียว ปัด 2 หน้า</h1>
+<p>กด "ดูที่มา ›" บนหน้าจ่ายเงิน แผ่นเดิมเปิดขึ้น ไม่พาไปหน้าอื่น ไม่มีแผ่นซ้อน ไม่มีปุ่มบันทึก · ปัดซ้าย/ขวา หรือกดชื่อหน้า · เลื่อนลงดูได้ (ภาพแสดงเนื้อหาทั้งแผ่น)</p>
 <div class="row">
- <div class="col"><span class="tag now">ตอนนี้ = เสนอ</span><div class="phone" id="ph-pay"><img src="../screenshots/e05-s13/t0-pay-closed.png" alt="หน้าจ่ายเงิน ปิดแล้ว"></div></div>
+ <div class="col"><h2>หน้า 1 · เงินแต่ละก้อน</h2><p>ของเดิม + การ์ดหนี้คงเหลือ</p><div class="phone" id="ph-money"><img src="../screenshots/e05-s13/s1-money.png" alt="แผ่นที่มาของเงินแต่ละก้อน พร้อมหนี้คงเหลือ"></div></div>
+ <div class="col"><h2>หน้า 2 · ยางแต่ละจุด</h2><p>ยอดขาย + การ์ดคนกรีดเดิม + บรรทัดคิดเงิน</p><div class="phone" id="ph-rubber"><img src="../screenshots/e05-s13/s2-rubber.png" alt="แผ่นเดียวกัน แสดงยางแต่ละจุดของคนกรีด"></div></div>
 </div>
-</section>
-
-<section>
-<h2>④ ที่มาของเงินแต่ละก้อน</h2>
-<p class="cap">PS-2: แผ่นเดิม (summary-sources-sheet). เพิ่มแค่ลิงก์ "‹ ย้อนดูขั้นก่อน: สรุปแต่ละคน" ใต้หัวแผ่น.</p>
-<div class="row">
- <div class="col"><span class="tag now">ตอนนี้</span><div class="phone" id="ph-src-now"><img src="../screenshots/e05-s13/t4-pay-sources-closed.png" alt=""></div><p class="note">วันนี้จบที่แผ่นนี้ ย้อนไปขั้นก่อนไม่ได้</p></div>
- <div class="col"><span class="tag new">เสนอ</span><div class="phone" id="ph-src-new"><img src="../screenshots/e05-s13/p4-sources.png" alt=""></div></div>
-</div>
-</section>
-
-<section>
-<h2>③ สรุปแต่ละคน (สรุปจ่ายเงิน)</h2>
-<p class="cap">PS-3, PS-6: หน้าเดิม (settlement). ตอนนี้การขายที่ปิดแล้วเปิดหน้านี้ไม่ได้ — เด้งกลับหน้าจ่ายเงิน (useLeaveIfClosed). เสนอ: เปิดได้แบบอ่านอย่างเดียว ป้ายบนสุด · ปุ่มยืนยันหายไป แทนด้วยลิงก์ "‹ ย้อนดูขั้นก่อน: ล้างหนี้". การ์ดทุกใบยังกดเปิดดูรายละเอียดได้ แต่แก้ไม่ได้.</p>
-<div class="row">
- <div class="col"><span class="tag now">ตอนนี้ (ก่อนปิดการขาย)</span><div class="phone" id="ph-sum-now"><img src="../screenshots/e05-s13/t3-summary.png" alt=""></div><p class="note">หลังปิดการขาย: เปิดลิงก์นี้แล้วเด้งไป /payment</p></div>
- <div class="col"><span class="tag new">เสนอ</span><div class="phone" id="ph-sum-new"><img src="../screenshots/e05-s13/p3-summary.png" alt=""></div></div>
-</div>
-</section>
-
-<section>
-<h2>② ล้างหนี้ (จัดการหนี้ · หักหนี้)</h2>
-<p class="cap">PS-4: แผ่นเดิม (summary-debt-sheet, summary-deduct-sheet). ซ่อน "ถูกต้อง", "+ จดหนี้เพิ่ม", "หักก้อนเก่าที่สุดก่อน", ตัวเลือกหักเต็ม/ยังไม่หัก, ผ่อนกี่งวด และแป้นตัวเลข — เหลือยอดที่หักจริง. ลิงก์ "‹ ย้อนดูขั้นก่อน: ยอดแต่ละจุด".</p>
-<div class="row">
- <div class="col"><span class="tag now">ตอนนี้</span><div class="phone" id="ph-debt-now"><img src="../screenshots/e05-s13/t2-debt.png" alt=""></div></div>
- <div class="col"><span class="tag new">เสนอ</span><div class="phone" id="ph-debt-new"><img src="../screenshots/e05-s13/p2-debt.png" alt=""></div></div>
- <div class="col"><span class="tag now">ตอนนี้ · หักหนี้แดง</span><div class="phone" id="ph-ded-now"><img src="../screenshots/e05-s13/t2b-deduct.png" alt=""></div></div>
- <div class="col"><span class="tag new">เสนอ · หักหนี้แดง</span><div class="phone" id="ph-ded-new"><img src="../screenshots/e05-s13/p2b-deduct.png" alt=""></div></div>
-</div>
-</section>
-
-<section>
-<h2>① ยอดแต่ละจุด (ตรวจยอดกับคนรับซื้อยาง)</h2>
-<p class="cap">PS-5: หน้าเดิม (check). การ์ดคนกรีดเดิม: กก. และเงินต่อจุด + บรรทัดย่อย "กก. × ราคา × สัดส่วน (− หนี้) (ปัด)" ที่เจ้าของบอกว่าโอเค. ปุ่ม "ไปสรุปยอดส่วนแบ่ง" หายไป แทนด้วย "กลับหน้าจ่ายเงิน ›".</p>
-<div class="row">
- <div class="col"><span class="tag now">ตอนนี้ (ปิดแล้ว)</span><div class="phone" id="ph-chk-now"><img src="../screenshots/e05-s13/t1-check-closed.png" alt=""></div><p class="note">ปุ่ม "ไปสรุปยอดส่วนแบ่ง" พาไปหน้า ③ ซึ่งเด้งกลับหน้าจ่ายเงิน</p></div>
- <div class="col"><span class="tag new">เสนอ</span><div class="phone" id="ph-chk-new"><img src="../screenshots/e05-s13/p1-check.png" alt=""></div></div>
-</div>
-</section>
 </body>
 </html>

@@ -98,7 +98,7 @@ function LinkRow({ label, onPress, testID }: { label: string; onPress: () => voi
  * baskets and where each was weighed, then the sale total. Straight from the
  * settlement (D-15). `prefix` names the test ids so a screen's ids stay its own.
  */
-function SaleFigures({ s, prefix, children }: { s: Settlement; prefix: string; children?: ReactNode }) {
+export function SaleFigures({ s, prefix, children }: { s: Settlement; prefix: string; children?: ReactNode }) {
   const msg = useT();
   const { events, master, day, nameOf } = useSaleView();
   const shorts = basketList(events).filter((r) => r.status === 'live' && r.short);
@@ -134,6 +134,69 @@ function SaleCard({ s, title, subtitle, prefix, testID, children }: { s: Settlem
       {subtitle ? <AppText variant="label">{subtitle}</AppText> : null}
       <SaleFigures s={s} prefix={prefix} />
       {children}
+    </View>
+  );
+}
+
+/** Each tapper's card: kg and money, then each point. `note` (E05-S13) adds how the pay was worked out. */
+export function TapperCards({ s, prefix, note }: { s: Settlement; prefix: string; note?: (personId: string) => string }) {
+  const t = useTheme();
+  const msg = useT();
+  const { events, master, day, nameOf } = useSaleView();
+  if (!master) return null;
+  const rollup = saleRollup(events, master, day);
+  return (
+    <View style={{ ...cardStyle(t), paddingHorizontal: t.space.lg }}>
+      {s.perZone.map((z, i) => {
+        const points = [...rollup.byPoint.entries()].filter(([p]) => tapperOn(master, p, day) === z.personId);
+        return (
+          <View key={z.zoneId} testID={`${prefix}-tapper-${z.personId}`} style={{ paddingVertical: t.space.sm, borderTopWidth: i ? t.border.hair : 0, borderTopColor: t.color.ruleFaint }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
+              <IconTile tone={tapperTone(master, z.personId)} icon={() => <FarmMateArt id="people.tapper" />} />
+              <View style={{ flex: 1 }}>
+                <AppText style={{ fontWeight: t.font.weight.bold }}>{nameOf(z.personId)}</AppText>
+                <IconLine icon={(c) => <PinIcon color={c} size={12} />}>{msg('pick.points', { n: points.length })}</IconLine>
+              </View>
+              {/* E05-S12: kg, then this tapper's own money on its own line (full baht, 2 decimals — compared with the buyer's slip, so no k/m). */}
+              <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+                <Big testID={`${prefix}-tapper-kg-${z.personId}`} value={msg('v2f.kg', { n: kgText(z.totals.netG) })} size={20} />
+                <Text
+                  testID={`${prefix}-tapper-money-${z.personId}`}
+                  style={{ fontFamily: t.font.family.sans, fontSize: Math.round(16 * t.textScale), fontWeight: t.font.weight.bold, fontVariant: ['tabular-nums'], color: t.color.ink }}
+                >
+                  {msg('v2s.tapperMoney', { n: baht(z.grossSatang) })}
+                </Text>
+              </View>
+            </View>
+            {note ? (
+              <AppText testID={`${prefix}-tapper-note-${z.personId}`} variant="bodySm" style={{ color: t.color.inkSoft, textAlign: 'right' }}>
+                {note(z.personId ?? '')}
+              </AppText>
+            ) : null}
+            {points.map(([pid, tot]) => {
+              // Slip-style: point name + total kg, then indented rows "full N baskets … kg" and
+              // "short N baskets … kg" in the same right-hand kg column (words, not colour, mark short).
+              const num = { fontFamily: t.font.family.sans, fontVariant: ['tabular-nums' as const] };
+              const sub = (key: 'v2s.chkFull' | 'v2s.chkShort', n: number, g: number, id: string) => (
+                <View key={id} testID={`${id}-${pid}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingLeft: t.space.xl }}>
+                  <AppText variant="label" style={{ flex: 1 }}>{msg(key, { n })}</AppText>
+                  <Text style={{ ...num, fontSize: t.font.size.bodySm, color: t.color.inkSoft }}>{msg('v2f.kg', { n: kgText(g) })}</Text>
+                </View>
+              );
+              return (
+                <View key={pid} testID={`${prefix}-point-${pid}`} style={{ paddingTop: t.space.sm, paddingLeft: t.space.xs, gap: t.space.xs }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md }}>
+                    <AppText variant="bodySm" style={{ flex: 1, color: t.color.ink }}>{master.points.find((x) => x.id === pid)?.name ?? ''}</AppText>
+                    <Text style={{ ...num, fontSize: t.font.size.bodySm, fontWeight: t.font.weight.bold, color: t.color.ink }}>{msg('v2f.kg', { n: kgText(tot.netG) })}</Text>
+                  </View>
+                  {tot.standardBaskets ? sub('v2s.chkFull', tot.standardBaskets, tot.standardNetG, `${prefix}-full`) : null}
+                  {tot.shortBaskets ? sub('v2s.chkShort', tot.shortBaskets, tot.shortNetG, `${prefix}-short`) : null}
+                </View>
+              );
+            })}
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -287,7 +350,6 @@ function CheckBody({ bump }: { bump: () => void }) {
   const s = money.settlement;
   const ours = saleFigures(s);
   const check = buyerCheck(fin.events, saleId, ours);
-  const rollup = saleRollup(events, master, day);
   const record = (status: 'total' | 'diff') =>
     flight.run(async () => {
       await fin.write(buyerCheckTarget(saleId), check.head, buyerCheckPayload(saleId, status, ours, null, status === 'diff' ? reason : ''));
@@ -317,53 +379,7 @@ function CheckBody({ bump }: { bump: () => void }) {
           </View>
         )}
       </SaleCard>
-      <View style={{ ...cardStyle(t), paddingHorizontal: t.space.lg }}>
-        {s.perZone.map((z, i) => {
-          const points = [...rollup.byPoint.entries()].filter(([p]) => tapperOn(master, p, day) === z.personId);
-          return (
-            <View key={z.zoneId} testID={`check-tapper-${z.personId}`} style={{ paddingVertical: t.space.sm, borderTopWidth: i ? t.border.hair : 0, borderTopColor: t.color.ruleFaint }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
-                <IconTile tone={tapperTone(master, z.personId)} icon={() => <FarmMateArt id="people.tapper" />} />
-                <View style={{ flex: 1 }}>
-                  <AppText style={{ fontWeight: t.font.weight.bold }}>{nameOf(z.personId)}</AppText>
-                  <IconLine icon={(c) => <PinIcon color={c} size={12} />}>{msg('pick.points', { n: points.length })}</IconLine>
-                </View>
-                {/* E05-S12: kg, then this tapper's own money on its own line (full baht, 2 decimals — compared with the buyer's slip, so no k/m). */}
-                <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-                  <Big testID={`check-tapper-kg-${z.personId}`} value={msg('v2f.kg', { n: kgText(z.totals.netG) })} size={20} />
-                  <Text
-                    testID={`check-tapper-money-${z.personId}`}
-                    style={{ fontFamily: t.font.family.sans, fontSize: Math.round(16 * t.textScale), fontWeight: t.font.weight.bold, fontVariant: ['tabular-nums'], color: t.color.ink }}
-                  >
-                    {msg('v2s.tapperMoney', { n: baht(z.grossSatang) })}
-                  </Text>
-                </View>
-              </View>
-              {points.map(([pid, tot]) => {
-                // Slip-style: point name + total kg, then indented rows "full N baskets … kg" and
-                // "short N baskets … kg" in the same right-hand kg column (words, not colour, mark short).
-                const num = { fontFamily: t.font.family.sans, fontVariant: ['tabular-nums' as const] };
-                const sub = (key: 'v2s.chkFull' | 'v2s.chkShort', n: number, g: number, id: string) => (
-                  <View key={id} testID={`${id}-${pid}`} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md, paddingLeft: t.space.xl }}>
-                    <AppText variant="label" style={{ flex: 1 }}>{msg(key, { n })}</AppText>
-                    <Text style={{ ...num, fontSize: t.font.size.bodySm, color: t.color.inkSoft }}>{msg('v2f.kg', { n: kgText(g) })}</Text>
-                  </View>
-                );
-                return (
-                  <View key={pid} testID={`check-point-${pid}`} style={{ paddingTop: t.space.sm, paddingLeft: t.space.xs, gap: t.space.xs }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.md }}>
-                      <AppText variant="bodySm" style={{ flex: 1, color: t.color.ink }}>{master.points.find((x) => x.id === pid)?.name ?? ''}</AppText>
-                      <Text style={{ ...num, fontSize: t.font.size.bodySm, fontWeight: t.font.weight.bold, color: t.color.ink }}>{msg('v2f.kg', { n: kgText(tot.netG) })}</Text>
-                    </View>
-                    {tot.standardBaskets ? sub('v2s.chkFull', tot.standardBaskets, tot.standardNetG, 'check-full') : null}
-                    {tot.shortBaskets ? sub('v2s.chkShort', tot.shortBaskets, tot.shortNetG, 'check-short') : null}
-                  </View>
-                );
-              })}
-            </View>
-          );
-        })}
-      </View>
+      <TapperCards s={s} prefix="check" />
     </>,
     done ? (
       <CTA testID="to-settlement" onPress={() => router.push(`${base}/settlement` as Href)}>
