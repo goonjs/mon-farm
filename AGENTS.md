@@ -78,8 +78,8 @@ Ask again, every time.
   its own named `feature/`, `fix/`, `docs/` or `chore/` without asking
   first. This is enforced and bounded by `.claude/settings.json` (allow for
   those four prefixes; deny for force-push, delete, tags, `--all`,
-  `--mirror`, refspecs and `dev`/`main`). In exchange every push is
-  recorded on the dashboard right after it, and that record is not optional
+  `--mirror`, refspecs and `dev`/`main`). In exchange the work is
+  recorded on the dashboard (when: below), and that record is not optional
   (since 2026-11-08 there is no separate acknowledgement step):
 
   **When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
@@ -317,9 +317,9 @@ Deploy Prod needs the owner's explicit yes per run. Full detail in
   scheduled check-in or PR subscription), say so and tell the owner it can be
   closed.
 
-**Never commit code ahead of an unanswered question.** A draft mockup or a
-draft story on a work branch is the exception: commit it, and say "draft" in
-the commit body (owner 2026-12-22, "แก้กฏเลย"). For code, if a change depends on
+**Never commit ahead of an unanswered question.** The one exception is a
+draft mockup or a draft story on a work branch: it may be committed, with
+"draft" in the commit body (owner 2026-12-22, "แก้กฏเลย"). If a change depends on
 something the owner has been asked and has not yet answered, it stays in
 the working tree — uncommitted — until the answer arrives. Do not commit a
 best guess intending to amend it later. Same rule for pushing: an open

@@ -174,12 +174,12 @@ Lead practice (agent wording). It restates AGENTS.md and the skills; where it is
 6. Happy path first. Small PRs, one at a time.
 7. Tests first, and red on the old code. Never weaken or delete a test.
 8. Branch from the latest dev as `feature/`, `fix/`, `docs/` or `chore/`. Never commit or push to dev or main. Conventional Commits, subject of 50 characters or less.
-9. Don't commit anything that depends on an unanswered owner question.
+9. Don't commit anything that depends on an unanswered owner question (draft mockup or story excepted, AGENTS.md).
 10. No new dependencies. No `npx` for packages outside the lockfile. No deleting tracked files without the owner's yes. Nothing outside the repo.
 
 **After each push**
 10a. PR descriptions: English, from `.github/pull_request_template.md` via `node scripts/pr-body.mjs`; send the spec JSON with your brief.
-11. Write the dashboard `pushes` card, with evidence and `next_step`.
+11. Write or update the dashboard `pushes` card, with evidence and `next_step` (when: AGENTS.md).
 12. Send the lead the six-point brief.
 13. Merge, push and Discord rules: AGENTS.md (Security gates, Discord). Team additions: don't label, don't run the Deploy or APK workflows, don't merge or post to Discord yourself, and don't push to a PR under review unless the lead asks.
 14. Critical paths (AGENTS.md list): tell the lead before you go there.
