@@ -78,11 +78,16 @@ Ask again, every time.
   its own named `feature/`, `fix/`, `docs/` or `chore/` without asking
   first. This is enforced and bounded by `.claude/settings.json` (allow for
   those four prefixes; deny for force-push, delete, tags, `--all`,
-  `--mirror`, refspecs and `dev`/`main`). In exchange every push is
-  recorded on the dashboard right after it, and that record is not optional
+  `--mirror`, refspecs and `dev`/`main`). In exchange the work is
+  recorded on the dashboard (when: below), and that record is not optional
   (since 2026-11-08 there is no separate acknowledgement step):
 
-  1. **Ledger = the project dashboard.** Right after a push, add one
+  **When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
+  here and below): write the card at the first push of a branch, when the PR
+  is opened, and when its stage, CI or next step changes. A draft mockup's
+  pictures are uploaded once, when the owner approves it.
+
+  1. **Ledger = the project dashboard.** At those moments, add or update one
      document to the mon-farm Dashboard artifact
      (https://claude.ai/artifact/3jHpPwSa3uWgMbW16oNdGa) with `db_write`
      into collection `pushes`, id `<branch-with-dashes>`:
@@ -312,7 +317,9 @@ Deploy Prod needs the owner's explicit yes per run. Full detail in
   scheduled check-in or PR subscription), say so and tell the owner it can be
   closed.
 
-**Never commit ahead of an unanswered question.** If a change depends on
+**Never commit ahead of an unanswered question.** The one exception is a
+draft mockup or a draft story on a work branch: it may be committed, with
+"draft" in the commit body (owner 2026-12-22, "แก้กฏเลย"). If a change depends on
 something the owner has been asked and has not yet answered, it stays in
 the working tree — uncommitted — until the answer arrives. Do not commit a
 best guess intending to amend it later. Same rule for pushing: an open
@@ -320,6 +327,12 @@ question blocks the commit, and the commit is what a push is waiting on.
 
 ## Conventions
 
+- **AC states the result, not the function** (owner 2026-12-22, "แก้กฏเลย").
+  Write what must be true ("the amount equals the payment page's"); put
+  function and file names in Dev notes, where they may go stale.
+- **One-story chat: hand over at 150k context** (owner 2026-12-22). Check with
+  `get_session` (`context_usage.used_tokens`) before the first line of code and
+  after several rounds of reading pictures.
 - Docs are versioned in this repo under `docs/` and reviewed like code.
 - No PRD/architecture content should be invented ahead of the user — those
   are authored collaboratively, not assumed.
