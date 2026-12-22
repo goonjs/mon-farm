@@ -125,7 +125,9 @@ its own sake.
    dropped.
 9. **Status → `Review` → `Done`** once CI is green, code review is resolved,
    screenshots/verification are attached where applicable, and docs are
-   current.
+   current. The PR that does the work updates the story: tick the AC it meets
+   and set `Status:`; a PR that finishes the story sets `Done` itself, before
+   review, so it takes effect on merge (see `AGENTS.md`).
 
 ### 4. Change management
 
@@ -141,7 +143,10 @@ under time pressure.
 **When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
 here and below): write the card at the first push of a branch, when the PR
 is opened, and when its stage, CI or next step changes. A draft mockup's
-pictures are uploaded once, when the owner approves it.
+pictures are uploaded once, when the owner approves it. A PR that changes
+only a story's `Status:` line and its next-step line needs no card (owner
+2026-12-22), unless an agent is going to merge it: the merge rule in
+`AGENTS.md` still needs `agreement` and `reviewer` recorded.
 
 1. **Ledger = the project dashboard.** At those moments, add or update one
    document to the mon-farm Dashboard artifact

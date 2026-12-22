@@ -1,8 +1,8 @@
 # Story E05-S06: รายการการขายย้อนหลัง + รายละเอียด
 
-Status: In Progress (2026-12-22 เจ้าของแก้หน้าข้อมูลการขาย ดู SH-7…SH-10 · อนุมัติม็อกอัพรอบ 3 คำต่อคำ "1 ก 2 ก 3 ก") · เดิม: Review (โค้ดและเทสต์เสร็จ 2026-12-22 รอรีวิวอิสระ + CI + เจ้าของสั่ง merge) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน) · ต่อจากคำเดียวกัน: "Except E05 S03 go after v1. Now the button to click as unmatch will just open a modal say please recheck bla bla") · เดิม: Draft (AC ทีมเลือก: PRD SET-7/SALE-20/SYNC-10, หน้า "การขายทั้งหมด" จริง (mockup v1.1.0 หน้า 4, D-78) + summary-lines · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E05 spec 2026-11-30) · เดิม: Draft
+Status: Done (2026-12-22 merged #373, 42250bb · รีวิวอิสระผ่านที่ f958f77 · CI เขียว) · เดิม: In Progress (2026-12-22 เจ้าของแก้หน้าข้อมูลการขาย ดู SH-7…SH-10 · อนุมัติม็อกอัพรอบ 3 คำต่อคำ "1 ก 2 ก 3 ก") · เดิม: Review (โค้ดและเทสต์เสร็จ 2026-12-22 รอรีวิวอิสระ + CI + เจ้าของสั่ง merge) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7" (ตัดตอน) · ต่อจากคำเดียวกัน: "Except E05 S03 go after v1. Now the button to click as unmatch will just open a modal say please recheck bla bla") · เดิม: Draft (AC ทีมเลือก: PRD SET-7/SALE-20/SYNC-10, หน้า "การขายทั้งหมด" จริง (mockup v1.1.0 หน้า 4, D-78) + summary-lines · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E05 spec 2026-11-30) · เดิม: Draft
 Weight: 1
-เงื่อนไขไปขั้นถัดไป: Ready แล้ว 2026-12-01 → ทีม dev ทำแบบ TDD (เทสต์ก่อน แดงบนโค้ดเดิม) → ภาพ before/after + รีวิวอิสระ + CI เขียว · ใคร: ทีม dev · รอ: ทีม dev
+เงื่อนไขไปขั้นถัดไป: ปิดแล้ว ไม่มีขั้นถัดไป · ยังไม่ได้ทดสอบ sync สองเครื่องของ `sale_at_payment`
 
 ## Context
 
