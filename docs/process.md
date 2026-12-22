@@ -128,7 +128,9 @@ its own sake.
    dropped.
 9. **Status → `Review` → `Done`** once CI is green, code review is resolved,
    screenshots/verification are attached where applicable, and docs are
-   current.
+   current. The PR that does the work updates the story: tick the AC it meets
+   and set `Status:`; a PR that finishes the story sets `Done` itself, before
+   review, so it takes effect on merge (see `AGENTS.md`).
 
 ### 4. Change management
 
