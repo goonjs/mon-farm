@@ -85,7 +85,10 @@ Ask again, every time.
   **When to record** (owner 2026-12-22, "แก้กฏเลย"; replaces "every push"
   here and below): write the card at the first push of a branch, when the PR
   is opened, and when its stage, CI or next step changes. A draft mockup's
-  pictures are uploaded once, when the owner approves it.
+  pictures are uploaded once, when the owner approves it. A PR that changes
+  only a story's `Status:` line and its next-step line needs no card (owner
+  2026-12-22), unless an agent is going to merge it: the merge rule below
+  still needs `agreement` and `reviewer` recorded.
 
   1. **Ledger = the project dashboard.** At those moments, add or update one
      document to the mon-farm Dashboard artifact
