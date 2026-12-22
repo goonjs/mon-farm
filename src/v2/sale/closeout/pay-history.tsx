@@ -1,7 +1,7 @@
 /**
- * E05-S13 · "ดูที่มา" on the payment page, read-only: each tapper's debt at this
- * sale (page 1) and the rubber they tapped, point by point, with how the pay
- * came out (page 2). Cards are the ones the check and summary screens draw;
+ * E05-S13 · "ดูที่มา" on the payment page, read-only: the rubber each tapper
+ * tapped, point by point, with how the pay came out, then in the money part
+ * each tapper's debt at this sale. Cards are the ones the check and summary screens draw;
  * every amount comes from the recorded plan. Nothing here writes.
  */
 
