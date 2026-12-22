@@ -1107,3 +1107,139 @@ test('E04-S11 PC: two prices from two phones → ราคาขัดกัน 
   await evidence(page, `${shots}/after-c3-check.png`);
 });
 });
+
+/**
+ * E04-S27 (owner 2026-12-18): a basket counted full at จุด 2 was short at จุด 1 — split it from the basket list.
+ * 20 full at จุด 1, then 21 and 22 full at จุด 2 (both แดง). Screens at 390 and 320; the sale also works finished and
+ * with money being cleared (confirm first).
+ */
+async function seedSplitSale(page: Page, saleId: string, opts: { completed?: boolean; clearing?: boolean; backfilled?: boolean } = {}) {
+  await seedMaster(page, FARM);
+  const b = new LogBuilder(saleId);
+  b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', manager: '', workerLead: '', where: 'farm' });
+  b.sys({ t: 'price_set', satangPerKg: 5250, indexRef: '' });
+  b.sys({ t: 'zone_added', zoneId: 'fa', name: 'จันทเขลม' });
+  for (const p of ['a1', 'a2']) {
+    b.sys({ t: 'pile_added', pileId: p, zoneId: 'fa', name: p, tareG: 2_000, stdNetG: 50_000 });
+    b.sys({ t: 'zero_check', pileId: p, ok: true, readingG: 0 });
+    b.sys({ t: 'tare_confirmed', pileId: p, tareG: 2_000 });
+    b.sys({ t: 'ready', pileId: p });
+  }
+  for (let n = 1; n <= 20; n++) b.acceptAt('a1', n);
+  if (opts.backfilled) b.backfillAt('a2', 21);
+  else b.acceptAt('a2', 21);
+  const id21 = b.build().at(-1)!.id;
+  if (opts.backfilled) b.backfillAt('a2', 22);
+  else b.acceptAt('a2', 22);
+  const id22 = b.build().at(-1)!.id;
+  if (opts.completed) b.sys({ t: 'sale_status_set', status: 'completed' });
+  const now = Date.now();
+  await seedEvents(page, b.build().map((e) => ({ ...e, ts: now })));
+  if (opts.clearing) {
+    const tick: FinanceEvent = {
+      id: `tick-${saleId}`,
+      groupId: FIXTURE_GROUP_ID,
+      deviceSeq: 1,
+      ts: now,
+      actor: { userId: 'pre-login', deviceId: 'dev-seed' },
+      source: 'app',
+      targetId: `payment-${saleId}-owner`,
+      baseEventId: null,
+      payload: { t: 'payment_mark_set', saleId, payee: 'owner', done: true, amountSatang: 100 },
+    };
+    await seedFinance(page, [tick]);
+  }
+  return { id21, id22 };
+}
+
+test.describe('E04-S27 split a full basket between two points', () => {
+  test('list → row sheet → kg at A → joined basket, total unchanged (offline), 390 and 320', async ({ page, context }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split');
+    await page.goto('/v2/sale/sale-split/history');
+    await context.setOffline(true);
+    const sum = await id('hist-summary').innerText();
+    await expect(id(`hist-row-${id21}`)).toBeVisible();
+    await shot(page, '../../e04-s27/build/before-history');
+    await id(`hist-row-${id21}`).click();
+    await expect(id('split-row-sheet')).toContainText('เข่ง 21');
+    await shot(page, '../../e04-s27/build/1-row-sheet');
+    expect(await textFit(page)).toEqual([]);
+    await id('split-open').click();
+    await expect(id('split-a')).toContainText('จุด 1');
+    // The net rubber is typed first (owner 2026-12-19); the scale reading (basket 2 kg) follows — same entry as the short-basket tool.
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await expect(id('reading-scale-value')).toHaveText('37');
+    await expect(id('split-sum')).toContainText('เข่ง 21 ไม่เต็ม 35');
+    await expect(id('split-sum')).toContainText('เติม 15');
+    await shot(page, '../../e04-s27/build/2-split');
+    expect(await textFit(page)).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await textFit(page)).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await id('split-go').click();
+    await expect(id('history')).toBeVisible();
+    expect(await id('hist-summary').innerText()).toBe(sum);
+    await expect(page.locator('[data-testid^="hist-joined-tag-"]').filter({ visible: true })).toHaveCount(1);
+    await expect(id('hist-equation')).toContainText('50');
+    await shot(page, '../../e04-s27/build/3-after-history');
+    expect(await textFit(page)).toEqual([]);
+  });
+
+  test('refusals: the basket after it (same point) and a first basket have no way in', async ({ page }) => {
+    const id = on(page);
+    const { id22 } = await seedSplitSale(page, 'sale-split2');
+    await page.goto('/v2/sale/sale-split2/history');
+    await expect(id(`hist-row-${id22}`)).toBeVisible();
+    // only basket 21 opens a sheet: 22 follows it at the same point, 1..20 are at the first point (and 1 has nothing before it)
+    await expect(page.locator('[data-testid^="hist-row-"][role="button"]').filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByTestId(`hist-row-${id22}`).filter({ visible: true })).not.toHaveAttribute('role', 'button');
+  });
+
+  test('the check page (ตรวจยอด) shows the split basket with its two parts', async ({ page }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split5');
+    await page.goto(`/v2/sale/sale-split5/split?basket=${id21}`);
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await id('split-go').click();
+    await expect(id('history')).toBeVisible();
+    await page.goto('/v2/sale/sale-split5/check');
+    await expect(id('check-card')).toBeVisible();
+    await shot(page, '../../e04-s27/build/5-check-before');
+    await expect(id('check-joined-row')).toContainText('จุด 1 · 35 กก. + จุด 2 · 15 กก.');
+    await expect(id('check-joined')).toContainText('1');
+    await shot(page, '../../e04-s27/build/6-check-after');
+    expect(await textFit(page)).toEqual([]);
+  });
+
+  test('a basket entered afterwards (บันทึกย้อนหลัง) splits too, and stays labelled so (owner basket 35)', async ({ page }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split4', { backfilled: true });
+    await page.goto('/v2/sale/sale-split4/history');
+    await id(`hist-row-${id21}`).click();
+    await id('split-open').click();
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await id('split-go').click();
+    await expect(id('history')).toBeVisible();
+    await expect(page.locator('[data-testid^="hist-joined-tag-"]').filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByText('บันทึกย้อนหลัง').filter({ visible: true }).first()).toBeVisible();
+  });
+
+  test('a finished sale still splits; once money is being cleared it asks to confirm first', async ({ page }) => {
+    const id = on(page);
+    const { id21 } = await seedSplitSale(page, 'sale-split3', { completed: true, clearing: true });
+    await page.goto(`/v2/sale/sale-split3/split?basket=${id21}`);
+    await id('reading-net').click();
+    for (const k of '35') await id(`reading-pad-key-${k}`).click();
+    await expect(id('split-sum')).toContainText('เติม 15');
+    await id('split-go').click();
+    await expect(id('split-confirm')).toContainText('คิดเงินแล้ว');
+    await shot(page, '../../e04-s27/build/4-confirm');
+    expect(await textFit(page)).toEqual([]);
+    await id('split-confirm-back').click();
+    await expect(id('split')).toBeVisible();
+    await id('split-go').click();
+    await id('split-confirm-go').click();
+    await expect(id('history')).toBeVisible();
+  });
+});

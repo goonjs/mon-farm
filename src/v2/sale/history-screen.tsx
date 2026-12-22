@@ -10,17 +10,18 @@
  * works offline.
  */
 
-import { useLocalSearchParams, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
+import { splitSource } from '../../core/basket-split';
 import { checkNumbers, filterHistory, historyEquation, historySummary, runningTotals, type HistoryKind } from '../../core/basket-history';
 import { tapperOn } from '../../core/master';
 import { basketList, type BasketRow } from '../../core/sale-points';
 import { clockSeconds } from '../../core/thai-date';
 import { useT } from '../../i18n';
 import { useTheme } from '../../theme';
-import { AlertIcon, AppText, BasketIcon, BottomSheet, cardStyle, Check, Chip, RadioCard, ScaleIcon, SegmentedControl, TextLink, ValueBox } from '../../ui';
+import { AlertIcon, AppText, BasketIcon, BottomSheet, cardStyle, Check, ChevronRight, Chip, RadioCard, ScaleIcon, SegmentedControl, TextLink, ValueBox } from '../../ui';
 import { FarmScreen } from '../farm/pieces';
 import { Banner, IconLine, kgText, useSaleView } from './pieces';
 
@@ -40,14 +41,30 @@ export function HistoryScreen() {
   const t = useTheme();
   const msg = useT();
   const { point = '' } = useLocalSearchParams<{ point?: string }>();
+  const router = useRouter();
   const view = useSaleView();
-  const { saleId, events, master, day, mode, nameOf, saleTitle } = view;
+  const { saleId, events, state, master, day, mode, nameOf, saleTitle } = view;
+  // E04-S27: a full basket that can be split between two points opens a one-row sheet.
+  const [splitRow, setSplitRow] = useState<BasketRow | null>(null);
   const [kind, setKind] = useState<HistoryKind>('all');
   // null = everyone.
   const [tapperId, setTapperId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'kind' | 'tapper' | null>(null);
   // A tapper's name needed a second line in the bar at this text size → both filters become boxes.
   const [wrapped, setWrapped] = useState(false);
+  // E04-S27: which baskets can be split — worked out when the log changes, not for every row on every render.
+  const splittable = useMemo(
+    () =>
+      master
+        ? new Set(
+            basketList(events)
+              .filter((r) => r.status === 'live' && !r.short && !r.part && r.basketNo > 1)
+              .filter((r) => splitSource(events, state, master, day, mode, r.id).ok)
+              .map((r) => r.id),
+          )
+        : new Set<string>(),
+    [events, state, master, day, mode],
+  );
   const fallback = `/v2/sale/${saleId}/counter?point=${point}` as Href;
   if (!view.ready || !master) return <FarmScreen title={msg('rec.list')} subtitle={saleTitle} fallback={fallback} />;
 
@@ -159,17 +176,32 @@ export function HistoryScreen() {
           ) : (
             <View style={{ ...cardStyle(t), paddingHorizontal: t.space.md }}>
               {shown.map((r, i) => (
-                <HistoryRow key={r.id} row={r} top={i === 0} latest={r.id === newestLiveId} place={place(r)} tapper={nameOf(tapperOf(r.pointId))} cumG={totals.get(r.id) ?? null} />
+                <HistoryRow key={r.id} row={r} top={i === 0} latest={r.id === newestLiveId} place={place(r)} tapper={nameOf(tapperOf(r.pointId))} cumG={totals.get(r.id) ?? null} onOpen={splittable.has(r.id) ? () => setSplitRow(r) : undefined} />
               ))}
             </View>
           )}
         </>
       )}
+      <BottomSheet open={splitRow !== null} onClose={() => setSplitRow(null)} title={splitRow ? msg('split.sheetTitle', { n: splitRow.basketNo, point: place(splitRow), kg: kgText(splitRow.netG) }) : ''} testID="split-row-sheet">
+        <Pressable
+          testID="split-open"
+          accessibilityRole="button"
+          onPress={() => {
+            const id = splitRow?.id;
+            setSplitRow(null);
+            if (id) router.push(`/v2/sale/${saleId}/split?basket=${id}` as Href);
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, minHeight: t.target.min + t.space.md, borderWidth: t.border.thick, borderColor: t.color.action, borderRadius: t.radius.md, paddingHorizontal: t.space.md }}
+        >
+          <Text style={{ flex: 1, fontFamily: t.font.family.sans, fontSize: t.font.size.bodyLg, fontWeight: t.font.weight.bold, color: t.color.ink }}>{msg('split.row')}</Text>
+          <ChevronRight color={t.color.inkSoft} />
+        </Pressable>
+      </BottomSheet>
     </FarmScreen>
   );
 }
 
-function HistoryRow({ row, top, latest, place, tapper, cumG }: { row: BasketRow; top: boolean; latest: boolean; place: string; tapper: string; cumG: number | null }) {
+function HistoryRow({ row, top, latest, place, tapper, cumG, onOpen }: { row: BasketRow; top: boolean; latest: boolean; place: string; tapper: string; cumG: number | null; onOpen?: () => void }) {
   const t = useTheme();
   const msg = useT();
   const voided = row.status === 'voided';
@@ -184,7 +216,13 @@ function HistoryRow({ row, top, latest, place, tapper, cumG }: { row: BasketRow;
       ? msg('hist.reading', { reading: kgText(row.reading.readingG), tare: kgText(row.reading.tareG), net: kgText(row.netG) })
       : null;
   return (
-    <View testID={`hist-row-${row.id}`} style={{ flexDirection: 'row', gap: t.space.sm, paddingVertical: t.space.sm, borderTopWidth: top ? 0 : t.border.hair, borderTopColor: t.color.ruleFaint }}>
+    <Pressable
+      testID={`hist-row-${row.id}`}
+      accessibilityRole={onOpen ? 'button' : undefined}
+      disabled={!onOpen}
+      onPress={onOpen}
+      style={{ flexDirection: 'row', gap: t.space.sm, paddingVertical: t.space.sm, borderTopWidth: top ? 0 : t.border.hair, borderTopColor: t.color.ruleFaint }}
+    >
       <View style={{ minWidth: 48, flexShrink: 0, alignItems: 'center' }}>
         {/* A joined basket: its number in a red circle (owner 2026-11-17, E04-S23 JB-1); not when undone or voided. */}
         {bridged && !dead ? (
@@ -218,6 +256,7 @@ function HistoryRow({ row, top, latest, place, tapper, cumG }: { row: BasketRow;
           </View>
         ) : null}
       </View>
-    </View>
+      {onOpen ? <View style={{ alignSelf: 'center' }}><ChevronRight color={t.color.inkSoft} /></View> : null}
+    </Pressable>
   );
 }
