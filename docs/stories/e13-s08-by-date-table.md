@@ -1,6 +1,6 @@
 # Story E13-S08: รายงานตามวันที่
 
-Status: In Progress (ม็อกอัพรายการการ์ดอนุมัติ 2026-12-23 "อนุมัติและเลือกก" · ยังไม่มีโค้ด) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7") · เดิม: Draft (AC ทีมเลือก: PRD ANA-3/ANA-5, SALE-20, SYNC-10, กฎบรรทัดสรุป, หน้าจริงบน dev · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E13 spec 2026-11-30) · เดิม: Draft
+Status: Review (โค้ดเสร็จ 2026-12-23 · ม็อกอัพอนุมัติ 2026-12-23 "อนุมัติและเลือกก" · รอรีวิวอิสระ CI และเจ้าของสั่ง merge) · เดิม: Ready (owner agreed AC 2026-12-01 "ก · (แนะนำ) ตกลงทุกอีพิก เริ่มโค้ดตามลำดับ M3→M7") · เดิม: Draft (AC ทีมเลือก: PRD ANA-3/ANA-5, SALE-20, SYNC-10, กฎบรรทัดสรุป, หน้าจริงบน dev · ไม่ถามเจ้าของ ตามกฎเจ้าของ 2026-11-30 ผ่านลีด · รอลีดตั้ง Ready — E13 spec 2026-11-30) · เดิม: Draft
 Weight: 1
 เงื่อนไขไปขั้นถัดไป: Ready แล้ว 2026-12-01 → ทีม dev ทำแบบ TDD (เทสต์ก่อน แดงบนโค้ดเดิม) → ภาพ before/after + รีวิวอิสระ + CI เขียว · ใคร: ทีม dev · รอ: ทีม dev
 
@@ -75,13 +75,14 @@ Weight: 1
 
 ## Verification
 
-- [ ] Sandbox run:
-- [ ] Screenshots (UI) — เทียบ mockup `pH1–pH3`:
+- [x] Sandbox run: 2026-12-23 เว็บ export จริง + Playwright `phone-portrait` 162 ข้อผ่าน (v2-reports, v2-sale, v2-home, v2-money, v2-text-size, v2-farmmate-art) · vitest + jest ทั้งชุด
+- [x] Screenshots (UI) — เทียบ mockup `pH1–pH4`: `docs/ux/screenshots/v2/reports/` (`bd-1-table` = pH1, `bd-5-farm-picker` = pH2, `bd-7-empty` = pH3, `bd-5-one-farm` = pH4, `bd-8-large-text`) · ต่างจากม็อกอัพ: กระเบื้องที่เลือกเป็นสีทึบตาม `ChoiceTiles` ของแอป · ไอคอนสวนใช้ชุด FarmMate
 
 ## Dev notes
 
 - หน้าใหม่ `src/app/v2/reports.tsx` (static route ชนะ `[section]`) + เพิ่ม 'reports' ใน `BUILT_SECTIONS` · ตรรกะบริสุทธิ์ใน `src/core/sale-history.ts` ใช้ร่วมกับ S09/S10 · ไม่เพิ่ม dependency
 - ต่อยอดรายการของ E05-S06 (ดู "เปลี่ยนขอบเขต 2026-12-22")
+- ตอนสร้าง (2026-12-23): หน้าจอคือ `src/v2/sale/sales-screen.tsx` + `report-pieces.tsx` (ไม่ได้ย้ายไป `src/v2/reports/`) · เทสต์จออยู่ `src/__tests__/v2-reports.test.tsx` · หน้าเลือกสวนเป็น state ในหน้า (ปุ่มย้อนกลับของ Android ปิดหน้าเลือก) · "วิเคราะห์ผลผลิต" ไป `/v2/yield` (กำลังสร้าง) · เพิ่ม `v2-reports` ใน `testMatch` ของ `phone-portrait`
 
 - ส่วนของสวน: ใช้ `ownerSatang` ของ settlement ตัวเดียวกับยอดบนการ์ด (`settlementOf`, `src/core/finance/sale-unpaid.ts`) ไม่ใช้ `summarizeSale` เพราะการขายแบบชั่งตามจุดจะไม่ตรง · ก่อนปัดเศษ · เติมใน `src/core/finance/sale-history.ts` (ไม่สร้างไฟล์ใหม่)
 - แยกสวน: สวนของเข่ง = `point.propertyId` (`saleRollup().byFarm`) · คนกรีดหนึ่งคนอาจชั่งหลายสวน และ settle ปัดต่อคน จึงต้องแบ่งยอดตามน้ำหนักโดยให้สวนสุดท้ายรับเศษ ผลรวมทุกสวน = ยอดการขายถึงสตางค์ · การขายแบบกอง (ไม่มีจุด) ใช้ zone ซึ่ง id = id สวน (`pointSetupPayloads`) ให้ตรวจก่อนใช้

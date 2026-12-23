@@ -351,6 +351,12 @@ export function formatSaleDate(startedTs: number, day: string | null, era: 'be' 
   return `${d} ${THAI_MONTHS[m - 1]} ${y + (era === 'be' ? 543 : 0)}`;
 }
 
+/** "พ.ย. 2569" for a YYYY-MM month of sale days (E13-S08). */
+export function formatThaiMonth(month: string, era: 'be' | 'ce'): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${THAI_MONTHS[m - 1]} ${y + (era === 'be' ? 543 : 0)}`;
+}
+
 const THAI_WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 
 /** "ส. 3 ต.ค. 2569": the short weekday, then `formatThaiDate` (home header, flow-v1 screen 3). */
