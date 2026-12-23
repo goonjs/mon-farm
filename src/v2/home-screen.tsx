@@ -32,7 +32,7 @@ import { UNPAID_COUNTED_FROM, unpaidPiles } from '../core/finance/sale-unpaid';
 import { projectFertilizing, splitBadge } from '../core/finance/fertilizing';
 import { owedByPerson, shopPayableSatang } from '../core/finance/ledger';
 import { formatDate, todayIso } from '../core/finance/money';
-import type { HomeSales } from '../core/home';
+import { deletedSales, type HomeSales } from '../core/home';
 import { clearingStarted, homeTiles, salePhase, type HomeTiles, type TileSale } from '../core/home-tiles';
 import { projectSale } from '../core/project';
 import { saleDay } from '../core/sale-list';
@@ -146,7 +146,9 @@ export function V2Home() {
     }
     // HT-1: the prep since the last sale started, as the prep page reads it (owner 2026-12-02: 1–2 fields showed ✓).
     const lastSaleTs = list.length ? Math.max(...list.map((x) => x.ts)) : null;
-    return homeTiles({ prep: homePrep(fin.events, lastSaleTs), unsplit, today: farmToday(nowTs), sales: list });
+    const today = farmToday(nowTs);
+    const deleted = { sales: deletedSales(homeData.logs), today };
+    return homeTiles({ prep: homePrep(fin.events, lastSaleTs, deleted), unsplit, today, sales: list });
   }, [fin.events, fin.deviceId, homeData, master, unsplit, now]);
   const prepTile = tiles ? prepTileProps(tiles.prep, msg) : {};
   const startTile = tiles ? startTileProps(tiles.start, msg) : {};

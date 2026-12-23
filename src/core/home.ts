@@ -7,6 +7,7 @@
  * across sales (E04-S11), so neither is shown.
  */
 
+import type { DeletedSale } from './finance/sale-prep';
 import { isSaleScope } from './finance-scope';
 import { currentPoint } from './sale-list';
 import { projectSale } from './project';
@@ -57,6 +58,21 @@ export function saleLineOf(id: string, events: readonly SaleEvent[]): { line: Sa
     },
     closed: statusCountsAsClosed(state),
   };
+}
+
+/**
+ * E15-S02 PS-8 · the sales that were started and later deleted. `homeSales` leaves them out; the sale prep
+ * still needs to know which of them used it.
+ */
+export function deletedSales(sales: readonly { id: string; events: readonly SaleEvent[] }[]): DeletedSale[] {
+  return sales.flatMap(({ id, events }) => {
+    if (!isSaleScope(id)) return [];
+    const state = projectSale(events, id);
+    const startTs = state.startedTs ?? events[0]?.ts;
+    if (!state.deleted || startTs === undefined) return [];
+    const deletedTs = Math.max(...events.filter((e) => e.kind === 'delete' && e.targetId === id).map((e) => e.ts));
+    return [{ startTs, deletedTs }];
+  });
 }
 
 export function homeSales(sales: readonly { id: string; events: readonly SaleEvent[] }[]): HomeSales {

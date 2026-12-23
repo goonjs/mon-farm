@@ -12,7 +12,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { formatSatang } from '../../core/finance/money';
 import { fertilizingDebts, projectFertilizing, splitBadge } from '../../core/finance/fertilizing';
 import { projectFinance } from '../../core/finance/ledger';
-import { newFertDebts, SALE_PREP_TARGET, salePrep, type SalePrep } from '../../core/finance/sale-prep';
+import { newFertDebts, SALE_PREP_TARGET, salePrep, type DeletedSale, type DeletedSales, type SalePrep } from '../../core/finance/sale-prep';
+import { deletedSales as deletedSalesOf } from '../../core/home';
 import type { FinanceEvent, Payer, SalePrepPatch } from '../../core/finance/types';
 import { todayIso } from '../../core/master';
 import { keepPerKg, prepDayText } from './prep-format';
@@ -24,7 +25,7 @@ import { useTheme } from '../../theme';
 import { AppText, BottomSheet, cardStyle, Check, ChevronRight, ChoiceTile, CompactMoney, CTA, DatePickerSheet, MoneyField, ScreenHeader, TextLink, TileGrid } from '../../ui';
 import { useMaster } from '../farm/pieces';
 import { TickCard } from '../money/pieces';
-import { loadHomeSales } from '../sale/open-sale';
+import { loadHomeSaleLogs } from '../sale/open-sale';
 import { PRICE_MAX_SATANG } from '../sale/sale-options';
 import { TimeWheelSheet } from './time-wheel';
 
@@ -32,8 +33,8 @@ import { TimeWheelSheet } from './time-wheel';
 const TIMES = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00'] as const;
 
 /** The prep in force: a sale started after its last write has used it (PREP-8). */
-export function livePrep(events: readonly FinanceEvent[], lastSaleTs: number | null): SalePrep | null {
-  return salePrep(events, lastSaleTs);
+export function livePrep(events: readonly FinanceEvent[], lastSaleTs: number | null, deleted: DeletedSales | null = null): SalePrep | null {
+  return salePrep(events, lastSaleTs, deleted);
 }
 
 /** Fertilizings not split yet (E16 "ยังไม่แบ่ง" / "แบ่งไม่ครบ" left for later), as the care list counts them. */
@@ -49,6 +50,8 @@ export interface PrepViewProps {
   readonly lastSaleDay: string | null;
   /** When the latest sale started (wall clock): a prep written before it is used up. */
   readonly lastSaleTs: number | null;
+  /** Sales started and then deleted: they use up only a prep whose day has passed (E15-S02 PS-8). */
+  readonly deletedSales?: readonly DeletedSale[];
   readonly onWrite: (patch: SalePrepPatch) => Promise<unknown>;
   readonly onBuyer: () => void;
   readonly onFert: () => void;
@@ -58,12 +61,13 @@ export interface PrepViewProps {
 
 type Sheet = 'none' | 'date' | 'time' | 'custom' | 'price';
 
-export function PrepView({ events, today, lastSaleDay, lastSaleTs, onWrite, onBuyer, onFert, onBack, sync }: PrepViewProps) {
+export function PrepView({ events, today, lastSaleDay, lastSaleTs, deletedSales = [], onWrite, onBuyer, onFert, onBack, sync }: PrepViewProps) {
   const t = useTheme();
   const { t: msg, era } = useI18n();
   const [sheet, setSheet] = useState<Sheet>('none');
   const [day, setDay] = useState<string | null>(null);
-  const prep = livePrep(events, lastSaleTs);
+  const [deviceToday] = useState(() => todayIso(Date.now()));
+  const prep = livePrep(events, lastSaleTs, { sales: deletedSales, today: today ?? deviceToday });
   const { unsplit, debts } = useMemo(() => {
     const fz = projectFertilizing(events, projectFinance(events).expenses);
     return {
@@ -305,16 +309,22 @@ export const PREP_HREF = '/v2/prepare' as Href;
 export const PREP_BUYER_HREF = '/v2/prepare/buyer' as Href;
 
 /** The latest sale's start (wall clock) and its Bangkok day; nulls before any sale. */
-function useLastSale(): { ts: number | null; day: string | null } {
-  const [last, setLast] = useState<{ ts: number | null; day: string | null }>({ ts: null, day: null });
+interface LastSale {
+  readonly ts: number | null;
+  readonly day: string | null;
+  readonly deleted: readonly DeletedSale[];
+}
+
+function useLastSale(): LastSale {
+  const [last, setLast] = useState<LastSale>({ ts: null, day: null, deleted: [] });
   useEffect(() => {
     let live = true;
-    loadHomeSales()
-      .then((s) => {
+    loadHomeSaleLogs()
+      .then(({ sales: s, logs }) => {
         const newest = (s.open?.ts ?? 0) >= (s.latest?.ts ?? 0) ? (s.open ?? s.latest) : s.latest;
         const ts = newest?.ts ?? null;
         // New debt counts from the sale day picked at the start (E04-S19, review of PR 201 N3).
-        if (live) setLast({ ts, day: newest?.day ?? (ts === null ? null : todayIso(ts)) });
+        if (live) setLast({ ts, day: newest?.day ?? (ts === null ? null : todayIso(ts)), deleted: deletedSalesOf(logs) });
       })
       .catch((err) => console.error('Sales could not be read.', err));
     return () => {
@@ -349,6 +359,7 @@ export function PrepareScreen() {
       today={today}
       lastSaleDay={last.day}
       lastSaleTs={last.ts}
+      deletedSales={last.deleted}
       onWrite={write}
       onBuyer={() => router.push(PREP_BUYER_HREF)}
       onFert={() => router.push('/v2/care' as Href)}
@@ -364,13 +375,14 @@ export function PrepareBuyerScreen() {
   const sync = useSyncStatus();
   const { state: master } = useMaster();
   const last = useLastSale();
+  const [today] = useState(() => todayIso(Date.now()));
   const [latestId, setLatestId] = useState<string | null>(null);
   useEffect(() => {
     peopleStore.latestBuyerId().then(setLatestId, () => setLatestId(null));
   }, []);
   const write = usePrepWrite(fin);
   if (!master || !fin.events) return null;
-  const selectedId = salePrep(fin.events, last.ts)?.buyerId ?? null;
+  const selectedId = salePrep(fin.events, last.ts, { sales: last.deleted, today })?.buyerId ?? null;
   return (
     <PrepBuyerView
       buyers={master.buyers.filter((b) => !b.deleted)}

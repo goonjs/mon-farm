@@ -216,6 +216,34 @@ describe('D · no prep, or one a sale used: the page is as it was (PS-7)', () =>
   });
 });
 
+describe('F · the sale that used the prep was deleted (PS-8)', () => {
+  /** A sale started just after the prep, then deleted. */
+  async function deletedSaleAfterPrep() {
+    const id = `sale-gone-${n}`;
+    const b = new LogBuilder(id);
+    b.sys({ t: 'sale_started', farmName: '', buyer: 'คนรับซื้อยาง ก', buyerId: farm.buyer, manager: '', workerLead: '', where: 'farm' });
+    b.remove(id);
+    const now = Date.now();
+    await seedSale(store(), b.build().map((e, i) => ({ ...e, ts: now + i })));
+  }
+
+  it('the day has not passed: the prep fills the page again', async () => {
+    await prep(standard());
+    await deletedSaleAfterPrep();
+    await open();
+    expect(screen.getByTestId('start-buyer')).toHaveTextContent(/ที่นัดไว้/);
+    expect(screen.getByTestId('start-price-row')).toHaveTextContent(/52\.50/);
+  });
+
+  it('the day has passed: nothing is filled', async () => {
+    await prep(standard({ date: '2026-01-05' }));
+    await deletedSaleAfterPrep();
+    await open();
+    expect(screen.getByTestId('start-buyer')).not.toHaveTextContent(/ที่นัดไว้/);
+    expect(screen.getByTestId('start-price-row')).toHaveTextContent(/ใส่ทีหลัง/);
+  });
+});
+
 // E01-S28 round 2 (review UI N2): below the group's minimum the prep (it carries the price) is not used. Last in the
 // file: the minimum it stores stays in the shared mock store.
 describe('E · below the group minimum the prep is not used (E01-S28 AC12 ก)', () => {

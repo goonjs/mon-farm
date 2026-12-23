@@ -1,7 +1,9 @@
 import { expect, test, type Page } from './test';
 
+import { FIXTURE_GROUP_ID, LogBuilder } from '../src/core/fixtures';
+import { SALE_PREP_TARGET } from '../src/core/finance/sale-prep';
 import type { MasterPayload } from '../src/core/types';
-import { evidence, seedMaster } from './fixtures';
+import { evidence, seedEvents, seedFinance, seedMaster } from './fixtures';
 import { smallTargets, textFit } from './text-fit';
 
 /**
@@ -197,4 +199,67 @@ test('E15-S02 B: a prep for a later day asks first; ใช้ที่เตร�
   await expect(id('start-price-row')).toContainText('52.50');
   await evidence(page, `${START_SHOTS}/b-used.png`);
   expect(errors).toEqual([]);
+});
+
+/**
+ * E15-S02 PS-8 (owner 2026-12-02): deleting the sale that used a prep gives the prep back, on home and the prep
+ * page, only while its day has not passed; otherwise the old price must not reach the next sale.
+ */
+test('E15-S02 PS-8: delete the sale that used the prep — it is back while its day has not passed (offline)', async ({ page, context }) => {
+  const id = on(page);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await seedMaster(page, FARM);
+  await page.goto('/v2');
+  await context.setOffline(true);
+  await prepareBuyerAndPrice(page, false);
+  await id('home-sale-start').click();
+  await id('start-next').click();
+  await id('pick-menu').click();
+  await id('menu-delete').click();
+  await id('delete-confirm').click();
+
+  await expect(id('home-prepare-badge')).toBeVisible();
+  await evidence(page, `${START_SHOTS}/ps8-back-home.png`);
+  await id('home-prepare').click();
+  await expect(id('prep-buyer')).toContainText('สหกรณ์บ้านนา');
+  await expect(id('prep-price')).toContainText('52.50');
+  await fits(page, 'prep');
+  await evidence(page, `${START_SHOTS}/ps8-back-prep.png`);
+  expect(errors).toEqual([]);
+});
+
+test('E15-S02 PS-8: the day of the prep has passed — a deleted sale does not bring its price back', async ({ page }) => {
+  const id = on(page);
+  const at = Date.now() - 3 * 86_400_000;
+  const day = new Date(at + 7 * 3_600_000).toISOString().slice(0, 10);
+  await seedMaster(page, FARM);
+  const sale = new LogBuilder('ps8-gone').sys({ t: 'sale_started', farmName: '', buyer: 'สหกรณ์บ้านนา', buyerId: 'buyer-b', manager: '', workerLead: '', where: 'farm' }).remove('ps8-gone').build();
+  await seedEvents(
+    page,
+    sale.map((e, i) => ({ ...e, ts: at + 60_000 + i })),
+  );
+  await seedFinance(page, [
+    {
+      id: 'ps8-prep',
+      groupId: FIXTURE_GROUP_ID,
+      deviceSeq: 1,
+      ts: at,
+      actor: { userId: 'pre-login', deviceId: 'dev-seed' },
+      source: 'app',
+      targetId: SALE_PREP_TARGET,
+      baseEventId: null,
+      payload: { t: 'sale_prep_set', patch: { buyerId: 'buyer-b', buyerName: 'สหกรณ์บ้านนา', date: day, priceSatangPerKg: 5250 } },
+    },
+  ]);
+  await page.goto('/v2');
+  await id('home-sale-start').click();
+  await expect(id('sale-start')).toBeVisible();
+  await evidence(page, `${START_SHOTS}/ps8-passed-start.png`);
+  await expect(id('start-buyer')).not.toContainText('ที่นัดไว้');
+  await expect(id('start-price-row')).not.toContainText('52.50');
+  await page.goto('/v2/prepare');
+  await expect(id('prep')).toBeVisible();
+  await evidence(page, `${START_SHOTS}/ps8-passed-prep.png`);
+  await expect(id('prep-price')).not.toContainText('52.50');
 });
