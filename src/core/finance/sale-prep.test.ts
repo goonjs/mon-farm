@@ -77,6 +77,46 @@ describe('salePrep — the one prep, field by field (PREP-2..5, PREP-8)', () => 
   });
 });
 
+describe('PS-8 — the sale that used a prep was deleted (E15-S02, owner 2026-12-02)', () => {
+  const TODAY = '2026-12-10';
+  /** Noon in Bangkok on that day. */
+  const at = (day: string) => Date.parse(`${day}T05:00:00Z`);
+  const written = at('2026-12-09');
+  /** The sale that used the prep started an hour after it, then was deleted: no live sale is left. */
+  const gone = (today = TODAY) => ({ saleTs: written + 3_600_000, today });
+  const prepared = (date: string | null, ts = written) => [set({ buyerId: 'b1', buyerName: 'ก', date, priceSatangPerKg: 5000 }, { ts })];
+
+  it('comes back while its day is today or later', () => {
+    expect(salePrep(prepared(TODAY), null, gone())).toMatchObject({ buyerId: 'b1', priceSatangPerKg: 5000 });
+    expect(salePrep(prepared('2026-12-12'), null, gone())).toMatchObject({ buyerId: 'b1' });
+  });
+
+  it('stays used once its day has passed, so an old price cannot reach the next sale', () => {
+    expect(salePrep(prepared('2026-12-09'), null, gone())).toBeNull();
+    expect(homePrep(prepared('2026-12-09'), null, gone())?.updatedTs).toBe(written);
+  });
+
+  it('with no day, goes by the Bangkok day it was last written (HT-5)', () => {
+    expect(salePrep(prepared(null), null, gone('2026-12-09'))).toMatchObject({ buyerId: 'b1' });
+    expect(salePrep(prepared(null), null, gone())).toBeNull();
+  });
+
+  it('a past-day prep no sale used is left as it was (PS-3 q1)', () => {
+    expect(salePrep(prepared('2026-12-09'), null, { saleTs: written - 1, today: TODAY })).toMatchObject({ buyerId: 'b1' });
+  });
+
+  it('a write after it expired starts from nothing; a write while it was back keeps the other rows', () => {
+    const late = [...prepared('2026-12-09'), set({ date: '2026-12-15' }, { ts: at(TODAY) })];
+    expect(salePrep(late, null, gone())).toEqual({ buyerId: null, buyerName: '', date: '2026-12-15', time: null, priceSatangPerKg: null, updatedTs: at(TODAY) });
+    const inTime = [...prepared('2026-12-12'), set({ time: '08:00' }, { ts: at(TODAY) })];
+    expect(salePrep(inTime, null, gone())).toMatchObject({ buyerId: 'b1', priceSatangPerKg: 5000, time: '08:00' });
+  });
+
+  it('a live sale started after the prep still uses it up', () => {
+    expect(salePrep(prepared('2026-12-12'), written + 7_200_000, gone())).toBeNull();
+  });
+});
+
 describe('prepLeft — how many of the 4 rows are still open (PREP-1, PREP-6)', () => {
   const full = { buyerId: 'b1', buyerName: 'ก', date: '2026-11-21', time: null, priceSatangPerKg: 5250, updatedTs: 1 };
   it('counts buyer, date and price as set, and fertilizer as done when nothing is left to split', () => {

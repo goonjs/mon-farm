@@ -4,6 +4,7 @@
  * A help to prepare, never a gate (PREP-9). Pure core: no react, no clock.
  */
 
+import { todayIso as farmToday } from '../master';
 import type { FinanceEvent, Payer, SalePrepPatch } from './types';
 
 /** The one prep's record (PREP-8: one at a time). */
@@ -26,18 +27,34 @@ const byWrite = (a: FinanceEvent, b: FinanceEvent) =>
   a.ts - b.ts || (a.actor.deviceId < b.actor.deviceId ? -1 : a.actor.deviceId > b.actor.deviceId ? 1 : 0) || a.deviceSeq - b.deviceSeq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /**
+ * E15-S02 PS-8 · a sale that was started and then deleted: its start time (`deletedSaleTs`) and the farm's day
+ * now. It gives the prep it used back only while the prep's day has not passed.
+ */
+export interface DeletedSale {
+  readonly saleTs: number | null;
+  readonly today: string;
+}
+
+/** The day a prep is for: its own, or (undated) the Bangkok day it was last written (E15-S06 HT-5). */
+export const prepDayOf = (p: SalePrep): string => p.date ?? farmToday(p.updatedTs);
+
+/**
  * The current prep, or null when there is none (never set, cancelled, or used by a sale). Patches apply in
  * write order, each replacing only the fields it carries, so writes of different rows from two phones both
  * stay. A sale started at `lastSaleTs` uses up the prep written before it: the next write starts from nothing
- * (review of PR 201 B2), so the last sale's buyer and price are never ticked for the next one.
+ * (review of PR 201 B2), so the last sale's buyer and price are never ticked for the next one. A deleted sale
+ * (`deleted`) uses up the prep written before it only once the prep's day has passed (E15-S02 PS-8).
  */
-export function salePrep(events: readonly FinanceEvent[], lastSaleTs: number | null = null): SalePrep | null {
+export function salePrep(events: readonly FinanceEvent[], lastSaleTs: number | null = null, deleted: DeletedSale | null = null): SalePrep | null {
   let cur: SalePrep | null = null;
   const used = (p: SalePrep | null) => p !== null && lastSaleTs !== null && lastSaleTs > p.updatedTs;
+  const goneTs = deleted?.saleTs ?? null;
+  const expired = (p: SalePrep | null, day: string) => p !== null && goneTs !== null && goneTs > p.updatedTs && prepDayOf(p) < day;
   for (const e of events.filter((x) => x.payload.t === 'sale_prep_set').sort(byWrite)) {
     if (e.payload.t !== 'sale_prep_set') continue;
     const patch: SalePrepPatch = e.payload.patch;
     if (used(cur) && e.ts > lastSaleTs!) cur = null;
+    if (expired(cur, farmToday(e.ts)) && e.ts > goneTs!) cur = null;
     if (patch.cancelled) {
       cur = null;
       continue;
@@ -52,7 +69,7 @@ export function salePrep(events: readonly FinanceEvent[], lastSaleTs: number | n
       updatedTs: Math.max(base.updatedTs, e.ts),
     };
   }
-  return used(cur) ? null : cur;
+  return used(cur) || (deleted !== null && expired(cur, deleted.today)) ? null : cur;
 }
 
 /**
@@ -62,8 +79,9 @@ export function salePrep(events: readonly FinanceEvent[], lastSaleTs: number | n
  * used prep's buyer, date and price leak into a new one, and one or two fields showed green ✓
  * (owner answer E15-q-prep-back-after-sale-deleted, 2026-12-02).
  */
-export function homePrep(events: readonly FinanceEvent[], lastSaleTs: number | null): SalePrep | null {
-  return salePrep(events, lastSaleTs) ?? salePrep(events, null);
+export function homePrep(events: readonly FinanceEvent[], lastSaleTs: number | null, deleted: DeletedSale | null = null): SalePrep | null {
+  // The fallback needs no `deleted`: `homeTiles` hides a prep whose day has passed.
+  return salePrep(events, lastSaleTs, deleted) ?? salePrep(events, null);
 }
 
 /** How many of the 4 rows are still open: buyer, date, price, and fertilizer left to split. The time never counts. */

@@ -7,8 +7,7 @@
  * green = complete, red = money still to pay.
  */
 
-import { prepLeft, type SalePrep } from './finance/sale-prep';
-import { todayIso as farmToday } from './master';
+import { prepDayOf, prepLeft, type SalePrep } from './finance/sale-prep';
 import { statusCountsAsClosed } from './sale-status';
 import { foldRecordPublic, headsOf } from './finance/ledger';
 import type { DebtPaymentFields, FinanceEvent } from './finance/types';
@@ -95,8 +94,7 @@ export function homeTiles({ prep, unsplit, today, sales }: HomeTilesInput): Home
   // A prep is live while nothing used it and its day has not passed; a sale today that started after it keeps it shown.
   const after = prep ? sales.filter((s) => s.ts > prep.updatedTs) : [];
   const usedToday = after.some((s) => s.day >= today);
-  // An undated prep belongs to the Bangkok day it was last written (HT-5); a dated one to its sale day.
-  const prepDay = prep ? (prep.date ?? farmToday(prep.updatedTs)) : null;
+  const prepDay = prep ? prepDayOf(prep) : null;
   const stale = prep !== null && !usedToday && (after.length > 0 || (prepDay !== null && prepDay < today));
   const live = prep !== null && !stale ? prep : null;
   const left = prepLeft(live, unsplit);

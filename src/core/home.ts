@@ -59,6 +59,21 @@ export function saleLineOf(id: string, events: readonly SaleEvent[]): { line: Sa
   };
 }
 
+/**
+ * E15-S02 PS-8 · when the newest sale that was later deleted had started, null when none was. `homeSales`
+ * leaves deleted sales out; the sale prep still needs to know one of them used it.
+ */
+export function deletedSaleTs(sales: readonly { id: string; events: readonly SaleEvent[] }[]): number | null {
+  let newest: number | null = null;
+  for (const { id, events } of sales) {
+    if (!isSaleScope(id)) continue;
+    const state = projectSale(events, id);
+    const ts = state.deleted ? (state.startedTs ?? events[0]?.ts ?? null) : null;
+    if (ts !== null && (newest === null || ts > newest)) newest = ts;
+  }
+  return newest;
+}
+
 export function homeSales(sales: readonly { id: string; events: readonly SaleEvent[] }[]): HomeSales {
   let open: SaleLine | null = null;
   let latest: SaleLine | null = null;
