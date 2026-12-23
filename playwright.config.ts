@@ -38,6 +38,8 @@ export default defineConfig({
     // `account` fixture of e2e/test.ts (specs import `test` from there).
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // A machine with its own Chromium (a Claude cloud container) names it here; unset = Playwright's.
+    ...(process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : {}),
   },
 
   webServer: {
@@ -67,7 +69,7 @@ export default defineConfig({
     {
       // Same phone, portrait — the binding case for the rotate hint.
       name: 'phone-portrait',
-      testMatch: /(orientation|v2-money|v2-fertilizing|v2-farm|v2-store|v2-home|v2-sale|v2-sale-history|v2-catch-up|v2-prepare|v2-pending-repay|v2-reports|v2-account|v2-device-settings|v2-text-size|v2-favicon|v2-farmmate-art|auth-emulator|sync-emulator|sync-restore|sync-wizard)\.spec\.ts/,
+      testMatch: /(orientation|v2-[\w-]+|auth-emulator|sync-emulator|sync-restore|sync-wizard)\.spec\.ts/,
       use: { ...devices['Pixel 7'], viewport: tokens.viewport.portrait, isMobile: true, hasTouch: true },
     },
     {

@@ -156,7 +156,7 @@ The owner's words, in the lead chat at about 00:35 Bangkok on 2026-11-18 (sent w
 
 ## 6. When to hand over
 
-Lead sessions only. A one-story chat hands over at 150k context instead (AGENTS.md Conventions).
+Lead sessions only. A one-story chat hands over at 300k context instead (AGENTS.md Conventions).
 
 - Context over ~60%: hand over at the next resting point (no PR mid-review, nothing half-merged).
 - Context over ~80%: hand over now.
