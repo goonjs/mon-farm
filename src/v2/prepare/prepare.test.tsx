@@ -50,11 +50,11 @@ const BUYERS = [
   { id: 'b2', name: 'สหกรณ์บ้านนา' },
 ];
 
-function setup(events: FinanceEvent[], o: { lastSaleDay?: string | null; lastSaleTs?: number | null; deletedSaleTs?: number; today?: string } = {}) {
+function setup(events: FinanceEvent[], o: { lastSaleDay?: string | null; lastSaleTs?: number | null; deletedSales?: { startTs: number; deletedTs: number }[]; today?: string } = {}) {
   const onWrite = jest.fn(async (_p: SalePrepPatch) => undefined);
   const onBuyer = jest.fn();
   const onFert = jest.fn();
-  wrap(<PrepView events={events} lastSaleDay={o.lastSaleDay ?? null} lastSaleTs={o.lastSaleTs ?? null} deletedSaleTs={o.deletedSaleTs} today={o.today} onWrite={onWrite} onBuyer={onBuyer} onFert={onFert} onBack={jest.fn()} />);
+  wrap(<PrepView events={events} lastSaleDay={o.lastSaleDay ?? null} lastSaleTs={o.lastSaleTs ?? null} deletedSales={o.deletedSales} today={o.today} onWrite={onWrite} onBuyer={onBuyer} onFert={onFert} onBack={jest.fn()} />);
   return { onWrite, onBuyer, onFert };
 }
 const press = async (id: string) => {
@@ -250,10 +250,11 @@ describe('PrepView — เตรียมการขาย (E15-S01)', () => {
 
   it('that sale deleted: back while the day has not passed, else still used (E15-S02 PS-8)', () => {
     const events = [prep({ buyerId: 'b1', buyerName: 'คนรับซื้อยาง ก', date: '2026-11-17' }, 100)];
-    setup(events, { deletedSaleTs: 200, today: '2026-11-17' });
+    const deletedSales = [{ startTs: 200, deletedTs: 300 }];
+    setup(events, { deletedSales, today: '2026-11-17' });
     expect(checked('prep-buyer')).toBe(true);
     screen.unmount();
-    setup(events, { deletedSaleTs: 200, today: '2026-11-18' });
+    setup(events, { deletedSales, today: '2026-11-18' });
     expect(checked('prep-buyer')).toBe(false);
   });
 });

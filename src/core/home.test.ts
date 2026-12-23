@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LogBuilder, readyPile, scopeEvent, setUpSale } from './fixtures';
 import { FINANCE_SCOPE } from './finance-scope';
 import { MASTER_SCOPE } from './master';
-import { deletedSaleTs, homeSales, saleLineOf } from './home';
+import { deletedSales, homeSales, saleLineOf } from './home';
 import { projectSale } from './project';
 
 /** A sale with `n` standard baskets in กอง 1 (50 kg net each), started `later` seconds on. */
@@ -57,13 +57,12 @@ describe('homeSales — the home rows for sales (flow-v1 screen 3)', () => {
     expect(homeSales([{ id: 's1', events: gone }, { id: 's2', events: cancelled }])).toEqual({ open: null, latest: null, openAll: [] });
   });
 
-  it('deletedSaleTs: the newest start among deleted sales, null when none is deleted (E15-S02 PS-8)', () => {
+  it('deletedSales: every deleted sale with when it started and was deleted (E15-S02 PS-8)', () => {
     const older = sale('s1', 2).remove('s1').build();
     const newer = sale('s2', 1, 5).remove('s2').build();
     const live = sale('s3', 1, 9).build();
-    const startOf = (id: string, events: typeof live) => projectSale(events, id).startedTs;
-    expect(deletedSaleTs([{ id: 's1', events: older }, { id: 's2', events: newer }, { id: 's3', events: live }])).toBe(startOf('s2', newer));
-    expect(deletedSaleTs([{ id: 's3', events: live }])).toBeNull();
+    const span = (id: string, events: typeof live) => ({ startTs: projectSale(events, id).startedTs, deletedTs: events.at(-1)!.ts });
+    expect(deletedSales([{ id: 's1', events: older }, { id: 's2', events: newer }, { id: 's3', events: live }])).toEqual([span('s1', older), span('s2', newer)]);
   });
 });
 

@@ -50,7 +50,7 @@ import {
 import { FarmScreen } from '../farm/pieces';
 import { keepPerKg, prepDayText } from '../prepare/prep-format';
 import { loadHomeSaleLogs, type SaleLog } from './open-sale';
-import { deletedSaleTs, type SaleLine } from '../../core/home';
+import { deletedSales, type SaleLine } from '../../core/home';
 import { clearingStarted, salePhase } from '../../core/home-tiles';
 import { projectSale } from '../../core/project';
 import type { FinanceEvent } from '../../core/finance/types';
@@ -169,7 +169,7 @@ export function StartSaleScreen() {
       ([events, { sales, logs }]) => {
         const newest = (sales.open?.ts ?? 0) >= (sales.latest?.ts ?? 0) ? (sales.open ?? sales.latest) : sales.latest;
         // A deleted sale gives the prep back only while its day has not passed (E15-S02 PS-8).
-        if (live) setPrep(salePrep(events, newest?.ts ?? null, { saleTs: deletedSaleTs(logs), today: todayIso(Date.now()) }));
+        if (live) setPrep(salePrep(events, newest?.ts ?? null, { sales: deletedSales(logs), today: todayIso(Date.now()) }));
       },
       // Not knowing the prep only means the page starts empty, as it always could.
       (err) => {

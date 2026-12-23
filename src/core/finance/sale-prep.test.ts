@@ -83,7 +83,8 @@ describe('PS-8 — the sale that used a prep was deleted (E15-S02, owner 2026-12
   const at = (day: string) => Date.parse(`${day}T05:00:00Z`);
   const written = at('2026-12-09');
   /** The sale that used the prep started an hour after it, then was deleted: no live sale is left. */
-  const gone = (today = TODAY) => ({ saleTs: written + 3_600_000, today });
+  const HOUR = 3_600_000;
+  const gone = (today = TODAY) => ({ sales: [{ startTs: written + HOUR, deletedTs: written + 2 * HOUR }], today });
   const prepared = (date: string | null, ts = written) => [set({ buyerId: 'b1', buyerName: 'ก', date, priceSatangPerKg: 5000 }, { ts })];
 
   it('comes back while its day is today or later', () => {
@@ -93,7 +94,7 @@ describe('PS-8 — the sale that used a prep was deleted (E15-S02, owner 2026-12
 
   it('stays used once its day has passed, so an old price cannot reach the next sale', () => {
     expect(salePrep(prepared('2026-12-09'), null, gone())).toBeNull();
-    expect(homePrep(prepared('2026-12-09'), null, gone())?.updatedTs).toBe(written);
+    expect(homePrep(prepared('2026-12-09'), null, gone())).toBeNull();
   });
 
   it('with no day, goes by the Bangkok day it was last written (HT-5)', () => {
@@ -102,7 +103,7 @@ describe('PS-8 — the sale that used a prep was deleted (E15-S02, owner 2026-12
   });
 
   it('a past-day prep no sale used is left as it was (PS-3 q1)', () => {
-    expect(salePrep(prepared('2026-12-09'), null, { saleTs: written - 1, today: TODAY })).toMatchObject({ buyerId: 'b1' });
+    expect(salePrep(prepared('2026-12-09'), null, { sales: [{ startTs: written - 1, deletedTs: written }], today: TODAY })).toMatchObject({ buyerId: 'b1' });
   });
 
   it('a write after it expired starts from nothing; a write while it was back keeps the other rows', () => {
@@ -110,6 +111,28 @@ describe('PS-8 — the sale that used a prep was deleted (E15-S02, owner 2026-12
     expect(salePrep(late, null, gone())).toEqual({ buyerId: null, buyerName: '', date: '2026-12-15', time: null, priceSatangPerKg: null, updatedTs: at(TODAY) });
     const inTime = [...prepared('2026-12-12'), set({ time: '08:00' }, { ts: at(TODAY) })];
     expect(salePrep(inTime, null, gone())).toMatchObject({ buyerId: 'b1', priceSatangPerKg: 5000, time: '08:00' });
+  });
+
+  it('a second deleted sale does not bring the first expired price back', () => {
+    const second = [...prepared('2026-12-09'), set({ date: TODAY }, { ts: at(TODAY) })];
+    const deleted = { sales: [...gone().sales, { startTs: at(TODAY) + HOUR, deletedTs: at(TODAY) + 2 * HOUR }], today: TODAY };
+    expect(salePrep(second, null, deleted)).toMatchObject({ buyerId: null, date: TODAY, priceSatangPerKg: null });
+  });
+
+  it('a prep written while that sale was still open does not inherit the used one', () => {
+    const events = [...prepared('2026-12-09'), set({ buyerId: 'b2', buyerName: 'ข', date: '2026-12-15' }, { ts: written + 2 * HOUR })];
+    const deleted = { sales: [{ startTs: written + HOUR, deletedTs: at(TODAY) }], today: TODAY };
+    expect(salePrep(events, null, deleted)).toMatchObject({ buyerId: 'b2', date: '2026-12-15', priceSatangPerKg: null });
+  });
+
+  it('home agrees with the prep page: a write since the last live sale is never filled from before it', () => {
+    const live = written + HOUR;
+    const events = [...prepared('2026-12-15'), set({ buyerId: 'b2', buyerName: 'ข' }, { ts: live + HOUR })];
+    const deleted = { sales: [{ startTs: live + 2 * HOUR, deletedTs: live + 3 * HOUR }], today: TODAY };
+    expect(salePrep(events, live, deleted)).toBeNull();
+    expect(homePrep(events, live, deleted)).toBeNull();
+    // Nothing written since that sale: home still reads the prep it used (E15-S06 HT-1).
+    expect(homePrep(prepared('2026-12-15'), live, deleted)).toMatchObject({ buyerId: 'b1' });
   });
 
   it('a live sale started after the prep still uses it up', () => {

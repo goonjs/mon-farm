@@ -42,9 +42,9 @@ Weight: 1
 ## Dev notes (PS-8, 2026-12-23)
 
 - ตรวจโค้ดก่อนแก้: การขายที่ถูกลบไม่นับว่า "ใช้แล้ว" อยู่แล้ว การเตรียมจึงกลับมาทุกครั้ง หน้าแรกซ่อนตัวที่เลยวันอยู่แล้ว (HT-5) แต่หน้าเตรียมขายและหน้าเริ่มขายยังเอาราคาเก่ากลับมา
-- แก้: `salePrep` รับ `DeletedSale` (เวลาเริ่มของการขายที่ถูกลบล่าสุด + วันนี้) · การเตรียมที่ไม่เคยถูกใช้ไม่เปลี่ยน (q1: เลยวันแล้วยังเติม)
+- แก้: `salePrep` รับ `DeletedSales` (เวลาเริ่มและเวลาลบของการขายที่ถูกลบทุกอัน + วันนี้) · เขียนการเตรียมระหว่างการขายนั้นยังอยู่ หรือหลังเลยวันแล้ว = เริ่มจากว่าง · การเตรียมที่ไม่เคยถูกใช้ไม่เปลี่ยน (q1: เลยวันแล้วยังเติม)
 - การขายที่ "ยกเลิก" (`cancelled`) ไม่อยู่ใน AC นี้ พฤติกรรมเดิม (แอป v2 ไม่มีปุ่มยกเลิกการขาย)
-- เทสต์: `sale-prep.test.ts` (PS-8) · `home.test.ts` (deletedSaleTs) · `prepare.test.tsx` · `v2-sale-start-prep.test.tsx` (F) · `e2e/v2-prepare.spec.ts` (PS-8 สองเคส)
+- เทสต์: `sale-prep.test.ts` (PS-8) · `home.test.ts` (deletedSales) · `prepare.test.tsx` · `v2-sale-start-prep.test.tsx` (F) · `e2e/v2-prepare.spec.ts` (PS-8 สองเคส)
 - ภาพ: `docs/ux/screenshots/v2/prepare/start/ps8-*.png` · offline-sync checklist: ใช้ได้ออฟไลน์ (e2e ลบตอน offline) · ไม่เขียน event หรือฟิลด์ใหม่ · คำนวณจาก log จึงได้ผลเดียวกันหลัง sync
 
 ## Offline / sync behavior
@@ -68,6 +68,12 @@ Weight: 1
 - Reviewer:
 - Findings:
 - Resolution:
+
+### PS-8 (PR #378)
+
+- Reviewer: subagent ใหม่ (Opus) ของแชต session_01LA7pkATC2YaFoS5XENMHEj · head 096388e
+- Findings: (1) ลบการขายรอบสอง ราคาที่เลยวันกลับมา (2) เขียนการเตรียมระหว่างการขายยังเปิด แล้วได้ราคาเก่าปน (3) หน้าแรกไม่ตรงกับหน้าเตรียมขาย (4) ช่องว่างของเทสต์
+- Resolution: แก้ครบ พร้อมเทสต์ของแต่ละกรณี
 
 ## QA notes
 
