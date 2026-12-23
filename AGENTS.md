@@ -51,8 +51,10 @@ loop and `docs/checklists/` for the gates.
 
 A PR's CI does **not** run the e2e suite (it runs after the merge to
 `dev`/`main`, or early with the `e2e` label). When the UI changes, run the
-story's e2e locally, and the whole suite once (locally or by the label) before
-asking for the merge.
+story's e2e locally (only that story's specs or cases when refreshing
+screenshots, e.g. `-g`, so other stories' pictures are not rewritten), and the
+whole suite once (locally or by the label) **after the review passes**, before
+asking for the merge (owner 2026-12-23, "เพิ่มที่แนะนำ").
 
 ## Engineering principles (must)
 
@@ -227,9 +229,9 @@ question blocks the commit, and the commit is what a push is waiting on.
 - **AC states the result, not the function** (owner 2026-12-22, "แก้กฏเลย").
   Write what must be true ("the amount equals the payment page's"); put
   function and file names in Dev notes, where they may go stale.
-- **One-story chat: hand over at 150k context** (owner 2026-12-22). Check with
-  `get_session` (`context_usage.used_tokens`) before the first line of code and
-  after several rounds of reading pictures.
+- **One-story chat: hand over at 300k context** (owner 2026-12-23,
+  "เพิ่มที่แนะนำ"). Check with `get_session` (`context_usage.used_tokens`)
+  after each story is finished.
 - **The PR that does the work updates its story** (owner 2026-12-22). Tick the
   AC it meets (the AC text stays as agreed) and update `Status:`, keeping the
   quoted yes. A PR that finishes a story sets `Status: Done` itself, before
@@ -351,3 +353,5 @@ is how a Claude Remote session posts). Read the result:
 
 - `sent to ...` or `queued via GitHub Action` → say it was posted / queued.
 - exit `3` = **NOT SENT** → say so in your summary; never write "pinged Discord".
+  In a cloud session, put the alert in your chat reply to the owner instead
+  (owner 2026-12-23, "เพิ่มที่แนะนำ").

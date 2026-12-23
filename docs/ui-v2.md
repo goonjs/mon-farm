@@ -220,8 +220,12 @@ these tracked PNGs; without the flag they go to `e2e/.results/` (ignored).
 To refresh them after a visible change, rebuild and run:
 
 ```sh
-npm run build:web && UPDATE_SCREENSHOTS=1 npx playwright test --project=phone-portrait
+npm run build:web && UPDATE_SCREENSHOTS=1 npx playwright test <your spec> -g "<your cases>" --project=phone-portrait
 ```
+
+Name your story's spec or cases: a wider run rewrites other stories' pictures.
+Where Playwright's own browser is missing (a Claude cloud container), set
+`CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 
 The same flag covers `docs/ux/screenshots/v2/money/` (`e2e/v2-money.spec.ts`).
 
