@@ -69,8 +69,8 @@ Weight: 1
 
 ## Test plan
 
-- [x] Vitest `src/core/sale-history.test.ts`: แถว + Σ ต่อเดือน (ไทม์โซนไทย), เปิด/ปิด/ยกเลิก/ลบ, แยกสวน, ยอดตรงกับ `settle`
-- [x] Jest `src/v2/reports/reports-screen.test.tsx`: กระเบื้อง 3 แบบ, คอลัมน์, ว่าง, สวนเดียว/หลายสวน
+- [x] Vitest `src/core/finance/sale-history.test.ts`: แถว + Σ ต่อเดือน (ไทม์โซนไทย), เปิด/ปิด/ยกเลิก/ลบ, แยกสวน, ยอดตรงกับ `settle`
+- [x] Jest `src/__tests__/v2-reports.test.tsx`: กระเบื้อง 3 แบบ, คอลัมน์, ว่าง, สวนเดียว/หลายสวน
 - [x] Playwright `e2e/v2-reports.spec.ts` (phone-portrait): seed 3 การขาย 2 เดือน 2 สวน → ภาพ BD-1/5/7/8 + วัดความสูงหน้า, แตะแถวไปการขาย
 
 ## Verification

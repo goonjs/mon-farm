@@ -11,7 +11,7 @@ import { saleRollup } from '../sale-points';
 import type { Settlement } from '../settle';
 import { statusCountsAsClosed } from '../sale-status';
 import { deletedIds } from '../soft-delete';
-import { zoneTotals } from '../totals';
+import { saleTotals, zoneTotals } from '../totals';
 import type { SaleEvent, SaleState } from '../types';
 import { buyerCheck, saleFigures } from './buyer-check';
 import { OWNER_PAYEE, paymentStatus, salePaymentConflicts, type PaymentStatus } from './payments';
@@ -203,8 +203,11 @@ export function saleHistory({ sales, master, fin, deviceId, counts, now }: Histo
   const logs = new Map(sales.map((s) => [s.id, s.events]));
   const gone = new Set(sales.filter((s) => deletedIds(s.events).has(s.id)).map((s) => s.id));
   const stillCounts = counts ?? ((id: string) => !gone.has(id));
-  const all = saleListRows(sales, master, { withDeleted: true }).map((r): HistoryRow => {
-    const events = logs.get(r.id)!;
+  const all = saleListRows(sales, master, { withDeleted: true }).map((listed): HistoryRow => {
+    const events = logs.get(listed.id)!;
+    // The list row weighs point baskets only; an older pile sale's are counted here, as its money counts them.
+    const pileTotals = isPointSale(events) ? null : saleTotals(events);
+    const r = pileTotals ? { ...listed, netG: pileTotals.netG, baskets: pileTotals.baskets } : listed;
     const { state } = r;
     const input = { events, state, fin, master, deviceId, counts: stillCounts, now };
     const settlement = state.priceConflict ? null : settlementOf(input);

@@ -198,6 +198,9 @@ describe('farm part and one farm’s figures (E13-S08)', () => {
     const [row] = twoHistory([log('old', closed(b))]).rows;
     expect(farmRows([row], 'fB')[0]).toMatchObject({ netG: 50_000, baskets: 1, amountSatang: 250_000, ownerSatang: 125_000 });
     expect(row.amountSatang).toBe(500_000);
+    // The row, and so the month's line, weighs the same baskets its money is for (review B1).
+    expect(row).toMatchObject({ netG: 100_000, baskets: 2 });
+    expect(monthGroups([row])[0].sum).toMatchObject({ netG: 100_000, amountSatang: 500_000 });
   });
 
   it('no price: the farm’s weight stands, with no money', () => {
